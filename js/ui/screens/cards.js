@@ -1,0 +1,115 @@
+// The moments between the seasons: the title of an act, a new rank, the dawn report. And the two cards the ruler sees
+// most, the matter and what came of it, driven by the court itself.
+import { S, U, card, command, dispatch, matter, run, saveU, render } from '../app.js';
+import { E, ask } from '../../engine-entry.js';
+import { audio } from '../audio.js';
+import { stageCard, cinema, decisionCard, outcomeCard, btn, foot, art, chip, seal, speaker, mark, num, signed, say, esc, icon } from '../dom.js';
+import { rulerName } from './title.js';
+
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const waits = () => (S.court || []).length;
+const first = () => { const l = S.court || []; return l.find(c => c.urgent) || l[0] || null; };
+
+// ---------------------------------------------------------------------------------------------
+// The title of an act. It holds until it is waved on, but not in its first second: the tap that ended the last page
+// must not end this one too.
+const ACT = {
+  1: ['Act one', 'The Small Crown', 'Three towns, one fire, and a chair that is still warm.', 'snow'],
+  2: ['Act two', 'The Rising Flame', 'A thaw. The table has a new face, or an empty chair.', 'council'],
+  3: ['Act three', 'The Reckoning', 'Everything you were lent has fallen due.', 'waste'],
+};
+const actNow = () => (S.flags && S.flags.act) || 1;
+let risen = 0;
+card({
+  id: 'act', kind: 'cinema', key: () => String(actNow()),
+  render() {
+    const a = ACT[actNow()] || ACT[1];
+    return '<button type="button" class="act-card" data-u="act.on" aria-label="' + esc(a[0] + ', ' + a[1] + '. ' + a[2]) + ' Go on.">' + art(a[3], { cls: 'act-art' }) +
+      '<span class="act-in"><span class="act-n">' + a[0] + '</span><span class="act-name">' + a[1] + '</span><i class="ember-rule"></i><span class="act-line">' + say(a[2]) + '</span></span><span class="act-go">Go on ' + icon('chevron-right', { size: 16 }) + '</span></button>';
+  },
+  mount() { risen = performance.now(); audio.cue('act'); audio.bed(actNow() === 3 ? 'north' : 'wind'); },
+  unmount() { audio.bed('hall'); },
+});
+command('act.on', () => { if (performance.now() - risen < 1200) return; U.seenAct = actNow(); audio.cue('open'); saveU(true); render(); });
+
+// ---------------------------------------------------------------------------------------------
+card({
+  id: 'rankup', kind: 'cinema', key: () => String(S.rank),
+  render() {
+    const R = ask('rankInfo', { title: '', holds: [], needs: [] }, S), need = (R.needs || [])[0];
+    return cinema({
+      scene: 'feast', cls: 'rankup', title: cap(R.title), kicker: 'The heralds cry it from the gate',
+      body: '<p class="rank-cry">' + say(rulerName(S.opts) + ', ' + R.title + '.') + '</p>' + (R.holds.length ? '<div class="chips centred">' + R.holds.map(text => chip({ text, icon: 'army' })).join('') + '</div>' : '') +
+        (R.next ? '<p class="rank-next">Next: ' + say(R.next) + '.' + (need ? '\n Hold ' + num(need.want) + ' provinces. You have ' + num(need.have) + '.' : '') + '</p>' : ''),
+      foot: foot({ right: btn({ kind: 'primary', label: 'Continue', wide: true, u: 'rank.on' }) }),
+    }).replace('<div class="cinema-in">', '<div class="cinema-in"><span class="rank-seal">' + seal('crown', { size: 96, charge: S.opts.sigil }) + '</span>');
+  },
+  mount() { audio.cue('crown'); },
+});
+command('rank.on', () => { U.seenRank = S.rank || 0; audio.cue('open'); saveU(true); render(); });
+
+// ---------------------------------------------------------------------------------------------
+// The dawn report. What happened comes first and the books come after it, nearest the thumb: a line that says the
+// bread is running out must never be the one that needs scrolling to.
+const STORE = [['gold', 'Gold'], ['grain', 'Grain'], ['mat', 'Materials'], ['ember', 'Ember']];
+const VOICES = ['chancellor', 'marshal', 'whisperer', 'warden', 'liora'], SHOWN = 5;
+export const newsLine = l => (VOICES.indexOf(l.icon) >= 0
+  ? '<li class="news said">' + speaker(l.icon, { size: 28 }) + '<q>' + say(l.text) + '</q></li>'
+  : '<li class="news ' + esc(l.tone || 'neutral') + '">' + (l.icon ? mark(l.icon, 18) : '<i class="speckle"></i>') + '<span>' + say(l.text) + '</span></li>');
+export const newsList = lines => '<ul class="newslist">' + lines.map(newsLine).join('') + '</ul>';
+const tone = n => (n > 0 ? 'good' : n < 0 ? 'bad' : '');
+// One stockpile: what was there, what is there now, and behind a tap the lines that made the difference
+export function bookRows(ledger) {
+  return STORE.filter(s => ledger[s[0]]).map(([k, name]) => {
+    const L = ledger[k];
+    return '<div class="book fold"><button type="button" class="book-row" data-u="fold" aria-expanded="false">' + mark(k, 18) + '<span class="book-name">' + name + '</span><span class="book-was">' + num(L.had) + '</span>' + icon('chevron-right', { size: 16, cls: 'book-to' }) +
+      '<b class="book-now">' + num(L.have) + '</b><span class="book-net ' + tone(L.net) + '">' + signed(L.net) + '</span></button><div class="fold-in book-in">' +
+      ((L.lines || []).length ? L.lines.map(x => '<p class="book-line"><span>' + say(x.label) + '</span><span class="' + tone(x.n) + '">' + signed(x.n) + '</span></p>').join('') : '<p class="book-line"><span>Nothing came in and nothing went out.</span></p>') + '</div></div>';
+  }).join('');
+}
+card({
+  id: 'report', kind: 'flow', key: () => String(S.report.t),
+  render() {
+    const R = S.report, lines = R.lines || [], most = lines.length === SHOWN + 1 ? lines.length : SHOWN, more = lines.slice(most), n = waits(), urgent = (S.court || []).some(c => c.urgent), attack = S.pendingBattles && S.pendingBattles.length;
+    const go = attack ? btn({ kind: 'primary', label: 'See the attack', u: 'report.on' }) : n ? btn({ kind: 'primary', label: 'Open court \u00B7 ' + n, u: 'report.on:court' }) : btn({ kind: 'primary', label: 'Begin the season', u: 'report.on' });
+    return stageCard({
+      cls: 'report', title: E.seasonName(R.t), who: 'Year ' + E.yearOf(R.t) + ' \u00B7 the news at dawn', scene: 'dawn', text: '',
+      after: (lines.length ? newsList(lines.slice(0, most)) : '<p class="news-none">A quiet season. Nobody has come running.</p>') +
+        (more.length ? '<div class="fold more-news"><button type="button" class="btn quiet" data-u="report.more"><span class="btn-in">Show ' + more.length + ' more</span></button><div class="fold-in">' + newsList(more) + '</div></div>' : '') +
+        '<h2 class="section-title books-title">In the stores</h2>' + bookRows(R.ledger || {}),
+      foot: foot({ left: n && !urgent && !attack ? btn({ kind: 'quiet', label: 'To the map', u: 'report.on:map' }) : '', right: go }),
+    });
+  },
+  mount() { audio.cue('dawn'); },
+});
+command('report.more', (args, el) => { el.closest('.fold').classList.add('open'); el.remove(); audio.cue('tap'); });
+command('report.on', ([to]) => {
+  U.lastReport = S.report;                         // the season sheet can show it again until the next one
+  if (to === 'court') { const m = first(); U.card = m ? m.id : null; U.pick = null; audio.cue('open'); } else if (to === 'map') { U.tab = 'map'; U.card = null; }
+  dispatch({ type: 'report.ok' });
+});
+
+// ---------------------------------------------------------------------------------------------
+// The matter before the ruler, and what came of the answer
+card({
+  id: 'decision', kind: 'flow', key: () => { const m = S.court[matter()] || {}; return m.id + ':' + JSON.stringify(m.ctx || 0); },
+  render() {
+    const i = matter(), d = ask('courtInfo', [], S).filter(x => x.i === i)[0], left = waits() - 1;
+    if (!d) return stageCard({ title: 'A matter waits', scene: 'hall', text: 'The page is blank. The clerks are looking for the right one.', foot: foot({ right: btn({ label: 'Back to the realm', u: 'later', wide: true }) }) });
+    return decisionCard(d, { pick: U.pick && U.pick.id === d.id ? U.pick.k : null, count: left > 0 ? left + ' more after this' : '', charge: S.opts.sigil });
+  },
+});
+card({
+  id: 'outcome', kind: 'flow', key: () => S.outcome.id + ':' + S.t,
+  render() {
+    const n = waits(), end = S.flags && S.flags.ends, o = S.outcome, fight = S.storyFights && S.storyFights.length;
+    return outcomeCard(o, { charge: S.opts.sigil, next: end ? { label: 'Go on', u: 'onward' } : fight ? { label: 'To battle', a: null, u: 'onward' } : n ? { label: 'Next matter \u00B7 ' + n + ' left', a: null, u: 'onward' } : { a: null, u: 'onward' } });
+  },
+});
+// On from an outcome: the next matter comes by itself, so that a morning at court is read through like a chapter.
+command('onward', () => {
+  const m = first();
+  U.card = m ? m.id : null; U.pick = null;
+  audio.cue('open');
+  dispatch({ type: 'outcome.ok' });
+});

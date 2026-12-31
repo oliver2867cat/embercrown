@@ -1,0 +1,95 @@
+/* Embercrown: single screens. Shared pieces are in style.css. */
+
+/* ---------- Title ---------- */
+.title { position: absolute; inset: 0; background: var(--stone-0); }
+.title-art { position: absolute; inset: 0 0 auto; height: 86%; }
+.title-art img { object-position: 33% 0; transform-origin: 42% 28%; }
+.title-art img.ready { animation: title-in 2600ms var(--ease-out) both; }
+@keyframes title-in { from { transform: scale(1.05); } to { transform: none; } }
+:root[data-motion="calm"] .title-art img.ready { animation: none; }
+.title-in { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: calc(var(--safe-top) + 12px) var(--gutter) calc(var(--safe-bottom) + 14px); overflow-y: auto; }
+.wordmark { display: flex; flex-direction: column; align-items: center; margin-bottom: var(--space-24); text-align: center; }
+.wordmark h1 { font: var(--type-display); letter-spacing: var(--track-wordmark); margin-right: calc(-1 * var(--track-wordmark)); text-transform: uppercase; color: var(--ink-1); text-shadow: var(--text-glow-ember), var(--text-shadow-art); }
+.wordmark .ember-rule { margin: 12px 0 11px; }
+.wordmark p { font: var(--type-body); font-style: italic; color: var(--ink-1); text-shadow: var(--text-shadow-art); }
+.title-acts { display: flex; flex-direction: column; gap: 10px; }
+.title-acts > .row { border-radius: var(--radius-2); box-shadow: inset 0 0 0 1px var(--line-1); min-height: 44px; }
+.title-note { font: var(--type-small); color: var(--ink-3); text-align: center; margin-top: 14px; }
+.short .wordmark { margin-bottom: var(--space-16); }
+.tiny .title-note { margin-top: 10px; }
+.btn.carry { display: flex; flex-direction: row; justify-content: flex-start; gap: 14px; width: 100%; padding: 12px 14px; white-space: normal; text-align: left; font: var(--type-small); }
+.carry > svg { position: relative; }
+.carry-text { position: relative; display: flex; flex-direction: column; gap: 1px; }
+.carry-go { font: var(--type-title-s); letter-spacing: var(--track-title); margin-bottom: 2px; }
+
+/* ---------- A new reign ---------- */
+.wizard { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--stone-0); }
+.wizard-art { position: absolute; inset: 0 0 auto; height: 58%; }
+.wizard-scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; }
+.wizard-in { margin-top: auto; padding: 72px var(--gutter) var(--space-20); background: var(--scrim-card); display: flex; flex-direction: column; gap: var(--space-16); }
+.wizard-in > h1 { font: var(--type-title-l); margin-top: -12px; text-shadow: var(--text-shadow-art); }
+.wizard .kicker { text-shadow: var(--text-shadow-art); color: var(--ink-1); }
+.wizard .foot { background: var(--stone-0); }
+.wizard .foot .btn:first-child { min-width: 92px; }
+.steps { position: absolute; top: calc(var(--safe-top) + 14px); left: 0; right: 0; display: flex; justify-content: center; gap: 8px; }
+.steps i { width: 6px; height: 6px; border-radius: 3px; background: var(--ink-2); opacity: 0.5; box-shadow: var(--shadow-1); }
+.steps i.done { background: var(--ember-400); opacity: 0.9; }
+.steps i.on { width: 26px; opacity: 1; background: linear-gradient(90deg, var(--ember-500), var(--ember-300)); box-shadow: var(--glow-1); }
+.herald { display: flex; align-items: center; gap: 14px; padding: 14px 0 4px; border-top: 1px solid var(--line-2); }
+.herald p { min-width: 0; }
+.herald span { display: block; font: var(--type-small); font-style: italic; color: var(--ink-3); }
+.herald b { display: block; font: var(--type-title-s); letter-spacing: var(--track-title); margin-top: 3px; overflow-wrap: anywhere; }
+.charges { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); }
+.charge { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 12px 4px 9px; border-radius: var(--radius-2); font: var(--type-small); color: var(--ink-2); background: linear-gradient(180deg, var(--stone-3), var(--stone-2)); box-shadow: inset 0 0 0 1px var(--line-1), var(--rim-cold), var(--shadow-1); transition: box-shadow var(--dur-fast); }
+.charge svg { filter: drop-shadow(0 2px 3px var(--void)); }
+.charge:active { background: var(--stone-4); }
+.charge.on { color: var(--ink-1); box-shadow: var(--rim-cold), var(--glow-2); }
+.narrow .charge svg, .short .charge svg { width: 52px; height: 52px; }
+.short .charge { padding: 8px 4px 6px; gap: 4px; }
+.choices { display: flex; flex-direction: column; gap: var(--gap); }
+.wizard .toggle { padding-left: 0; padding-right: 0; border-top: 1px solid var(--line-2); padding-top: 12px; }
+.wizard .toggle + .small { margin-top: -8px; }
+.short .wizard-in { gap: 12px; padding-top: 48px; padding-bottom: 12px; }
+.short .wizard-in > h1 { margin-top: -9px; font-size: var(--fs-title-m); }
+.short .choice { min-height: 58px; padding: 7px 14px; }
+.short .choice-title { font-size: 1.125rem; }
+
+/* ---------- Menu ---------- */
+.menu-saved { font: var(--type-small); color: var(--ink-3); margin-bottom: var(--space-16); }
+.menu-saved.warn { color: var(--warn); }
+.menu-saved + .section { margin-top: 0; }
+.sheet-body > .centre { margin-top: var(--space-24); }
+.code { font-variant-numeric: normal; color: var(--ink-2); -webkit-touch-callout: default; }
+.code + .small { margin: 6px 0 10px; min-height: 1.3em; }
+.sheet-body .lead { margin-bottom: var(--space-20); }
+.licence { padding: 0 14px 14px; font: var(--type-small); line-height: 1.5; color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ---------- What the tabs show until their screens arrive ---------- */
+.empty { position: relative; height: 100%; min-height: 220px; display: flex; flex-direction: column; justify-content: flex-end; }
+.empty-art { position: absolute; inset: 0; }
+.empty-in { position: relative; padding: 0 var(--space-32) 12%; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.empty h2 { font: var(--type-title-m); text-shadow: var(--text-shadow-art); }
+.empty p { color: var(--ink-1); max-width: 24em; text-shadow: var(--text-shadow-art); }
+.empty-mark { color: var(--ink-3); }
+
+/* ---------- The season curtain ---------- */
+.curtain { position: absolute; inset: 0; z-index: var(--z-curtain); background: var(--void); display: flex; align-items: center; justify-content: center; animation: ec-fade-in 120ms both; }
+.curtain.lift { animation: ec-fade-out 400ms var(--ease-in-out) both; }
+.curtain-in { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.curtain-old, .curtain-new { font: var(--type-title-xl); letter-spacing: var(--track-title); }
+.curtain-old { position: absolute; top: 0; color: var(--ink-3); animation: ec-fade-out 320ms var(--ease-in) both; }
+.curtain-new { animation: curtain-rise 620ms var(--ease-out) 280ms both; }
+.curtain .ember-rule { animation: curtain-rule 760ms var(--ease-out) 460ms both; }
+.curtain-sub { font: var(--type-ui); color: var(--ink-2); animation: ec-fade-in 400ms 640ms both; }
+@keyframes curtain-rise { from { transform: translate3d(0, 18px, 0); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes curtain-rule { from { transform: scaleX(0); } to { transform: none; } }
+
+/* ---------- Turned phone, broken page ---------- */
+#sideways { display: none; position: absolute; inset: 0; z-index: var(--z-top); background: var(--void); align-items: center; justify-content: center; text-align: center; padding: 24px; }
+@media (orientation: landscape) and (max-height: 519px) { #sideways { display: flex; } #stage { width: 100vw; } }
+#fatal { position: absolute; inset: 0; z-index: var(--z-top); display: flex; flex-direction: column; justify-content: flex-end; background: var(--firelight), var(--stone-0); padding: 24px var(--gutter) calc(24px + var(--safe-bottom)); overflow-y: auto; }
+#fatal h1 { margin-bottom: 12px; }
+#fatal p { color: var(--ink-2); }
+.fatal-acts { display: flex; flex-direction: column; gap: 10px; margin: 24px 0 16px; }
+#fatal .fatal-small { font: var(--type-small); color: var(--ink-3); overflow-wrap: anywhere; }
+#fatal .btn { text-align: center; }

@@ -1,0 +1,172 @@
+// The powers of the realm as the rules see them: what is kept about each, how strong it is, what it leans towards, and the
+// one door through which peace turns to war and back. Nothing here decides anything: envoys and effects are in diplomacy.js,
+// what the houses do of their own accord in ai.js, what the screens show in houses-info.js.
+//
+// S.houses[h] = { alive, rel, status, until, power, burn, wars, envoyT, wed, exhaustion, score, tributeUntil, dues, giftT, pactT, warT, flags }
+//   dues     you pay them tribute until this season (0: you do not)      warT   the season your present war with them began
+//   flags    beaten, lost, took, grey   what has happened to them in this war (the season it did)
+//            asks      since when they have wanted a truce          aim     { p, t } where their host is gathering, and since when
+//            demand    { t, n, ans } a tribute asked of you: war may follow at the end of season t      grudge   you asked too much of them
+//            wish      { k, until } bad luck or loneliness that an envoy could use       word   a peace made at court: they keep it
+//            feud      { with, until } a small war of their own           fought  you beat the north on their soil
+// S.doings = { last, seen: { [id]: t }, front: null | { since } }        when somebody last did something the player could see
+import { init, on, emit, tell, say, chron, clamp, applyEffect, EFFECTS } from './core.js';
+import { PROVINCES, SEAT_OF, neighbours } from './data/provinces.js';
+import { HOUSES } from './data/ids.js';
+import { HOUSE, agree, leaderOf } from './data/houses.js';
+import { POWER, HOUSE_NUM as N, REST, SAY } from './data/powers.js';
+import { difficulty } from './data/difficulty.js';
+import { boundHearths, heldIds, status } from './ledger.js';
+import { fmt } from './events.js';
+
+const blank = h => ({
+  alive: true, rel: POWER[h].rel, status: 'peace', until: null, power: POWER[h].host, gold: 0, burn: POWER[h].burn, wars: [], envoyT: null, wed: null,
+  exhaustion: 0, score: 0, tributeUntil: 0, dues: 0, giftT: null, pactT: null, warT: null, flags: {},
+});
+const noDoings = () => ({ last: 0, seen: {}, front: null });
+export const rivals = (S, h) => (h === 'varkald' ? 1 : difficulty(S).rival);
+init(200, 'powers', S => {
+  S.houses = {}; S.doings = noDoings();
+  for (const h of HOUSES) S.houses[h] = Object.assign(blank(h), { power: Math.round(POWER[h].host * rivals(S, h)) });
+});
+on('migrate', S => {
+  if (!S.houses) return;
+  for (const h of HOUSES) S.houses[h] = Object.assign(blank(h), S.houses[h] || {});
+  S.doings = Object.assign(noDoings(), S.doings || {});
+});
+
+// ---------------------------------------------------------------------------------------- small questions
+export const living = S => HOUSES.filter(h => S.houses && S.houses[h] && S.houses[h].alive !== false);
+export const landsOf = (S, h) => Object.keys(S.prov || {}).filter(p => S.prov[p].owner === h);
+export const people = (S, h) => landsOf(S, h).reduce((n, p) => n + S.prov[p].pop, 0);
+const AT_START = HOUSES.reduce((o, h) => { const l = Object.keys(PROVINCES).filter(p => PROVINCES[p].owner === h); o[h] = { n: l.length, pop: l.reduce((n, p) => n + PROVINCES[p].pop, 0) }; return o; }, {});
+export const halved = (S, h) => landsOf(S, h).length <= AT_START[h].n / 2;
+export const touches = (S, h, owner) => landsOf(S, h).some(p => neighbours(p).some(q => S.prov[q].owner === owner));
+export const words = (S, h, text, more) => {
+  const own = { h: () => HOUSE[h].name, leader: () => leaderOf(S, h), host: () => HOUSE[h].host, x: () => (more && more.x ? HOUSE[more.x].name : null), p: () => (more && PROVINCES[more.p] ? PROVINCES[more.p].name : null), at: () => (more && PROVINCES[more.at] ? PROVINCES[more.at].name : null),
+    n: () => (more && more.n !== undefined ? String(more.n) : null), grain: () => (more && more.grain !== undefined ? String(more.grain) : null), name: () => S.opts.name, grace: () => 'Your Grace', house: () => S.opts.house };
+  return fmt(S, { h }, agree(text, h, more && more.x), own);
+};
+export const bind = s => s === 'pact' || s === 'ally' || s === 'vassal';
+
+// ---------------------------------------------------------------------------------------- strength
+export function hostTarget(S, h) {
+  const P = POWER[h], land = AT_START[h].pop ? N.land + (1 - N.land) * people(S, h) / AT_START[h].pop : 1;
+  return Math.max(1, Math.round(Math.min(P.most, P.host + P.grow * S.t / 4) * land * rivals(S, h)));
+}
+export const atFront = (S, h) => !!(S.doings && S.doings.front) && (h === 'dravane' || h === 'sarn');
+// what a house could bring against you, in muster value: one that fights in the south spares two fifths of its host
+export const houseMV = (S, h) => (S.houses[h].power || 0) * POWER[h].value * (atFront(S, h) ? N.busy : 1);
+
+// ---------------------------------------------------------------------------------------- what they think of you
+export function addRel(S, h, n) { const x = S.houses[h]; if (x && x.alive !== false) x.rel = clamp(Math.round(x.rel + n), -100, 100); }
+export function restWhy(S, h) {
+  const x = S.houses[h], P = POWER[h], out = [], add = (text, n) => { if (Math.abs(n) >= 0.05) out.push({ text, n }); };
+  add(P.rel < 0 ? 'What they have always thought of your house' : 'An old good will', P.rel);
+  add(x.status === 'ally' ? 'You are allies' : 'You have a pact', x.status === 'ally' || x.status === 'pact' ? REST[x.status] : 0);
+  add('There was a wedding', x.wed ? REST.wed : 0);
+  const taken = heldIds(S).filter(p => PROVINCES[p].owner === h);
+  add(taken.length ? 'You hold ' + PROVINCES[taken[0]].name + (taken.length > 1 ? ' and more that was theirs' : '') : '', taken.length ? REST.land : 0);
+  add(S.honor >= 50 ? 'Your word is good' : 'Your word is doubted', REST.trust * (S.honor - 50) * P.trust / 50);
+  add('They have heard what you do to people', -REST.dread * S.dread * (1 - P.fear / 100));
+  if (h === 'sarn') add(S.estates.keepers >= 50 ? 'Your Keepers speak well of you' : 'Your Keepers speak ill of you', (S.estates.keepers - 50) * REST.sarnKeepers);
+  if (h === 'hollin') {
+    add('A Hearth you put out', REST.hollinQuenched * ((S.grey && S.grey.quenched) || 0));
+    add('Hearths you keep burning', REST.hollinBound * boundHearths(S).filter(p => p !== 'cinderfell').length);
+  }
+  return out;
+}
+export const restOf = (S, h) => clamp(Math.round(restWhy(S, h).reduce((n, l) => n + l.n, 0)), -100, 100);
+
+// ---------------------------------------------------------------------------------------- war and peace
+// In the report while the season turns, a line on the screen otherwise; an answer or an envoy tells it on its own card.
+export function announce(S, ev, text, tone, icon, kind) {
+  if (S.dawn) tell(ev, text, tone, icon || 'attack'); else if (!S.outcome) say(ev, text, tone);
+  if (kind) chron(S, text, kind);
+}
+export const seen = S => { if (S.doings) S.doings.last = S.t; };
+export function endFeud(S, a, b) { for (const [x, y] of [[a, b], [b, a]]) if (S.houses[x]) S.houses[x].wars = (S.houses[x].wars || []).filter(z => z !== y); }
+export function beginFeud(S, a, b) { for (const [x, y] of [[a, b], [b, a]]) if (S.houses[x].wars.indexOf(y) < 0) S.houses[x].wars.push(y); }
+
+// A cause for war in the eyes of the world, as a sentence, or null (systems.md 5)
+export function causeAgainst(S, h) {
+  const x = S.houses[h], land = landsOf(S, h).filter(p => PROVINCES[p].owner === 'player' || S.prov[p].was === 'player')[0];
+  if (land) return 'They hold ' + PROVINCES[land].name + ', which was yours.';
+  if (x.flags.broke) return 'They broke their word to you.';
+  const friend = (x.wars || []).filter(o => status(S, o) === 'ally')[0];
+  if (friend) return 'They are at war with ' + HOUSE[friend].name + ', your ally.';
+  if (h === 'varkald' && S.seenEv && S.seenEv.harrow_bridge !== undefined) return 'They took a toll on your own bridge.';
+  return null;
+}
+// What it would do to your name to begin a war with them today: { honour, why, call }
+export function warCost(S, h) {
+  const x = S.houses[h], H = N.honour, helps = (x.wars || []).some(o => status(S, o) === 'ally');
+  if (x.wed) return { honour: H.wed, why: 'You are bound to them by a wedding.' };
+  if (x.status === 'ally') return { honour: H.ally, why: 'They are your ally.' };
+  if (x.status === 'truce') return { honour: H.truce, why: 'You gave them a truce.' };
+  if (bind(x.status)) return { honour: H[x.status], why: x.status === 'pact' ? 'You have a pact with them.' : 'They have sworn to you.' };
+  const why = causeAgainst(S, h);
+  return why ? { honour: helps ? H.call : 0, why } : { honour: H.none, why: 'They have given you no cause.' };
+}
+
+// The one door. to: a status; o: { until, by: 'player' | house, cause, text /* what the world hears */, tone, quiet }. Returns true if anything changed.
+export function setStatus(S, h, to, o, ev) {
+  const x = S.houses && S.houses[h];
+  o = o || {}; ev = ev || [];
+  if (!x || x.alive === false) return false;
+  const was = x.status, until = o.until === undefined ? null : o.until;
+  if (was === to) { if (x.until !== null && was !== 'war') x.until = until === null ? null : Math.max(x.until, until); return false; }
+  if (was === 'pact' || was === 'ally' || was === 'vassal') x.tributeUntil = was === 'vassal' ? 0 : x.tributeUntil;
+  x.status = to; x.until = until;
+  if (to === 'pact' || (to === 'ally' && was !== 'pact')) x.pactT = S.t;
+  if (to === 'vassal') { x.rel = Math.max(0, x.rel); x.tributeUntil = 0; x.dues = 0; }
+  if (to === 'ally') x.dues = 0;
+  if (to === 'war') {
+    Object.assign(x, { score: 0, warT: S.t, dues: 0, tributeUntil: 0 });
+    for (const k of ['beaten', 'lost', 'took', 'grey', 'asks', 'aim', 'demand', 'grudge']) delete x.flags[k];
+    if (x.wed) divorce(S, h, ev);
+    if (!o.quiet) announce(S, ev, o.text || words(S, h, o.by === 'player' ? 'You are at war with {h}.' : SAY.war[h] || '{h} has declared war on you.'), 'bad', 'attack', 'war');
+    seen(S);
+    emit('war', S, { house: h, by: o.by || h, cause: o.cause || null }, ev);
+    return true;
+  }
+  if (o.text && !o.quiet) announce(S, ev, o.text, o.tone || 'neutral', to === 'peace' || to === 'truce' ? 'peace' : h, 'event');
+  if (was === 'war') {
+    for (const k of ['asks', 'aim']) delete x.flags[k];
+    for (const f of living(S)) if (S.houses[f].flags.called === h) { endFeud(S, f, h); delete S.houses[f].flags.called; }
+    delete x.flags.called;
+    if (!o.text && !o.quiet) announce(S, ev, words(S, h, 'The war with {h} is over.'), 'good', 'peace', 'war');
+    seen(S);
+    emit('peace', S, { house: h, how: to }, ev);
+  }
+  return true;
+}
+function divorce(S, h, ev) {
+  const x = S.houses[h], who = x.wed;
+  x.wed = null;
+  chron(S, words(S, h, 'The war ended the marriage with {h}.'), 'event');
+  if (who === 'liora' && EFFECTS.liora && S.liora && S.liora.role === 'wed') applyEffect(S, { liora: 'court' }, { h }, ev);
+}
+// You begin it: what that costs in Honour, and in everybody else's eyes.
+export function declareWar(S, h, cause, ev, text) {
+  const c = warCost(S, h);
+  if (c.honour) S.honor = clamp(S.honor + c.honour, 0, 100);
+  for (const o of living(S)) if (o !== h) addRel(S, o, N.others);
+  if (c.honour > 0) for (const o of S.houses[h].wars) if (status(S, o) === 'ally') addRel(S, o, 10);
+  return setStatus(S, h, 'war', { by: 'player', cause, text }, ev);
+}
+
+// ---------------------------------------------------------------------------------------- what a war leaves behind in their minds
+on('battleEnd', (S, b) => {
+  const x = S.houses && S.houses[b.foe];
+  if (x && x.alive !== false && x.status === 'war') { x.flags.struck = S.t; if (b.result === 'won') x.flags.beaten = S.t; }
+  const host = S.houses && S.prov && S.prov[b.at] && S.houses[S.prov[b.at].owner];
+  if (b.foe === 'grey' && b.result === 'won' && host) host.flags.fought = S.t;
+});
+on('conquest', (S, c) => {
+  const x = S.houses && S.houses[c.from], y = S.houses && S.houses[c.to];
+  if (x && x.alive !== false) { if (c.to === 'player') { x.flags.lost = S.t; x.flags.struck = S.t; } if (c.to === 'grey') x.flags.grey = S.t; delete x.flags.aim; }
+  if (y && c.from === 'player') y.flags.took = S.t;
+  if (x && x.alive === false) { x.wed = null; for (const o of x.wars.slice()) endFeud(S, c.from, o); }
+});
+export const seatHeld = (S, h) => !!S.prov[SEAT_OF[h]] && S.prov[SEAT_OF[h]].owner === 'player';

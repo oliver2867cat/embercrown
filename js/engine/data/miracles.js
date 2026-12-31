@@ -1,0 +1,22 @@
+// What the Hearth can be asked for, and what it holds (systems.md 7). SPOILERS: `ash` is never shown before the reveal.
+//   why   how the ember log remembers it, when that is not the id (data/storylib.js tells these deeds aloud)
+export const MIRACLE = {
+  bless:    { name: 'Bless the Harvest', ember: 3, ash: 1, on: 'province', icon: 'grain', text: 'The fields of one province grow half as much again, and a little more, until the end of winter.' },
+  mend:     { name: 'Mend the Sick', ember: 3, ash: 1, on: 'province', icon: 'heart', text: 'The sick of one province get up, and so do the wounded of every company standing there.' },
+  kindle:   { name: 'Kindle the Forges', ember: 4, ash: 1, on: 'realm', icon: 'mat', why: 'forge', text: 'Nobody sleeps, and nobody minds. Everything being built is a season nearer done.' },
+  calm:     { name: 'Calm the Realm', ember: 4, ash: 1, on: 'realm', icon: 'commons', text: 'One quiet evening in every province at once.' },
+  farsight: { name: 'Farsight', ember: 2, ash: 1, on: 'house', icon: 'eye', text: 'For a year you see one house as it is: its host, and what it thinks of you.' },
+  ward:     { name: 'Ward the Border', ember: 6, ash: 2, on: 'realm', icon: 'ward', text: 'A line of warm air along the north. The mist goes back from it, for a while.' },
+};
+export const MIRACLE_NUM = {
+  blessGrain: 1.6, mendPop: 0.02, mendUnrest: 5, kindleMat: 25, calmUnrest: 15, calmCommons: 3, farsight: 4,
+  wardPush: 30, wardSeasons: 3, wardMore: 2, wardReboundSeasons: 4, wardReboundRate: 1.5,
+};
+export const LIMIT_AFTER = 'She never needed to rest.';
+export const EMBER = {
+  hearth: { cinderfell: 2, irontor: 1, heronsquay: 2, drakespire: 3, dawnspire: 4, solmere: 6 },
+  capBase: 10, capPerHearth: 5, capSanctum: 6, capShrineMax: 6, capRekindled: 20, shrinesPerEmber: 4,
+  smoulder: 0.5, rekindledBurn: 3, rekindleAsh: 40, quenchRecoil: 10, quenchHollin: 20, quenchSarn: -25, bindKeepers: 5,
+  peoplePerEmber: 11, logMax: 40,
+};
+export const WARDSTONE = { gold: 60, mat: 30, ember: 2, every: 2 };

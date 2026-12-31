@@ -1,0 +1,185 @@
+// What the player may order: raising and paying off companies, marching, attacking, and answering those who attack.
+import { action, effect, applyEffect, EFFECTS, say, cue } from '../core.js';
+import { UNIT } from '../data/units.js';
+import { armyLimits } from '../ledger.js';
+import { spendEmber } from '../works.js';
+import { working } from '../council.js';
+import * as BT from '../battle.js';
+import { armiesOf, armyById, dropArmy, firstHeld, goHome, hurt, laySiege, newArmy, newUnit, open, siegeLeft, sweepEmpty } from './armies.js';
+import { cap1, placeOf } from './intel.js';
+import { moveOff, planAttack, planDefence, yours } from './plans.js';
+import { isUnit, pay, price, raiseOff, recruitOff, training } from './recruit.js';
+import { closePending, decided, openFight, prunePending, settle } from './fight.js';
+
+// ---------------------------------------------------------------------------------------- companies
+const unitIn = (a, u) => a.units.filter(x => x.id === u)[0] || null;
+function hire(S, a, type, ev) {
+  const c = price(S, type, a.at), wait = training(S, type);
+  pay(S, c, n => spendEmber(S, n, ev, 'recruit', a.at));
+  return { type, xp: S.council && working(S, 'marshal') ? 1 : 0, ready: S.t + wait };
+}
+
+action('raise', {
+  check: (S, a) => raiseOff(S, a.p),
+  run(S, a, ev) {
+    const u = hire(S, { at: a.p }, 'spears', ev), x = newArmy(S, { owner: 'player', at: a.p, units: [u] });
+    say(ev, cap1(x.name) + ' gathers in ' + placeOf(a.p) + ', one company strong.', 'good'); cue(ev, 'horn');
+  },
+});
+action('recruit', {
+  check: (S, a) => recruitOff(S, a.army, a.unit),
+  run(S, a, ev) {
+    const x = armyById(S, a.army), u = newUnit(S, hire(S, x, a.unit, ev));
+    x.units.push(u);
+    const wait = u.ready ? u.ready - S.t : 0;
+    say(ev, cap1(UNIT[a.unit].one) + (wait ? ' has begun its training. It can fight in ' + (wait === 1 ? 'one season.' : wait + ' seasons.') : ' has joined.'), 'good'); cue(ev, 'coin');
+  },
+});
+action('disband', {
+  check(S, a) {
+    const x = yours(S, a.army);
+    return !x ? 'That army is not yours to order.' : !unitIn(x, a.u) ? 'That company is not in this army.' : null;
+  },
+  run(S, a, ev) {
+    const x = armyById(S, a.army), u = unitIn(x, a.u);
+    x.units = x.units.filter(y => y !== u);
+    if (!x.units.length) dropArmy(S, x);
+    say(ev, cap1(UNIT[u.type].one) + ' has gone home.', 'neutral');
+  },
+});
+action('transfer', {
+  check(S, a) {
+    const x = yours(S, a.from), y = yours(S, a.to);
+    if (!x || !y) return 'That army is not yours to order.';
+    if (x === y) return 'That company is in this army already.';
+    if (!unitIn(x, a.u)) return 'That company is not in this army.';
+    if (x.at !== y.at) return 'The two armies must stand in the same province.';
+    if (y.units.length >= armyLimits(S).size) return 'The other army is full.';
+    return x.moved && !y.moved ? 'These men have marched already this season. They can change armies in the next.' : null;
+  },
+  run(S, a, ev) {
+    const x = armyById(S, a.from), y = armyById(S, a.to), u = unitIn(x, a.u);
+    x.units = x.units.filter(z => z !== u); y.units.push(u);
+    if (!x.units.length) dropArmy(S, x);
+    say(ev, cap1(UNIT[u.type].one) + ' now marches with ' + y.name + '.', 'neutral');
+  },
+});
+
+// ---------------------------------------------------------------------------------------- marching
+action('move', {
+  check: (S, a) => moveOff(S, a.army, a.to),
+  run(S, a, ev) {
+    const x = armyById(S, a.army);
+    x.siege = null; x.at = a.to; x.moved = true;
+    say(ev, cap1(x.name) + ' has come to ' + placeOf(a.to) + '.', 'neutral'); cue(ev, 'step');
+  },
+});
+// The first blow is the declaration. The houses' own module knows what that costs; without it, it is simply war.
+function declare(S, h, ev) {
+  if (EFFECTS.war) applyEffect(S, { war: h }, { by: 'player', cause: 'attack', h }, ev);
+  const x = S.houses[h];
+  if (x && x.status !== 'war') x.status = 'war';
+}
+const attackOff = (S, id, to, mode, both) => (['assault', 'siege', undefined].indexOf(mode) < 0 ? 'Decide first: storm the walls, or lay siege.' : planAttack(S, id, to, mode, both).off || null);
+function attack(S, id, to, mode, auto, ev, both) {
+  let pl = planAttack(S, id, to, mode, both);
+  if (pl.declares) {
+    declare(S, pl.declares, ev);
+    pl = planAttack(S, id, to, mode, both);                       // friends may have gone home at the news, and others come
+    if (pl.off) { say(ev, pl.off, 'neutral'); return; }
+  }
+  const a = armyById(S, id);
+  if (pl.siege) {
+    for (const x of [a].concat(pl.join.map(j => armyById(S, j)))) { laySiege(S, x, to); x.moved = true; }
+    const n = siegeLeft(S, a);
+    say(ev, cap1(a.name) + ' has laid siege to ' + placeOf(to) + '. It should yield in ' + (n === 1 ? 'one season.' : n + ' seasons.'), 'good'); cue(ev, 'horn');
+    return;
+  }
+  if (a.at !== to) for (const x of [a].concat(pl.f.join.map(j => armyById(S, j)))) x.siege = null;
+  openFight(S, Object.assign(pl.f, { takes: pl.takes, gates: pl.gates }), !!auto, ev);
+}
+action('attack', {
+  // both: every army of yours that stands beside this one and can still march goes with it
+  check: (S, a) => attackOff(S, a.army, a.to, a.mode, !!a.both),
+  run(S, a, ev) { attack(S, a.army, a.to, a.mode, a.auto, ev, !!a.both); },
+});
+action('siege', {
+  check(S, a) {
+    const x = yours(S, a.army);
+    if (!x) return 'That army is not yours to order.';
+    if (!x.siege) return 'This army is not besieging anything.';
+    if (a.k === 'lift') return null;
+    return a.k === 'assault' ? attackOff(S, a.army, x.at, 'assault') : 'Storm the walls or lift the siege: one or the other.';
+  },
+  run(S, a, ev) {
+    const x = armyById(S, a.army);
+    if (a.k === 'assault') { attack(S, a.army, x.at, 'assault', a.auto, ev); return; }
+    const was = placeOf(x.at);
+    goHome(S, x); x.moved = true;
+    say(ev, 'The siege of ' + was + ' is lifted.', 'neutral');
+  },
+});
+action('defend', {
+  gates: ['defend'],
+  check: (S, a) => (Number.isInteger(a.i) && a.i >= 0 && a.i < S.pendingBattles.length ? null : 'There is no such attack to answer.'),
+  run(S, a, ev) {
+    const f = planDefence(S, a.i);
+    if (!f) { closePending(S, S.pendingBattles[a.i].id); say(ev, 'They have gone. There is nobody left to fight.', 'neutral'); return; }
+    openFight(S, f, !!a.auto, ev);
+  },
+});
+
+// ---------------------------------------------------------------------------------------- in the battle
+const side = B => B.sides[0].is, copy = B => JSON.parse(JSON.stringify(B));
+const during = (type, check, run) => action(type, { gates: ['battle'], check: (S, a) => check(S.battle, a), run });
+const OVER = 'The battle is over.', shape = a => (a.preset !== undefined ? a.preset : a.slots);
+during('battle.layout', (B, a) => BT.layout(copy(B), side(B), shape(a)), (S, a) => { BT.layout(S.battle, side(S.battle), shape(a)); });
+during('battle.begin', B => (B.phase === 'deploy' ? null : 'The battle has begun already.'), (S, a, ev) => { BT.begin(S.battle); cue(ev, 'horn'); });
+during('battle.order', (B, a) => BT.check(B, side(B), { o: a.o, lane: a.lane, u: a.u }) || null, (S, a) => {
+  const no = BT.order(S.battle, side(S.battle), { o: a.o, lane: a.lane, u: a.u });
+  if (no) throw new Error('order refused after its check: ' + no);
+});
+during('battle.tick', B => (B.res ? OVER : B.phase === 'fight' ? null : 'The battle has not begun yet.'), (S, a, ev) => {
+  const n = Math.max(1, Math.min(6000, Math.floor(Number(a.n)) || 1));
+  for (let i = 0; i < n && !S.battle.res; i++) for (const e of BT.tick(S.battle)) ev.push(e);
+  if (S.battle.res) decided(S);
+});
+during('battle.auto', B => (B.res ? OVER : null), S => { BT.handOver(S.battle); decided(S); });
+during('battle.retreat', B => {
+  if (B.res) return OVER;
+  const C = copy(B);
+  BT.begin(C);
+  return BT.retreat(C, side(C));
+}, S => { BT.begin(S.battle); BT.retreat(S.battle, side(S.battle)); decided(S); });
+during('battle.done', B => (B.res ? null : 'The battle is not settled yet.'), (S, a, ev) => { settle(S, ev); });
+
+// ---------------------------------------------------------------------------------------- what cards give and take
+const many = (n, type) => (n === 1 ? cap1(UNIT[type].one) : n + ' companies of ' + UNIT[type].name);
+// New men go to an army with room for them, at home if they can; an army is made for them if there is none.
+export function join(S, list) {
+  for (const u of list) {
+    const l = armiesOf(S, 'player'), L = armyLimits(S), room = l.filter(a => a.units.length < L.size).sort((a, b) => (open(S, 'player', b.at) ? 1 : 0) - (open(S, 'player', a.at) ? 1 : 0) || a.units.length - b.units.length)[0], home = firstHeld(S);
+    if (room) room.units.push(newUnit(S, u)); else if ((l.length < L.armies || !l.length) && home) newArmy(S, { owner: 'player', at: home, units: [u] }); else if (l.length) l[0].units.push(newUnit(S, u));
+  }
+}
+const count = n => (n === undefined ? 1 : n), fill = (n, u) => { const out = []; for (let i = 0; i < n; i++) out.push(Object.assign({}, u)); return out; };
+effect('unit', {
+  valid: e => (!isUnit(e.unit) ? 'unknown unit: ' + e.unit : Number.isInteger(count(e.n)) && count(e.n) > 0 ? null : 'n must be a whole number'),
+  describe: (S, e) => ({ text: many(count(e.n), e.unit) + (count(e.n) === 1 ? ' joins you' : ' join you'), tone: 'good', icon: 'army' }),
+  apply(S, e) { join(S, fill(count(e.n), { type: e.unit, xp: e.xp || 0 })); },
+});
+effect('sellswords', {
+  valid: e => (Number.isInteger(e.sellswords) && e.sellswords > 0 && e.for > 0 ? null : 'sellswords needs a number and for'),
+  describe: (S, e) => ({ text: many(e.sellswords, 'sellswords') + ' for ' + (e.for === 1 ? 'one season' : e.for + ' seasons'), tone: 'good', icon: 'army' }),
+  apply(S, e) { join(S, fill(e.sellswords, { type: 'sellswords', xp: 1, until: S.t + e.for })); },
+});
+effect('loseMen', {
+  valid: e => (typeof e.loseMen === 'number' && e.loseMen > 0 && e.loseMen < 1 ? null : 'loseMen must be a share between 0 and 1'),
+  describe: (S, e) => (armiesOf(S, 'player').length ? { text: Math.round(e.loseMen * 100) + ' in 100 of your soldiers lost', tone: 'bad', icon: 'army' } : null),
+  apply(S, e) { loseMen(S, e.loseMen); },
+});
+export function loseMen(S, share) {
+  const l = armiesOf(S, 'player'), most = l.slice().sort((a, b) => b.units.length - a.units.length)[0];
+  for (const a of l) a.units = hurt(a.units, share, a === most);
+  sweepEmpty(S); prunePending(S);
+}

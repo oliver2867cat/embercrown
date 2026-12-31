@@ -1,0 +1,122 @@
+// The army's part of the end of a season (step 700), and the hosts of the first day (init 300).
+import { step, init, seasonOf, tell, clamp } from '../core.js';
+import { HOUSES } from '../data/ids.js';
+import { SEAT } from '../data/provinces.js';
+import { TERRAIN } from '../data/buildings.js';
+import { verb } from '../data/houses.js';
+import { START_ARMY, WAR_NUM } from '../data/war.js';
+import { REFILL, done, refills, setWorn } from '../ledger.js';
+import { armiesOf, dropArmy, foesAt, fullMen, goHome, hostile, hurt, laySiege, muster, newArmy, open, postsOf, siegeLength, sweepEmpty, syncPower, terrainOf } from './armies.js';
+import { cap1, foeName, placeOf } from './intel.js';
+import { conquer, offer, rebelsWin } from './conquest.js';
+import { prunePending, queueDefence } from './fight.js';
+import { press } from './others.js';
+import { loseMen } from './actions.js';
+
+const POWER = { varkald: 6, merrow: 6, dravane: 14, hollin: 8, sarn: 11, lanternford: 5, stonekin: 4, fens: 3 };       // only while nobody says how strong they are
+init(300, 'armies', S => {
+  Object.assign(S, { armies: [], pendingBattles: [], battle: null, aftermath: null, fight: null, storyFights: [], hurt: {}, captains: {} });
+  newArmy(S, { owner: 'player', at: SEAT, units: START_ARMY });
+  for (const h of HOUSES) {
+    const x = S.houses && S.houses[h];
+    if (!x) continue;
+    if (typeof x.power !== 'number') x.power = POWER[h];
+    muster(S, h);
+    const post = postsOf(S, h);
+    for (const a of armiesOf(S, h)) if (post[a.id]) a.at = post[a.id];
+  }
+});
+
+const several = (n, one, more) => (n === 1 ? one : n + more);
+// the share of an army that a season costs it: in camp before walls, or in winter on somebody else's land
+function wear(S, a) {
+  const winter = seasonOf(S.t) === 3, tough = done(S, 'standinghost') ? 0.5 : 1, hold = a.siege && hostile(S, a.owner, S.prov[a.at].owner);
+  const share = hold ? (winter ? WAR_NUM.winterLoss : WAR_NUM.siegeLoss) : winter && !open(S, a.owner, a.at) ? WAR_NUM.winterLoss : 0;
+  return share * TERRAIN[terrainOf(a.at)].winter * (a.owner === 'player' ? tough : 1);
+}
+setWorn((S, a) => { const n = wear(S, a); return n ? hurt(a.units.map(u => Object.assign({}, u)), n, true) : a.units; });
+
+step(700, 'military', (S, ev) => {
+  if (S.over || !S.armies) return;
+  const armies = S.armies.slice(), here = a => S.armies.indexOf(a) >= 0, winter = seasonOf(S.t) === 3;
+  // A season's pay that had to come from the bank came late, and some did not wait for it.
+  const gold = S.books && S.books.gold && S.books.gold.lines;
+  if (gold && gold.some(l => l.k === 'arrears' && l.n > 0) && armiesOf(S, 'player').length) { loseMen(S, WAR_NUM.unpaid); tell(ev, 'The pay came late, and one soldier in twenty did not wait for it.', 'bad', 'army'); }
+
+  // the road, the cold and the camp before the walls
+  let cold = false;
+  for (const a of armies) {
+    if (!here(a)) continue;
+    const own = a.owner === 'player', share = wear(S, a);
+    if (!share || a.vanish || a.owner === 'grey') continue;
+    a.units = hurt(a.units, share, true);
+    if (own && winter) cold = true;
+  }
+  if (cold) tell(ev, 'Winter was hard on the soldiers far from home.', 'bad', 'army');
+
+  sieges(S, armies, here, ev);
+  if (S.over) return;
+  recover(S, ev);
+  settleIn(S, ev);
+  for (const a of S.armies) a.moved = false;
+  sweepEmpty(S); prunePending(S);
+});
+
+function sieges(S, armies, here, ev) {
+  const fallen = {};
+  for (const a of armies) {
+    if (!here(a) || !a.siege) continue;
+    const p = a.siege.p, o = S.prov[p].owner;
+    if (a.at !== p || !hostile(S, a.owner, o)) { a.siege = null; continue; }
+    if (S.pendingBattles.some(b => b.attacker === a.id)) continue;
+    if (a.owner !== 'player' && a.siege.since === S.t) continue;          // the ring closes; the defender has a season to break it
+    a.siege.turns += 1;
+    if (a.siege.turns >= siegeLength(S, p, a.owner) && !fallen[p]) fallen[p] = a;
+  }
+  for (const p of Object.keys(fallen)) {
+    const a = fallen[p];
+    if (!here(a) || !a.siege || !hostile(S, a.owner, S.prov[p].owner)) continue;
+    if (a.owner === 'player') { offer(S, p); tell(ev, placeOf(p) + ' has opened its gates to you.', 'good', 'fort'); } else if (a.owner === 'rebels') rebelsWin(S, p, ev);
+    else { for (const x of armiesOf(S, a.owner)) if (x.siege && x.siege.p === p) x.siege = null; conquer(S, p, a.owner, 'siege', ev); }
+  }
+}
+
+// Recruits finish, the wounded come back, and hired captains leave when their time is up.
+function recover(S, ev) {
+  const mine = refills(S, S.res.gold, S.manpower), bill = mine.reduce((n, x) => n + x.gold, 0);
+  let trained = 0, left = 0;
+  for (const x of mine) { x.u.men = Math.min(fullMen(x.u.type), Math.round(x.u.men + x.gap * fullMen(x.u.type))); S.manpower = clamp(Math.round((S.manpower - x.man) * 100) / 100, 0, 1e9); }
+  S.res.gold -= bill;
+  if (bill && S.books && S.books.gold) S.books.gold.lines.push({ k: 'refill', label: REFILL, n: -bill });
+  for (const a of S.armies) {
+    const own = a.owner === 'player';
+    for (const u of a.units) {
+      if (u.ready > S.t) { if (u.ready <= S.t + 1) { delete u.ready; if (own) trained++; } continue; }
+      delete u.ready;
+      if (!own && a.owner !== 'grey' && !a.vanish) u.men = Math.min(fullMen(u.type), Math.round(u.men + WAR_NUM.recover * fullMen(u.type)));
+    }
+    const stay = a.units.filter(u => u.until === undefined || u.until > S.t + 1);
+    left += a.units.length - stay.length; a.units = stay;
+  }
+  sweepEmpty(S);
+  for (const h of HOUSES) syncPower(S, h);
+  if (trained) tell(ev, several(trained, 'A new company has', ' new companies have') + ' finished training.', 'good', 'army');
+  if (left) tell(ev, several(left, 'A company of sellswords has', ' companies of sellswords have') + ' served out the contract and gone.', 'neutral', 'army');
+}
+
+// Nobody stands in a land where he has no business: enemies lay siege or fight, guests who have outstayed a pact go home.
+function settleIn(S, ev) {
+  for (const a of S.armies.slice()) {
+    if (S.armies.indexOf(a) < 0 || S.pendingBattles.some(b => b.attacker === a.id)) continue;
+    if (a.vanish) { dropArmy(S, a); continue; }
+    if (a.siege || open(S, a.owner, a.at)) {
+      if (!a.siege && a.owner !== 'player' && foesAt(S, a.owner, a.at).some(x => x.owner === 'player')) queueDefence(S, a, a.at);
+      continue;
+    }
+    const o = S.prov[a.at].owner;
+    if (!hostile(S, a.owner, o)) goHome(S, a);
+    else if (a.owner === 'player') { if (S.prov[a.at].fort && !(S.aftermath && S.aftermath.p === a.at)) laySiege(S, a, a.at); }
+    else if (o === 'player') { if (S.prov[a.at].fort || a.owner === 'rebels') { laySiege(S, a, a.at); tell(ev, cap1(foeName(S, a.owner)) + verb(a.owner, ' has', ' have') + ' laid siege to ' + placeOf(a.at) + '.', 'bad', 'fort'); } else queueDefence(S, a, a.at); }
+    else if (foesAt(S, a.owner, a.at).length) goHome(S, a); else press(S, a, a.at, ev);
+  }
+}

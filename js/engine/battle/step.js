@@ -1,0 +1,132 @@
+// One tick of the clock: Command, reinforcements, movement, fighting, then what it all did to men's bodies and hearts.
+import { rand } from '../rng.js';
+import { K, G, DT, WALL } from '../data/combat.js';
+import {
+  T, rr, clamp, setDepth, depth, front, support, reserves, isHol, isRanged, morCap, resolve, onWall, fatEnv, snuffed,
+} from './core.js';
+import { breakBatch } from './morale.js';
+import { addUnit } from './setup.js';
+import { normalize, moveLane, moveOthers } from './move.js';
+import { fightLane, shoot } from './fight.js';
+import { burn } from './spells.js';
+import { checkEnd } from './end.js';
+
+// ---------- one tick ----------
+// The column: companies beyond the first ten come up one at a time into any gap in the reserve.
+function arrivals(B, ev) {
+  for (let s = 0; s < 2; s++) {
+    const S = B.sides[s];
+    if (!S.wait.length || B.tick < S.waitT) continue;
+    let held = 0;
+    for (const u of B.units) if (u.side === s && u.st === 'ok' && u.row === 2) held++;
+    if (held >= G.RESERVE_MAX) continue;
+    const u = addUnit(B, s, S.wait.shift(), true);
+    u.q = 40; S.waitT = B.tick + G.ARRIVE_T;
+    ev.push({ k: 'arrive', s, u: u.id, left: S.wait.length });
+  }
+}
+
+export function step(B, ev = []) {
+  if (B.res || B.phase !== 'fight') return ev;
+  const t = ++B.tick;
+  for (const S of B.sides) S.cp = Math.min(S.cpMax, S.cp + S.regen * (S.cmd.st === 'ok' ? 1 : K.STRUCK_REGEN));
+  // scripted events and things in flight
+  for (let i = 0; i < B.script.length; i++) if (B.script[i].at === t) runScript(B, B.script[i], ev);
+  for (let i = B.pend.length - 1; i >= 0; i--) if (B.pend[i].at <= t) { const p = B.pend[i]; B.pend.splice(i, 1); if (p.k === 'fire' || p.k === 'drake') burn(B, p, ev); }
+  if (t <= K.FORM) { if (t === K.FORM) ev.push({ k: 'horn', call: 'advance' }); return ev; }
+  arrivals(B, ev);
+  normalize(B, ev);
+  for (let l = 0; l < 3; l++) moveLane(B, l, ev);
+  moveOthers(B, ev);
+  for (let l = 0; l < 3; l++) fightLane(B, l, ev);
+  shoot(B, ev);
+  upkeep(B, ev);
+  checkEnd(B, ev);
+  return ev;
+}
+
+function runScript(B, sc, ev) {
+  if (sc.kind === 'reinforce') {
+    const ids = [];
+    const q0 = reserves(B, sc.side).length;
+    sc.units.forEach((sp, n) => { const u = addUnit(B, sc.side, sp); u.q = q0 + n; ids.push(u.id); });
+    ev.push({ k: 'reinforce', s: sc.side, units: ids, text: sc.text || '' });
+  } else if (sc.kind === 'defect') {      // units of one type change sides (a scripted betrayal)
+    for (const u of B.units) {
+      if (u.side !== sc.side || u.type !== sc.type || u.st !== 'ok') continue;
+      const v = T(u).val * u.men / u.men0;
+      B.sides[u.side].val0 -= v; u.side = 1 - u.side; B.sides[u.side].val0 += v;
+      u.id = u.id + 'x'; u.lane = -1; u.row = 2; u.q = 50; u.post = 'hold'; setDepth(u, G.RESERVE); u.tgt = -1;
+      ev.push({ k: 'defect', u: u.id, s: u.side, text: sc.text || '' });
+    }
+  }
+}
+
+function upkeep(B, ev) {
+  const t = B.tick;
+  const res = [resolve(B, 0), resolve(B, 1)];
+  // backs to the wall: an enemy front at your baseline takes the heart out of everyone until it is driven off
+  const deep = [false, false];
+  for (let s = 0; s < 2; s++) {
+    let at = -1;
+    for (let l = 0; l < 3; l++) { const ef = front(B, 1 - s, l); if (ef && depth(ef) >= G.LEN - K.BASE) at = l; }
+    deep[s] = at >= 0;
+    if (at >= 0 && !B.sides[s].deep) ev.push({ k: 'mark', what: 'base', s, l: at });
+    B.sides[s].deep = at >= 0 ? 1 : 0;
+  }
+  for (const u of B.units) {
+    if (u.st !== 'ok') { u.lossT = u.lossM = u.dealtT = 0; continue; }
+    const ty = T(u), s = u.side, fighting = u.meleeT === t;
+    // fatigue
+    if (ty.sta) {
+      let f;
+      if (u.row === 2) f = -K.F_RESERVE;
+      else if (fighting) f = K.F_MELEE * (u.post === 'press' ? K.F_PRESS : u.post === 'hold' ? K.HOLD_FAT : 1) * fatEnv(B, u);
+      else if (u.mvT === t) f = (u.post === 'charge' || u.post === 'pursue' ? K.F_CHARGE : K.F_MARCH) * fatEnv(B, u);
+      else if (t - u.fireT < ty.reload + 5) f = K.F_SHOOT * fatEnv(B, u);
+      else f = -K.F_REST;
+      u.fat = clamp(u.fat + f * DT, 0, 100);
+    }
+    // morale
+    if (ty.mor && u.row !== 2) {
+      if (u.lossM > 0) {
+        let m = K.M_CAS * (u.lossM / u.men0) * 100;
+        if (u.post === 'hold') m *= K.HOLD_MOR;
+        if (u.row === 0 && fighting) { const sp = support(B, s, u.lane); if (sp && !isRanged(sp)) m *= K.RANKS_BEHIND; }
+        if (B.sides[s].cmd.st === 'ok' && B.sides[s].cmd.lane === u.lane && !ty.paid) m *= K.BANNER;
+        if (onWall(B, u)) m *= WALL.MOR;
+        u.mor -= m;
+      }
+      if (u.dealtT > 0) u.mor += K.M_WIN * u.dealtT;
+      if (u.flankT === t) u.mor -= K.FLANK_DRAIN * DT;
+      if (u.fat >= K.SPENT_AT) u.mor -= K.SPENT_DRAIN * DT;
+      if (ty.paid && res[s] < K.PAID_AT) u.mor -= K.PAID_DRAIN * DT;
+      if (u.coldT === t && !ty.embersteel) u.mor -= K.GREY_COLD * DT;
+      if (snuffed(B, u)) u.mor -= K.PALL_DRAIN * DT;
+      if (deep[s]) u.mor -= K.BASE_DRAIN * DT;
+      else if (t - u.meleeT > K.REGEN_AFTER_MELEE && t - u.shotT > K.REGEN_AFTER_SHOT) u.mor += K.REGEN * DT;
+      const cap = morCap(u);
+      if (u.mor > cap) u.mor = cap;
+      if (u.unb > t && u.mor < 1) u.mor = 1;
+      const wav = u.mor < K.WAVER + (u.wav ? 5 : 0) ? 1 : 0;      // for the screen: a unit is steady again only 5 points later
+      if (wav !== u.wav) { u.wav = wav; ev.push({ k: wav ? 'waver' : 'steady', u: u.id, l: u.lane }); }
+    } else if (ty.mor && u.row === 2) { const lim = morCap(u) * K.RESERVE_CAP; if (u.mor < lim) u.mor = Math.min(lim, u.mor + K.REGEN_RESERVE * DT); }
+    u.lossT = 0; u.lossM = 0; u.dealtT = 0;
+    if ((t + u.i * 13) % K.TIDE_T === 0) u.luck = rr(B, K.TIDE_LO, K.TIDE_HI);
+    // a wavering unit under pressure may break at any moment
+    if (ty.mor && u.row !== 2 && (t + u.i * 7) % 10 === 0 && u.mor > 0 && u.mor < K.WAVER && u.unb <= t && (fighting || t - u.shotT < 30)
+      && rand(B) < K.WAVER_BREAK * (1 - u.mor / K.WAVER)) u.mor = 0;
+  }
+  // breaks, in a loop because one rout can start the next
+  // (everyone who is due to break this pass is picked first, so neither side gains from the order of the list)
+  for (let pass = 0; pass < 24; pass++) {
+    const due = [];
+    for (const u of B.units) {
+      if (u.st !== 'ok') continue;
+      if (u.men <= u.men0 * (isHol(u) ? K.CRUMBLE : K.SHATTER)) due.push([u, 'dead']);
+      else if (T(u).mor && u.mor <= 0 && u.row !== 2) due.push([u, 'rout']);
+    }
+    if (!due.length) break;
+    breakBatch(B, due, ev);
+  }
+}

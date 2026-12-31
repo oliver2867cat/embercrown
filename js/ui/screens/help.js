@@ -1,0 +1,101 @@
+// How to rule, the season sheet, and the lesson bubble. Help says nothing that the story has not said yet: a topic about
+// something locked is not in the list until it opens.
+import { S, U, settings, sheet, command, dialogDef, dispatch, afterRender, set, render } from '../app.js';
+import { E, ask } from '../../engine-entry.js';
+import { btn, foot, row, rows, section, para, seal, say, esc, icon, chip, meter, moreChip } from '../dom.js';
+import { newsList } from './cards.js';
+import { rulerName } from './title.js';
+
+const open = k => !(ask('locked', {}, S || {})[k]);
+const show = html => '<div class="sample">' + html + '</div>';
+const TOPICS = [
+  ['season', 'The season', 'A year is four seasons. Each one begins with the news at dawn, and then the day is yours: hear the matters at court, build, march, send word, in any order you like.\nNothing hurries you. When every matter has been answered, end the season, and the realm lives through what you decided.', () => ''],
+  ['choices', 'Hard choices', 'Tap an answer to see all of it: what it costs, what it brings, and who at your table would take it. Nothing is final until you set your seal on it.\nWhat is shown is exactly what will happen. An hourglass means that something more will follow, some day, that nobody can tell you now.', () => show(chip({ text: 'Commons +6', tone: 'good', icon: 'commons' }) + chip({ text: '-40 gold', tone: 'bad', icon: 'gold' }) + moreChip())],
+  ['stores', 'Your stores', 'Gold pays for nearly everything. Grain feeds your people, and what they do not eat has to last until the next harvest. Materials are timber, stone and iron, for building. Ember comes from the Hearth, slowly.\nThe small number under each is what this season should bring. Tap one to see where it comes from and where it goes.', () => ''],
+  ['estates', 'The three estates', 'The Commons, the Lords and the Keepers hold you up, and they seldom want the same thing. From 75 an estate is glad of you and it shows. Under 25 there is trouble, and near the bottom they rise.\nHonour is whether your word is believed. Dread is whether it is feared. Dread keeps order for a while.', () => show('<div class="sample-meter">' + meter({ value: 58, tone: 'commons', marks: [25, 75], label: 'An estate' }) + '</div>')],
+  ['oaths', 'Oaths', 'An oath is remembered by everybody who heard it. The Court keeps the list: what you swore, to whom, how it stands, and when it falls due.\nKeeping one brings more than it cost. Breaking one costs you Honour, and the people you swore it to. Your coronation vow is judged on your last day.', () => ''],
+  ['council', 'The council', 'Four people sit at your table. Each sees to a part of the realm for as long as they serve you well enough, and each will tell you what they would do. They like to be heard.\nThey do not agree, they are not always right, and they are not all fond of each other.', () => ''],
+  ['whispers', 'The Whisper Ledger', 'The ledger keeps what is said about one night, line by line, under the name of whoever it concerns. It does not say what is true. That is for you.\nOnce a season you may have somebody looked into. When you are sure, you may accuse them, and then you had better be right.', () => '', () => !!ask('ledgerInfo', null, S)],
+  ['map', 'The map', 'Each town and its land is a province. The burning lines are your borders. Tap a province to see who holds it, how its people feel, and what may be built there.\nUnrest above 50 is trouble and above 75 is close to revolt. Food, light taxes, a garrison and time all bring it down.', () => ''],
+  ['host', 'Armies and battles', 'An army is made of companies. Fill its ranks where you have barracks, then send it across the map one province at a time.\nA battle has three lanes. Foot stand in front and bows behind. Set spears stop a charge, a charge breaks bows, and a line that is struck from the side does not stand for long.', () => '', () => open('host')],
+  ['envoys', 'Envoys', 'The other houses remember how you have treated them. An envoy can carry a gift, a truce, a pact or a demand, and the odds are written down before you send anybody.\nA friend at your border is worth more than a wall.', () => '', () => open('envoys')],
+  ['hearth', 'The Hearth', 'The fire under your hall gives a little Ember every season. The Hearthwarden can ask things of it: a better harvest, a quiet realm, a sight of far places. Each asks for Ember, and Ember is slow to come.', () => '', () => open('hearth')],
+  ['saving', 'Saving', 'Your reign is saved on this phone after everything you do, so you can put it down in the middle of a sentence. No connection is needed.\nThe menu can also give you a save code: your whole reign as a piece of text. Keep it somewhere safe, or paste it into another phone to carry on there.', () => ''],
+];
+sheet({
+  id: 'help', size: 'full', over: true, title: 'How to rule',
+  render(_, u, [topic]) {
+    return '<div class="help">' + TOPICS.filter(t => !t[4] || (S && t[4]())).map(t => '<div class="fold' + (t[0] === topic ? ' open' : '') + '"><button type="button" class="row" data-u="fold" aria-expanded="' + (t[0] === topic) + '"><span class="row-text"><span class="row-title">' + esc(t[1]) + '</span></span>' + icon('chevron-down', { size: 18, cls: 'row-go' }) + '</button><div class="fold-in">' + para(t[2]) + t[3]() + '</div></div>').join('') + '</div>' +
+      (S && ((S.tut && S.tut.off) || !settings.lessons) ? btn({ label: 'Turn the lessons on', wide: true, cls: 'lessons-on', u: 'lessons:on' }) : '');
+  },
+  mount(el, s, u, [topic]) { const t = topic && el.querySelector('.fold.open'); if (t && !el._went) { el._went = true; t.scrollIntoView({ block: 'nearest' }); } },
+  foot: () => foot({ right: btn({ label: U.sheets.length > 1 ? 'Back' : 'Close', wide: true, u: 'back' }) }),
+});
+
+// ---------------------------------------------------------------------------------------------
+// The season, from the date in the top bar: where the year stands, the news of this morning, and the crown itself.
+const WEATHER = { 0: 'Sowing. The stores are at their lowest, and the roads are open.', 1: 'Long days. Armies march, and the fields look after themselves.', 2: 'The harvest comes in. What is in the barns now has to last.', 3: 'Snow. Bread costs more, and everybody is indoors with everybody else.' };
+const WHEN = ['spring', 'summer', 'autumn', 'winter'];
+sheet({
+  id: 'season', size: 'full', help: 'season', title: () => E.seasonName(S.t), sub: () => 'Year ' + E.yearOf(S.t) + ' of the reign of ' + rulerName(S.opts),
+  render() {
+    const now = E.seasonOf(S.t), R = U.lastReport && U.lastReport.t === S.t ? U.lastReport : null, K = ask('rankInfo', null, S), need = K && (K.needs || [])[0], soon = ask('finishing', [], S);
+    return '<div class="yearwheel" role="img" aria-label="' + E.seasonName(S.t) + '">' + WHEN.map((w, i) => '<span class="' + (i === now ? 'on' : i < now ? 'gone' : '') + '">' + icon(w, { size: 24 }) + '<i>' + E.seasonName(i) + '</i></span>').join('') + '</div><p class="lead centre">' + WEATHER[now] + '</p>' +
+      section('The news at dawn', R && R.lines.length ? newsList(R.lines) : '<p class="quiet-line">Nothing worth waking you for.</p>') +
+      (soon.length ? section('Finished by the end of the season', para(soon.map(f => f.text).join('\n'))) : '') +
+      (K ? section('Your crown', rows([row({ lead: seal('crown', { size: 44, charge: S.opts.sigil }), title: K.title.charAt(0).toUpperCase() + K.title.slice(1), sub: K.holds.join('. ') + '.' }),
+        K.next ? row({ title: 'Next: ' + K.next, sub: need ? need.note : '', value: need ? need.have + ' of ' + need.want : undefined }) : '']) + (need ? '<p class="small aside-note">Counted in provinces held.</p>' : '')) : '') +
+      rows([row({ title: 'Read the chronicle', u: 'sheet:chronicle', go: true })]);
+  },
+});
+
+// ---------------------------------------------------------------------------------------------
+// A lesson is one line beside the thing it speaks of. It covers nothing it speaks of, blocks nothing, and never lies over a
+// card (a battle is the exception: that is where its lessons are). Places are marked with data-lesson; what has a command of
+// its own is found by that.
+const HOME = { top: '#top', season: '.season-btn' };
+let teaching = null, box = null, ring = null, waited = 0;
+function find(at) {
+  const safe = at.replace(/["\\]/g, ''), el = document.querySelector('[data-lesson="' + safe + '"]') || document.querySelector(HOME[at] || '#stage [data-u="' + safe + '"]');
+  if (!el || el.closest('[inert]') && !el.closest('#top')) return null;
+  const r = el.getBoundingClientRect(), s = document.getElementById('stage').getBoundingClientRect();
+  return r.width && r.height && r.bottom > s.top + 40 - (at === 'top' ? 40 : 0) && r.top < s.bottom - 10 && getComputedStyle(el).visibility !== 'hidden' ? el : null;
+}
+function put() { if (!box) return; box.remove(); ring.remove(); box = ring = teaching = null; }
+function lay() {
+  if (!teaching) return;
+  const el = find(teaching.at);
+  if (!el) { put(); return; }
+  const stage = document.getElementById('stage').getBoundingClientRect(), r = el.getBoundingClientRect(), nav = el.closest('#nav') ? document.getElementById('nav').getBoundingClientRect() : null;
+  const above = r.top - stage.top > stage.height * 0.45, edge = above ? (nav ? nav.top : r.top) : r.bottom, x = Math.max(28, Math.min(stage.width - 28, r.left - stage.left + r.width / 2));
+  Object.assign(ring.style, { left: r.left - stage.left + 'px', top: r.top - stage.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+  box.classList.toggle('above', above);
+  box.style.top = above ? 'auto' : edge - stage.top + 12 + 'px';
+  box.style.bottom = above ? stage.bottom - edge + 12 + 'px' : 'auto';
+  box.style.setProperty('--x', x - 12 + 'px');
+}
+function teach(v) {
+  const free = S && !S.over && settings.lessons && !U.sheets.length && (!v.card || v.card === 'battle') && !document.querySelector('.curtain') && document.getElementById('dialog').hidden;
+  const next = free ? ask('lessons', [], S).filter(l => find(l.at))[0] : null;
+  if (!next) { put(); if (S && document.querySelector('.curtain') && !waited) waited = setTimeout(() => { waited = 0; render(); }, 1700); return; }
+  if (!teaching || teaching.id !== next.id) {
+    put();
+    teaching = next;
+    const stage = document.getElementById('stage');
+    ring = Object.assign(document.createElement('i'), { className: 'lesson-ring' });
+    box = Object.assign(document.createElement('aside'), { className: 'lesson' });
+    box.setAttribute('role', 'note');
+    box.innerHTML = '<div class="lesson-said">' + seal(next.seat, { size: 36 }) + '<p>' + say(next.text) + '</p></div><div class="lesson-acts">' + btn({ kind: 'quiet', label: 'Skip the lessons', u: 'confirm:skiplessons' }) + btn({ label: 'Got it', u: 'lesson:ok' }) + '</div>';
+    stage.appendChild(ring); stage.appendChild(box);
+  }
+  lay();
+}
+afterRender(teach);
+const learnt = () => { const id = teaching && teaching.id; if (id) { put(); dispatch({ type: 'tut', k: 'ok', id }); } };
+command('lesson', learnt);
+// Doing the thing is the best answer to the lesson about it
+document.addEventListener('click', e => { const id = teaching && teaching.id, el = id && find(teaching.at); if (el && el.contains(e.target) && !(teaching.at === 'top' && e.target.closest('.top-menu, .season-btn'))) setTimeout(() => { if (teaching && teaching.id === id) learnt(); else if (S && ask('lessons', [], S).some(l => l.id === id)) dispatch({ type: 'tut', k: 'ok', id }); }, 0); }, true);
+document.addEventListener('scroll', lay, true);
+globalThis.addEventListener('resize', lay);
+command('lessons', ([k]) => { set('lessons', k === 'on'); if (S) dispatch({ type: 'tut', k: k === 'on' ? 'on' : 'skip' }); else render(); });
+dialogDef('skiplessons', () => ({ title: 'Skip the lessons?', text: 'The council will leave you to it. Everything they would have shown you is open at once. The menu can bring them back.', acts: [{ label: 'Skip the lessons', u: 'lessons:off' }, { label: 'Keep them' }] }));

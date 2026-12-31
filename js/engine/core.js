@@ -130,12 +130,13 @@ export const live = (S, list, ctx) => (list || []).filter(e => !e.if || !!e.if(S
 export function applyEffects(S, list, ctx, ev) { for (const e of live(S, list, ctx)) applyEffect(S, e, ctx, ev); }
 
 // chips for the interface: [{ text, tone: 'good' | 'bad' | 'neutral' | 'oath' | 'warn', icon }]
-export function describeEffects(S, list, ctx) {
+// told: what the effects described so far have promised, for those that share one store of room (readiness). One object for one answer.
+export function describeEffects(S, list, ctx, told = {}) {
   const out = [];
   for (const e of live(S, list, ctx)) {
     const def = defOf(e);
-    const d = def && def.describe ? def.describe(S, e, ctx || {}) : null;
-    if (d) out.push.apply(out, Array.isArray(d) ? d : [d]);
+    const d = def && def.describe ? def.describe(S, e, ctx || {}, told) : null;
+    if (d) out.push.apply(out, (Array.isArray(d) ? d : [d]).map(c => (e.why && !c.why ? Object.assign({}, c, { why: e.why }) : c)));      // why: a word on what this is for, or how it came about
   }
   return out;
 }
@@ -152,6 +153,8 @@ export function checkEffect(e) {
 // Small shared helpers
 export const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 export const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
+// The village has two pictures: snow on the roofs, or an evening in the harvest. From the last act on it is winter all year.
+export const pictureOf = (S, scene) => (scene !== 'village' && scene !== 'farm' ? scene : ((S.flags && S.flags.act) || 1) < 3 && (scene === 'farm' ? S.t % 4 !== 3 : S.t % 4 === 1 || S.t % 4 === 2) ? 'farm' : 'village');
 export const seasonOf = t => ((t % 4) + 4) % 4;                 // 0 Spring .. 3 Winter
 export const yearOf = t => 1 + Math.floor(t / 4);
 export const seasonName = t => SEASONS[seasonOf(t)];
@@ -165,7 +168,8 @@ export const say = (ev, text, tone) => { ev.push({ t: 'toast', text, tone: tone 
 export const cue = (ev, id, data) => { ev.push(Object.assign({ t: 'cue', id }, data || {})); };
 //   tell(ev, 'The harvest came in heavy.', 'good', 'grain')  a line for the next dawn report (season steps use this,
 //                                                            never say(): step 950 gathers these into S.report.lines)
-export const tell = (ev, text, tone, icon) => { ev.push({ t: 'report', text, tone: tone || 'neutral', icon: icon || null }); };
+//   a fifth word names the province it is good news from: if that place is lost before the dawn, nobody is told
+export const tell = (ev, text, tone, icon, p, more) => { ev.push(Object.assign({ t: 'report', text, tone: tone || 'neutral', icon: icon || null }, p ? { p } : {}, more ? { more } : {})); };
 
 // Ask the court to put a decision before the player. events.js listens for the 'raise' hook, checks the id,
 // refuses duplicates and stores ctx with the card. Safe to call when the court module is not loaded (nothing happens).

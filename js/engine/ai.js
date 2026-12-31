@@ -9,12 +9,12 @@
 // The card house_demand { h, n }: n is the gold a season. Its answer is read here by the option's id: `pay` makes you pay for
 // eight seasons, anything else is a refusal. What else it costs (the Lords, say) is for the card. The card reavers { p }
 // settles the raid itself; if it cannot come, the raiders simply take what the rulebook says.
-import { step, on, raise, seasonOf, tell, clamp } from './core.js';
+import { step, on, raise, seasonOf, tell, clamp, custom } from './core.js';
 import { pick, chance, weighted } from './rng.js';
 import { PROVINCES, neighbours } from './data/provinces.js';
-import { POWER, HOUSE_NUM as N, EYE, FRONT, SAY } from './data/powers.js';
-import { DOINGS } from './data/doings.js';
-import { atWar, friendly, garrisonMV, heldIds, lvl, matCap, mine, status } from './ledger.js';
+import { POWER, HOUSE_NUM as N, EYE, FRONT, SAY, sayAs } from './data/powers.js';
+import { DOINGS, TODO } from './data/doings.js';
+import { atWar, friendly, garrisonMV, heldIds, lvl, matCap, mine, status, lastEvening } from './ledger.js';
 import { armiesAt, count, fieldMV, foesAt, homeOf, muster } from './war/armies.js';
 import { conquer } from './war/conquest.js';
 import { addRel, beginFeud, endFeud, houseMV, hostTarget, landsOf, living, restOf, seen, setStatus, touches, words } from './houses.js';
@@ -51,7 +51,7 @@ function promises(S, ev) {
     const x = S.houses[h], w = x.flags.wish;
     if (w && w.until <= S.t + 1) delete x.flags.wish;
     if (x.until === null || x.until === undefined || (x.status !== 'truce' && x.status !== 'pact')) continue;
-    if (x.until <= S.t + 1) { const was = x.status; setStatus(S, h, 'peace', { text: words(S, h, SAY.lapse[was]), tone: 'warn' }, ev); } else if (x.until === S.t + 2) line(S, ev, h, SAY.soon[x.status], null, 'warn');
+    if (x.until <= S.t + 1) { const was = x.status; setStatus(S, h, 'peace', { text: words(S, h, SAY.lapse[was]), tone: 'warn' }, ev); } else if (x.until === S.t + 2 && !lastEvening(Object.assign({}, S, { t: S.t + 1 }))) line(S, ev, h, SAY.soon[x.status], null, 'warn');
   }
 }
 // Nobody new comes in through a ring of enemies: a house whose hall is besieged has the men it has.
@@ -131,7 +131,7 @@ function winter(S, ev) {
     if (x.rel >= 0 || !dares(S, h, borderOf(S, h)) || !chance(S, N.ask)) continue;
     const n = duesOf(S);
     F.demand = { t: S.t + 1, n, ans: null };
-    line(S, ev, h, SAY.demand[h], { n }, 'bad', 'attack'); seen(S);
+    line(S, ev, h, sayAs(S, h, SAY.demand), { n }, 'bad', 'attack'); seen(S);
     raise(S, 'house_demand', { h, n }, false, ev);
     return;
   }
@@ -144,6 +144,8 @@ on('answer', (S, x) => {
   d.ans = x.k === 'pay' ? 'pay' : 'refuse';
   if (d.ans === 'pay') { y.dues = S.t + N.dues; y.duesN = d.n; }
 });
+// { do: 'dues' }: the sign for it. What is paid is settled just above, when the answer has been given.
+custom('dues', { describe: (S, e, ctx) => ({ text: '-' + ((ctx && ctx.n) || duesOf(S)) + ' gold a season for ' + N.dues + ' seasons', tone: 'bad', icon: 'gold' }), apply() {} });
 function spring(S, ev) {
   for (const h of living(S)) {
     const x = S.houses[h], d = x.flags.demand;
@@ -176,17 +178,18 @@ function weary(S, h, ev) {
     if (x.exhaustion < N.tired * (h === 'varkald' ? EYE.stubborn : 1) && !gaveIn(S, h) && F.grey === undefined && !content(S, h) && !lastAct(S)) return;
     if (x.warT === S.t) return;
     F.asks = S.t; delete F.aim;
-    line(S, ev, h, SAY.ask[h], null, 'good', 'peace'); seen(S);
+    line(S, ev, h, sayAs(S, h, SAY.ask), null, 'good', 'peace'); seen(S);
     return;
   }
   const quiet = S.t - Math.max(F.asks, F.struck || 0), inside = (S.armies || []).some(a => a.owner === 'player' && S.prov[a.at].owner === h);
-  if (quiet >= (lastAct(S) ? 1 : N.patience) && !inside) setStatus(S, h, 'peace', { text: words(S, h, SAY.fades), tone: 'good' }, ev);          // not a truce: nobody gave their word
+  if (quiet >= (lastAct(S) ? 1 : N.patience) && !inside) setStatus(S, h, 'peace', { text: words(S, h, lastAct(S) ? SAY.fadesLast : SAY.fades), tone: 'good' }, ev);          // not a truce: nobody gave their word
 }
 
 // The people whom the story asks you to deal with when their halls are taken (decisions.md 1.14)
 on('conquest', (S, c, ev) => {
   if (c.to !== 'player' || c.from !== 'varkald' || !S.flags) return;
   if (c.p === 'irontor') { raise(S, 'ulric_in_chains', { h: 'varkald', p: c.p }, true, ev); return; }
+  if ((S.court || []).some(x => x.id === 'taken_alive' && x.ctx.h === 'varkald' && x.ctx.lead)) return;      // he is in your tent, and can be asked himself
   if (c.p === 'tollgate' && status(S, 'varkald') === 'war' && S.prov.irontor.owner === 'varkald') raise(S, 'tollgate_terms', { h: 'varkald', p: c.p }, true, ev);
 });
 // With the Baron in your cellar his people have nobody to tell them to go on.
@@ -243,5 +246,5 @@ function somethingHappens(S, ev) {
   if (d.gold) S.res.gold += d.gold;
   if (d.mat) S.res.mat = Math.max(S.res.mat, Math.min(matCap(S), S.res.mat + d.mat));
   if (d.feud) { x.flags.feud = { with: d.feud.with, until: S.t + 1 + d.feud.for }; beginFeud(S, d.h, d.feud.with); }
-  tell(ev, d.text, d.gold || d.mat ? 'good' : 'neutral', d.gold ? 'gold' : d.mat ? 'mat' : d.h);
+  tell(ev, d.text, d.gold || d.mat ? 'good' : 'neutral', d.gold ? 'gold' : d.mat ? 'mat' : d.h, null, TODO[d.wish || (d.feud ? 'feud' : d.power ? 'power' : '')]);
 }

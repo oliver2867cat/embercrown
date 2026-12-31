@@ -4,7 +4,7 @@ import { HOUSE } from './data/houses.js';
 
 export const OATHS = Object.create(null);
 
-// def: { id, to, title, text, term | at, early?, mark?(S), check(S, o) -> { state, progress, note }, kept: [effects], broken: [effects],
+// def: { id, to, title, text, term | at, early?, mark?(S, ctx), check(S, o) -> { state, progress, note }, kept: [effects], broken: [effects],
 // due?: decisionId }. What each field means is written at the top of data/oaths.js.
 export function oath(def) {
   if (!def || !def.id) throw new Error('oath without an id');
@@ -26,7 +26,7 @@ effect('oath', {
   apply(S, e, ctx, ev) {
     const d = OATHS[e.oath];
     if (!d || openOath(S, e.oath)) return;
-    S.oaths.push({ id: d.id, made: S.t, due: d.at !== undefined ? d.at : typeof d.term === 'number' ? S.t + d.term : null, mark: d.mark ? d.mark(S) : null, status: 'open' });
+    S.oaths.push({ id: d.id, made: S.t, due: d.at !== undefined ? d.at : typeof d.term === 'number' ? S.t + d.term : null, mark: d.mark ? d.mark(S, ctx) : null, status: 'open' });
     chron(S, 'You swore an oath to ' + swornTo(d) + ': \u201C' + d.text + '\u201D', 'oath');
     cue(ev, 'oath');
   },
@@ -42,7 +42,8 @@ for (const [key, status] of [['keepOath', 'kept'], ['breakOath', 'broken']]) eff
 export function settle(S, o, status, ev) {
   const d = OATHS[o.id], good = status === 'kept', list = d[status] || [];
   o.status = status; o.ended = S.t;
-  const chips = [{ text: 'Oath ' + status + ': ' + d.title, tone: good ? 'good' : 'bad', icon: 'oath', unseen: true }].concat(describeEffects(S, list, {}).map(c => Object.assign({ unseen: true }, c)));
+  // oath: these are never added into the signs of the answer that brought it about (counted() in court.js)
+  const chips = [{ text: 'Oath ' + status + ': ' + d.title, tone: good ? 'good' : 'bad', icon: 'oath', unseen: true, oath: true }].concat(describeEffects(S, list, {}).map(c => Object.assign({ unseen: true, oath: true, why: good ? 'For the oath you kept.' : 'For the oath you broke.' }, c)));
   S.stats[good ? 'oathsKept' : 'oathsBroken'] = (S.stats[good ? 'oathsKept' : 'oathsBroken'] || 0) + 1;
   applyEffects(S, list, { oath: o.id }, ev);
   const line = (good ? 'You kept your oath to ' : 'You broke your oath to ') + swornTo(d) + ': ' + d.title + '.';
@@ -64,6 +65,9 @@ export function watchOaths(S, ev) {
 }
 on('ember', (S, x, ev) => watchOaths(S, ev));
 on('war', (S, x, ev) => watchOaths(S, ev));
+on('conquest', (S, x, ev) => watchOaths(S, ev));
+on('fieldClear', (S, x, ev) => watchOaths(S, ev));
+on('peace', (S, x, ev) => watchOaths(S, ev));
 
 // The day of reckoning for an oath with a date comes as its season begins: at the end of the one before it.
 step(400, 'oaths', (S, ev) => {

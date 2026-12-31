@@ -47,9 +47,10 @@ export const WAR_NUM = {
 };
 
 // how a story battle is fought: who attacks, on what ground, under what sky (null: as the province and the season have it)
+// room: indoors there is room for so many companies, on foot, and only of those who are in the castle
 export const STORY_KIND = {
   bridge: { me: 'att', terrain: 'plains', place: 'the bridge' }, field: { me: 'att' }, road: { me: 'att', terrain: 'plains', place: 'the north road' },
-  hall: { me: 'def', terrain: 'plains', weather: 'clear', place: 'the great hall' }, gate: { me: 'def', terrain: 'plains', folk: true, place: 'the gate' },
+  hall: { me: 'def', terrain: 'plains', weather: 'clear', place: 'the great hall', room: 5 }, gate: { me: 'def', terrain: 'plains', folk: true, place: 'the gate' },
   wall: { me: 'def', folk: true, place: 'the walls' }, stand: { me: 'def', folk: true, all: true, place: 'Cinderfell' },
 };
 // The first battle of a reign is where one learns to answer. There the enemy makes only moves that one of the four first orders meets

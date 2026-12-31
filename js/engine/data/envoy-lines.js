@@ -115,6 +115,25 @@ export const LINES = {
     },
     war: 'The Luminary blessed the herald, gave him dry socks, and rang the great bell. It went on for three days.',
   },
+  verity: {
+    yes: {
+      gift: 'Sister Verity has bought blankets with it. She sent you a list of where they went, and at the bottom, smaller, a question about his cough.',
+      pact: '"He always said that you would come round to us," said Sister Verity. She signed on the line where he used to sign, and then she looked at it for some time.',
+      kin: 'Sister Verity read it to the whole kitchen, and nobody there knew where to look. Then the cook said that he would have cried. "He would," said Sister Verity. "Yes, then."',
+      bow: 'Sister Verity paid it out of the poor box, in farthings, on the steps, where everyone could see. She asks you to count it. She did.',
+      truce: '"We only ever wanted him back," said Sister Verity. "But I can stop." She has had the bells rung, not for long, and gone to find out who is hurt.',
+      again: '"Again, then," said Sister Verity. She has kept the paper from the last time. There was still room on it.',
+      call: 'The Lantern Host has started out, with a candle for every man. Sister Verity is walking in front. She has never done it before, and she is going much too fast.',
+    },
+    no: {
+      pact: 'Sister Verity heard your envoy out. Then she asked if there is a window. In the cell, she said. Your envoy didn\'t know, and she didn\'t sign.',
+      kin: '"I can\'t say yes to that," said Sister Verity. "It isn\'t mine to say. It\'s his, and you know where he is."',
+      bow: 'Sister Verity did not raise her voice. She had your envoy shown the queue at the gate, from one end to the other. It took most of the morning. "Which of them should I tell?" she said.',
+      truce: '"Send him home," said Sister Verity, "and I\'ll have it signed before he has his boots off."',
+      call: 'Sister Verity says that she would have to ask him first. She has written the question down, and given it to your envoy, to take to the cell.',
+    },
+    war: 'Sister Verity read it by the door, and gave the herald dry socks, because he would have. Then she went and rang the great bell herself. It is heavier than she thought.',
+  },
   lanternford: {
     yes: {
       gift: 'The gift was received, minuted, and referred to a committee, which has spent it on a bridge. There is a small plaque. They have spelled your name right.',

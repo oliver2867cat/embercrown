@@ -179,13 +179,14 @@ export function leaderOfArmy(S, a) {
   if (a.owner === 'player') return playerCaptain(S, a.cmd, a);
   const W = WAR[a.owner] || WAR.rebels, H = HOUSE[a.owner], first = a.cmd === 'leader', c = first ? W.leader : W.captain;
   const i = first ? 0 : Number(String(a.cmd).slice(1)) || 0;
-  return { id: a.cmd, name: H ? (first ? leaderOf(S, a.owner) : H.captains[i % H.captains.length]) : '', skill: c.skill, traits: c.traits, cmd: first ? 'leader' : 'captain' };
+  // Whoever has a name is in the story, on their side as on yours: no roll of the dice kills them (kept). The head of a house is taken instead (prize).
+  return { id: a.cmd, name: H ? (first ? leaderOf(S, a.owner) : H.captains[i % H.captains.length]) : '', skill: c.skill, traits: c.traits, cmd: H ? Object.assign({ skill: c.skill, traits: c.traits, kept: true }, first ? { prize: true } : {}) : first ? 'leader' : 'captain' };
 }
 // S.hurt[id]: the season from which somebody can lead again. S.captains[slot] = { n: how many have led this army before, t: since when }.
 export const laidUp = (S, id) => !!(S.hurt && S.hurt[id] > S.t);
 function playerCaptain(S, cmd, a) {
   // The marshal, your sister and you are in the story: they can be hurt or taken, and never killed by the dice (kept).
-  const of = (id, name) => { const c = commander(id); return laidUp(S, id) ? GUARD() : { id, name, skill: c.skill, traits: c.traits, cmd: { skill: c.skill, traits: c.traits, kept: true } }; };
+  const of = (id, name) => { const c = commander(id); return laidUp(S, id) ? Object.assign(GUARD(), { instead: name === 'you' ? 'You' : name, left: S.hurt[id] - S.t }) : { id, name, skill: c.skill, traits: c.traits, cmd: { skill: c.skill, traits: c.traits, kept: true } }; };
   if (cmd === 'marshal') {
     // a marshal who has let the enemy in does not lead your men out to meet them
     const p = holder(S, 'marshal'), turned = p && p.id === 'brannoch' && !!S.traitor && S.traitor.seat === 'marshal' && S.traitor.struck;
@@ -193,9 +194,9 @@ function playerCaptain(S, cmd, a) {
   }
   // Liora leads the first army that has no marshal
   if (S.liora && S.liora.role === 'commander' && !laidUp(S, 'liora') && a && armiesOf(S, 'player').filter(x => x.cmd !== 'marshal')[0] === a) return of('liora', 'Liora');
-  if (laidUp(S, cmd)) return GUARD();
   const g = GUARD(), c = (S.captains && S.captains[cmd]) || { n: 0, t: -99 }, raw = S.t - c.t < WAR_NUM.raw;
   Object.assign(g, { id: cmd, name: CAPTAINS[((Number(String(cmd).slice(1)) || 0) % 3 + 3 * c.n) % CAPTAINS.length] });
+  if (laidUp(S, cmd)) return Object.assign(GUARD(), { instead: g.name, left: S.hurt[cmd] - S.t });
   return raw ? Object.assign(g, { skill: WAR_NUM.rawSkill, cmd: { skill: WAR_NUM.rawSkill, traits: [] } }) : g;
 }
 // who commands when several armies, or none, stand on one side

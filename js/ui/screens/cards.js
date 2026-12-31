@@ -5,6 +5,7 @@ import { E, ask } from '../../engine-entry.js';
 import { audio } from '../audio.js';
 import { stageCard, cinema, decisionCard, outcomeCard, btn, foot, art, chip, seal, speaker, mark, num, signed, say, esc, icon } from '../dom.js';
 import { rulerName } from './title.js';
+import { marker } from '../words.js';
 
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const waits = () => (S.court || []).length;
@@ -41,7 +42,7 @@ card({
     return cinema({
       scene: 'feast', cls: 'rankup', title: cap(R.title), kicker: 'The heralds cry it from the gate',
       body: '<p class="rank-cry">' + say(rulerName(S.opts) + ', ' + R.title + '.') + '</p>' + (R.holds.length ? '<div class="chips centred">' + R.holds.map(text => chip({ text, icon: 'army' })).join('') + '</div>' : '') +
-        (R.next ? '<p class="rank-next">Next: ' + say(R.next) + '.' + (need ? '\n Hold ' + num(need.want) + ' provinces. You have ' + num(need.have) + '.' : '') + '</p>' : ''),
+        (R.next ? '<p class="rank-next">Next: ' + say(R.next) + '.' + (need ? '\n Hold ' + num(need.want) + ' provinces. ' + need.sum : '') + '</p>' : ''),
       foot: foot({ right: btn({ kind: 'primary', label: 'Continue', wide: true, u: 'rank.on' }) }),
     }).replace('<div class="cinema-in">', '<div class="cinema-in"><span class="rank-seal">' + seal('crown', { size: 96, charge: S.opts.sigil }) + '</span>');
   },
@@ -54,10 +55,11 @@ command('rank.on', () => { U.seenRank = S.rank || 0; audio.cue('open'); saveU(tr
 // bread is running out must never be the one that needs scrolling to.
 const STORE = [['gold', 'Gold'], ['grain', 'Grain'], ['mat', 'Materials'], ['ember', 'Ember']];
 const VOICES = ['chancellor', 'marshal', 'whisperer', 'warden', 'liora'], SHOWN = 5;
-export const newsLine = l => (VOICES.indexOf(l.icon) >= 0
-  ? '<li class="news said">' + speaker(l.icon, { size: 28 }) + '<q>' + say(l.text) + '</q></li>'
-  : '<li class="news ' + esc(l.tone || 'neutral') + '">' + (l.icon ? mark(l.icon, 18) : '<i class="speckle"></i>') + '<span>' + say(l.text) + '</span></li>');
-export const newsList = lines => '<ul class="newslist">' + lines.map(newsLine).join('') + '</ul>';
+export const newsLine = (l, mark_) => (VOICES.indexOf(l.icon) >= 0
+  ? '<li class="news said">' + speaker(l.icon, { size: 28 }) + '<q>' + (mark_ || String)(say(l.text)) + '</q></li>'
+  : '<li class="news ' + esc(l.tone || 'neutral') + '">' + (l.icon ? mark(l.icon, 18) : '<i class="speckle"></i>') + '<span>' + (mark_ || String)(say(l.text)) + (l.more ? '<small>' + say(l.more) + '</small>' : '') + '</span></li>');
+// names that are new to the player can be tapped here as on a card, each of them once (mark_: words.js marker)
+export const newsList = (lines, mark_) => { const m = mark_ || marker(S && S.opts && S.opts.name); return '<ul class="newslist">' + lines.map(l => newsLine(l, m)).join('') + '</ul>'; };
 const tone = n => (n > 0 ? 'good' : n < 0 ? 'bad' : '');
 // One stockpile: what was there, what is there now, and behind a tap the lines that made the difference
 export function bookRows(ledger) {
@@ -68,20 +70,20 @@ export function bookRows(ledger) {
       ((L.lines || []).length ? L.lines.map(x => '<p class="book-line"><span>' + say(x.label) + '</span><span class="' + tone(x.n) + '">' + signed(x.n) + '</span></p>').join('') : '<p class="book-line"><span>Nothing came in and nothing went out.</span></p>') + '</div></div>';
   }).join('');
 }
-// Morning is not the same picture all year: a grey dawn, light in the woods, a red evening, snow. In the last years, the wall.
-const MORNING = ['dawn', 'shrine', 'field', 'snow'], LATE = ['dawn', 'waste', 'wall', 'snow'];
-const morning = t => (S.grey && S.grey.hostAt && S.grey.hostAt - t <= 12 ? LATE : MORNING)[E.seasonOf(t)];
+// Morning is not the same picture all year: a grey dawn, light in the woods, the harvest (or the spears, in a war), snow. In the last years, the wall.
+const MORNING = ['dawn', 'shrine', 'farm', 'snow'], LATE = ['dawn', 'waste', 'wall', 'snow'];
+const morning = t => (S.grey && S.grey.hostAt && S.grey.hostAt - t <= 12 ? LATE : E.seasonOf(t) === 2 && Object.keys(S.houses || {}).some(h => S.houses[h].status === 'war') ? ['', '', 'field'] : MORNING)[E.seasonOf(t)];
 // a season with a battle or a siege of yours in it is not a quiet one
 const fought = t => (S.armies || []).some(a => a.owner === 'player' && a.siege) || (S.chronicle || []).some(c => c.t >= t - 1 && c.kind === 'war' && /^You (beat|lost to) /.test(c.text));
 card({
   id: 'report', kind: 'flow', key: () => String(S.report.t),
   render() {
-    const R = S.report, lines = R.lines || [], most = lines.length === SHOWN + 1 ? lines.length : SHOWN, more = lines.slice(most), n = waits(), urgent = (S.court || []).some(c => c.urgent), attack = S.pendingBattles && S.pendingBattles.length;
+    const R = S.report, words = marker(S.opts.name), lines = R.lines || [], most = lines.length === SHOWN + 1 ? lines.length : SHOWN, more = lines.slice(most), n = waits(), urgent = (S.court || []).some(c => c.urgent), attack = S.pendingBattles && S.pendingBattles.length;
     const go = attack ? btn({ kind: 'primary', label: 'See the attack', u: 'report.on' }) : n ? btn({ kind: 'primary', label: 'Open court \u00B7 ' + n, u: 'report.on:court' }) : btn({ kind: 'primary', label: 'Begin the season', u: 'report.on' });
     return stageCard({
       cls: 'report', title: E.seasonName(R.t), who: 'Year ' + E.yearOf(R.t) + ' \u00B7 the news at dawn', scene: morning(R.t), look: lookOf('r' + R.t, morning(R.t)), text: '',
-      after: (lines.length ? newsList(lines.slice(0, most)) : '<p class="news-none">' + (fought(R.t) ? 'Apart from the fighting, nobody has come running.' : 'A quiet season. Nobody has come running.') + '</p>') +
-        (more.length ? '<div class="fold more-news"><button type="button" class="btn quiet" data-u="report.more"><span class="btn-in">Show ' + more.length + ' more</span></button><div class="fold-in">' + newsList(more) + '</div></div>' : '') +
+      after: (lines.length ? newsList(lines.slice(0, most), words) : '<p class="news-none">' + (fought(R.t) ? 'Apart from the fighting, nobody has come running.' : 'A quiet season. Nobody has come running.') + '</p>') +
+        (more.length ? '<div class="fold more-news"><button type="button" class="btn quiet" data-u="report.more"><span class="btn-in">Show ' + more.length + ' more</span></button><div class="fold-in">' + newsList(more, words) + '</div></div>' : '') +
         '<h2 class="section-title books-title">What last season brought</h2><p class="books-note">The small figures at the top are for the season to come.</p>' + bookRows(R.ledger || {}),
       foot: foot({ left: n && !urgent && !attack ? btn({ kind: 'quiet', label: 'To the map', u: 'report.on:map' }) : '', right: go }),
     });

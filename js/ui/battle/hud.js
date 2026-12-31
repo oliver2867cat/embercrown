@@ -3,7 +3,8 @@
 import { esc, icon, sigil, unitGlyph, btn } from '../dom.js';
 
 const LANES = [0, 1, 2], RING = 2 * Math.PI * 14;
-export const ORDERS = ['charge', 'hold', 'loose', 'reserve', 'fall', 'rally'], POWERS = ['firestorm', 'ward', 'courage'];
+// The four orders of the first battle are the bottom row and stay there; what is learned later is laid above them, so no button ever moves
+export const BASE = ['charge', 'hold', 'loose', 'reserve'], MORE = ['fall', 'rally'], ORDERS = BASE.concat(MORE), POWERS = ['firestorm', 'ward', 'courage'];
 const LATER = { fall: 1, rally: 1 }, SHORT = { firestorm: 'Firestorm', ward: 'Ward', courage: 'Courage', drake: 'Dragon' };
 // The orders that answer each warning, lit while it stands, when the rules do not name them (docs/spec/battle.md)
 const ANSWERS = { charge: ['hold', 'loose'], recharge: ['hold', 'loose'], press: ['hold'], volley: ['hold', 'fall'], fall: ['charge'], reserve: ['loose'], strike: ['loose', 'fall'],
@@ -17,7 +18,7 @@ export function hudHtml(info, who, o) {
   const lane = l => '<button type="button" class="bt-lane" data-l="' + l + '" data-u="bt:lane:' + l + '"><span class="bt-l1"><b>' + esc(info.lanes[l].name) + '</b><span class="bt-men"></span></span>' +
     '<span class="bt-l2"><span class="bt-glyph"></span><b class="bt-ours"></b><b class="bt-theirs"></b><span class="bt-glyph foe"></span></span><span class="bt-tug"><i></i></span>' +
     '<span class="bt-l3"><span>Courage</span><span class="bt-m"><i></i></span></span><span class="bt-l4"><span class="bt-state"></span><i class="bt-here">' + icon('host', { size: 16, title: 'Your commander stands here' }) + '</i></span></button>';
-  const order = k => '<button type="button" class="bt-order' + (ORDERS.indexOf(k) < 0 ? ' power' : '') + (LATER[k] ? ' later' : '') + '" data-o="' + k + '" data-u="bt:order:' + k + '"><i class="bt-cool"></i><span class="bt-word1">' + icon(k, { size: 18 }) + '<span></span></span><span class="bt-cost"></span></button>';
+  const order = k => '<button type="button" class="bt-order' + (ORDERS.indexOf(k) < 0 ? ' power' : '') + '" data-o="' + k + '" data-u="bt:order:' + k + '"><i class="bt-cool"></i><span class="bt-word1">' + icon(k, { size: 18 }) + '<span></span></span><span class="bt-cost"></span></button>';
   const drake = !!info.sides[0].drake;
   return '<section class="bt' + (!know.fought && info.kind !== 'stand' ? ' early' : '') + (know.all ? '' : ' first') + (know.powers ? '' : ' plain') + (drake ? ' drake' : '') + (info.kind === 'stand' ? ' stand' : '') + '" style="--foe:var(--house-' + house + ')" aria-label="The battle"><header class="bt-top">' + sigil('player', { size: 28, charge: o.charge }) + force(0) +
     btn({ kind: 'quiet', label: info.mortal ? 'Captains' : 'Retreat', u: 'bt:leave', cls: 'bt-leave' }) + force(1) + sigil(who.foe === 'none' ? 'unknown' : who.foe, { size: 28 }) + '</header>' +
@@ -26,7 +27,16 @@ export function hudHtml(info, who, o) {
     '<div class="bt-lanes">' + LANES.map(lane).join('') + '</div>' +
     '<div class="bt-cmd"><div class="bt-points"><span class="bt-cp"></span><span class="pips">' + '<i></i>'.repeat(info.sides[0].cpMax) + '</span></div><span class="bt-ember">' + icon('ember', { size: 18 }) + '<b></b></span>' +
     '<button type="button" class="bt-tool bt-all" data-u="bt:all">All orders</button><button type="button" class="bt-tool" data-u="bt:speed" data-k="speed"></button><button type="button" class="bt-tool" data-u="bt:pause" data-k="pause"></button></div>' +
-    '<div class="bt-orders">' + ORDERS.map(order).join('') + '</div><div class="bt-orders powers">' + POWERS.concat(drake ? ['drake'] : []).map(order).join('') + '</div></div></section>';
+    '<div class="bt-orders powers">' + POWERS.concat(drake ? ['drake'] : []).map(order).join('') + '</div><div class="bt-orders more">' + MORE.map(order).join('') + '</div><div class="bt-orders base">' + BASE.map(order).join('') + '</div></div></section>';
+}
+
+// In the very first battle the advice names what to tap: the part of the field, then the button, by the word that will stand on it there
+const NEAR = ['left', 'centre', 'right'];
+function wayTo(P, w, ord, ui, answers) {
+  const at = w.best === null || w.best === undefined ? w.lane : w.best;
+  if (!P.bt.classList.contains('early') || w.met || !answers.length || at === null || at === ui.lane) return '';
+  const b = ord.lanes[at][answers[0]];
+  return b ? 'Tap the ' + NEAR[at] + ', then ' + b.label + '.' : '';
 }
 
 const text = (el, v) => { if (el._t !== v) { el._t = v; el.textContent = v; } };
@@ -67,7 +77,7 @@ export function paint(P, info, ord, ui) {
     attr(c.el, 'aria-label', L.name + ': ' + (f ? f.name + ', ' + f.men + ' men, ' + state : 'empty') + (b ? '. ' + b.name + ' behind' : '') + '. Strength ' + m + ' against ' + t);
   }
   cls(P.ticker, 'warn', !!w); cls(P.ticker, 'whole', !!w && w.lane === null);
-  if (w) { style(P.ring, 'stroke-dashoffset', (RING * (1 - w.share)).toFixed(1)); text(P.left, String(Math.max(1, Math.ceil(w.left)))); text(P.says, w.text); text(P.hint, saidText || w.hint); if (w.lane !== null) style(P.ticker, '--at', String(w.lane)); } else { text(P.says, saidText || ui.ticker || info.say || ''); text(P.hint, ''); }
+  if (w) { style(P.ring, 'stroke-dashoffset', (RING * (1 - w.share)).toFixed(1)); text(P.left, String(Math.max(1, Math.ceil(w.left)))); text(P.says, w.text); text(P.hint, saidText || wayTo(P, w, ord, ui, answers) || w.hint); if (w.lane !== null) style(P.ticker, '--at', String(w.lane)); } else { text(P.says, saidText || ui.ticker || info.say || ''); text(P.hint, ''); }
   cls(P.hint, 'said', !!(w && saidText)); cls(P.ticker, 'no', !!(ui.said && ui.said.no));
   const cp = Math.floor(ord.cp + 1e-6);
   text(P.cp, 'Command ' + cp + ' of ' + ord.cpMax);
@@ -89,7 +99,7 @@ export function paint(P, info, ord, ui) {
     style(c.cool, 'transform', b.why === 'wait' && b.of ? x(b.wait / b.of) : 'scaleX(0)');
     if (c.k === 'drake') html(c.cost, b.left + (b.left === 1 ? ' pass' : ' passes'));
     else if (power) html(c.cost, ord.ember > 0 ? icon('ember', { size: 13 }) + b.cost : 'No ember');
-    else html(c.cost, b.cost ? '<i></i>'.repeat(b.cost - b.short > 0 ? Math.floor(b.cost - b.short + 1e-6) : 0) + '<i class="no"></i>'.repeat(Math.ceil(Math.min(b.cost, b.short) - 1e-6)) + (c.k === 'reserve' ? '<em>' + b.left + ' left</em>' : '') : 'free');
+    else html(c.cost, b.none ? '<em>' + b.none + '</em>' : b.cost ? '<i></i>'.repeat(b.cost - b.short > 0 ? Math.floor(b.cost - b.short + 1e-6) : 0) + '<i class="no"></i>'.repeat(Math.ceil(Math.min(b.cost, b.short) - 1e-6)) + (c.k === 'reserve' ? '<em>' + (b.soon || b.left + ' left') + '</em>' : '') : 'free');
     attr(c.el, 'aria-label', b.full + (b.cost ? ', ' + b.cost + (power ? ' ember' : ' Command') : '') + (b.ready ? '' : '. ' + (b.off || '')));
   }
   cls(P.all, 'answer', hidden && !lit.some(k => { const c = P.orders.find(q => q.k === k); return c && c.el._canswer && c.el.offsetParent; }));

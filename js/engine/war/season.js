@@ -12,7 +12,7 @@ import { armiesOf, dropArmy, foesAt, fullMen, goHome, hostile, hurt, laySiege, m
 import { cap1, foeName, placeOf } from './intel.js';
 import { conquer, offer, rebelsWin } from './conquest.js';
 import { prunePending, queueDefence } from './fight.js';
-import { press } from './others.js';
+import { beset, press } from './others.js';
 import { loseMen } from './actions.js';
 
 const POWER = { varkald: 6, merrow: 6, dravane: 14, hollin: 8, sarn: 11, lanternford: 5, stonekin: 4, fens: 3 };       // only while nobody says how strong they are
@@ -44,10 +44,11 @@ function unpaid(S, hole, ev) {
   const all = armiesOf(S, 'player').reduce((n, a) => n.concat(a.units.map(u => ({ a, u }))), []).sort((x, y) => (y.u.type === 'sellswords') - (x.u.type === 'sellswords') || UNIT[y.u.type].up - UNIT[x.u.type].up), gone = [];
   for (const { a, u } of all) {
     if (hole <= 0 || all.length - gone.length <= WAR_NUM.lastFew || gone.length >= WAR_NUM.leave) break;
-    a.units = a.units.filter(x => x !== u); hole -= UNIT[u.type].up; gone.push(UNIT[u.type].one);
+    a.units = a.units.filter(x => x !== u); hole -= UNIT[u.type].up; gone.push(u.type);
   }
+  const NUM = ['', '', 'two', 'three', 'four', 'five', 'six'], left = gone.filter((t, i) => gone.indexOf(t) === i).map(t => { const n = gone.filter(x => x === t).length; return n > 1 ? (NUM[n] || n) + ' companies of ' + UNIT[t].name : UNIT[t].one; });
   if (gone.length) sweepEmpty(S);
-  tell(ev, gone.length > 1 ? 'The pay came late. ' + cap1(gone.slice(0, -1).join(', ')) + ' and ' + gone[gone.length - 1] + ' have gone home over it.' : gone.length ? 'The pay came late. ' + cap1(gone[0]) + ' has gone home over it.' : 'The pay came late, and one soldier in twenty did not wait for it.', 'bad', 'army');
+  tell(ev, gone.length > 1 ? 'The pay came late. ' + cap1(left.length > 1 ? left.slice(0, -1).join(', ') + ' and ' + left[left.length - 1] : left[0]) + ' have gone home over it.' : gone.length ? 'The pay came late. ' + cap1(left[0]) + ' has gone home over it.' : 'The pay came late, and one soldier in twenty did not wait for it.', 'bad', 'army');
 }
 step(700, 'military', (S, ev) => {
   if (S.over || !S.armies) return;
@@ -92,13 +93,14 @@ on('dangers', (S, b) => {
 });
 
 function sieges(S, armies, here, ev) {
-  const fallen = {};
+  const fallen = {}, inside = {};
   let day = null;
   for (const a of armies) {
     if (!here(a) || !a.siege) continue;
     const p = a.siege.p, o = S.prov[p].owner;
     if (a.at !== p || !hostile(S, a.owner, o)) { a.siege = null; continue; }
     if (S.pendingBattles.some(b => b.attacker === a.id)) continue;
+    if (o === 'player' && a.owner !== 'grey' && !inside[p]) inside[p] = a;
     if (a.owner !== 'player' && a.siege.since === S.t) continue;          // the ring closes; the defender has a season to break it
     a.siege.turns += 1;
     if ((a.siege.turns >= siegeLength(S, p, a.owner) || a.siege.open) && !fallen[p]) fallen[p] = a;
@@ -112,6 +114,8 @@ function sieges(S, armies, here, ev) {
   }
   // one day before the walls is told at court, for as long as it lasts
   if (day && !fallen[day.p]) raise(S, 'siege_day', day, false, ev);
+  // and so is one behind your own
+  if (!S.over && !S.flags.last_season) for (const p of Object.keys(inside)) if (!fallen[p]) raise(S, p === SEAT ? 'ring_day' : 'ring_letter', Object.assign({ p, army: inside[p].id }, S.houses && S.houses[inside[p].owner] ? { h: inside[p].owner } : {}), false, ev);
 }
 
 // Recruits finish, the wounded come back, and hired captains leave when their time is up.
@@ -149,7 +153,7 @@ function settleIn(S, ev) {
     const o = S.prov[a.at].owner;
     if (!hostile(S, a.owner, o)) goHome(S, a);
     else if (a.owner === 'player') { if (S.prov[a.at].fort && !(S.aftermath && S.aftermath.p === a.at)) laySiege(S, a, a.at); }
-    else if (o === 'player') { if (S.prov[a.at].fort || a.owner === 'rebels') { laySiege(S, a, a.at); tell(ev, cap1(foeName(S, a.owner)) + verb(a.owner, ' has', ' have') + ' laid siege to ' + placeOf(a.at) + '.', 'bad', 'fort'); } else queueDefence(S, a, a.at); }
+    else if (o === 'player') { if (S.prov[a.at].fort || a.owner === 'rebels') { laySiege(S, a, a.at); beset(S, a.owner, a.at, ev); } else queueDefence(S, a, a.at); }
     else if (foesAt(S, a.owner, a.at).length) goHome(S, a); else press(S, a, a.at, ev);
   }
 }

@@ -1,6 +1,7 @@
 // Court petitions, second pack: invented names begin with D, E or F.
 import { decision, wall } from '../events.js';
 import { chose, flag, owns, revealed, status, winter } from '../data/storylib.js';
+import { standsIn } from '../data/houses.js';
 
 const autumn = S => S.t % 4 === 2, summer = S => S.t % 4 === 1, spring = S => S.t % 4 === 0;
 
@@ -24,7 +25,7 @@ decision({
   ],
 });
 decision({
-  id: 'sergeants_liars', kind: 'chain', title: 'The long line', scene: 'hall', speaker: 'petitioner', speakerName: 'Sergeant Dunstan Flint',
+  id: 'sergeants_liars', kind: 'chain', small: true, title: 'The long line', scene: 'hall', speaker: 'petitioner', speakerName: 'Sergeant Dunstan Flint',
   text: (S, c) => `Sixty men came back from Eskarne. ` + (c.k === 'coin' ? `You paid them. ` : `You swore them land. `) + `Today there are two hundred in the yard, and Flint has put them in two lines. The long one is telling everybody about the white horses. The short one can't remember, and is there a privy? "You want the short one," says Flint. "I charged the others a penny each to get in."`,
   options: [
     { id: 'short', label: 'Only the short line', hint: 'You\'ll have to send a hundred and forty home.',
@@ -39,7 +40,7 @@ decision({
   ],
 });
 decision({
-  id: 'sergeants_leg', kind: 'chain', title: 'Next to the money', scene: 'village', speaker: 'marshal',
+  id: 'sergeants_leg', kind: 'chain', small: true, title: 'Next to the money', scene: 'village', speaker: 'marshal',
   text: `Wherever your recruiting table goes, Sergeant Flint comes too. He unstraps his leg, and lays it on the table next to the money, and doesn't say a word. {marshal} has been through the law, and there's nothing against it. At Candle Ford they didn't get a single man. At Reedwick they got one, and he had thought that they were selling legs.`,
   options: [
     { id: 'sign', label: 'Sign the old paper', hint: 'He has it with him. He has brought ink.',
@@ -75,7 +76,7 @@ decision({
   ],
 });
 decision({
-  id: 'lash_queue', kind: 'chain', title: 'Theirs now, please', scene: 'field', speaker: 'marshal',
+  id: 'lash_queue', kind: 'chain', small: true, title: 'Theirs now, please', scene: 'field', speaker: 'marshal',
   text: `The first morning of harvest, and there's a queue at the whipping post. It goes round the stable and out of the gate: a hundred and thirty men with their shirts over their arms. They've worked it out. Dickon Fell got twenty for going home. They want theirs now, please, before the dew's off. The man with the whip has asked for an assistant.`,
   options: [
     { id: 'go', label: 'Tell them to go home', hint: 'All of them. With their shirts on.',
@@ -110,7 +111,7 @@ decision({
   ],
 });
 decision({
-  id: 'best_shot', kind: 'chain', title: 'A hundred and twenty paces', scene: 'waste', speaker: 'petitioner', speakerName: 'The captain at Lastlight',
+  id: 'best_shot', kind: 'chain', small: true, title: 'A hundred and twenty paces', scene: 'waste', speaker: 'petitioner', speakerName: 'The captain at Lastlight',
   setup: S => (owns(S, 'lastlight') ? { p: 'lastlight' } : null),
   text: `Edda Fitch is the best shot on the wall at {p}. On Tuesday something came up to the gate out of the fog. She challenged it three times, as she's ordered to, and hit it at a hundred and twenty paces. It was her husband, coming home from the inn the wrong way. What did she call out, exactly? "'Is that you, Ern?'" says Edda.`,
   options: [
@@ -149,7 +150,7 @@ decision({
   ],
 });
 decision({
-  id: 'horses_clean', kind: 'chain', title: 'Six buckets of oats', scene: 'field', speaker: 'petitioner', speakerName: 'Felix, the head groom',
+  id: 'horses_clean', kind: 'chain', small: true, title: 'Six buckets of oats', scene: 'farm', speaker: 'petitioner', speakerName: 'Felix, the head groom',
   text: `A month, and not one more horse has sickened. {marshal} has ordered beer. You ask Felix where he has put the six. "Under the midden," he says. He did it the first night, with a hammer, an hour after you'd told him not to. He has carried six buckets of oats across the yard every day since, so that you shouldn't hear of it.`,
   options: [
     { id: 'master', label: 'Make him master of horse', hint: 'He was right. He also did as he liked.',
@@ -164,7 +165,7 @@ decision({
   ],
 });
 decision({
-  id: 'horses_worse', kind: 'chain', title: 'Through the stable door', scene: 'burning', speaker: 'petitioner', speakerName: 'Felix, through a door',
+  id: 'horses_worse', kind: 'chain', small: true, title: 'Through the stable door', scene: 'burning', speaker: 'petitioner', speakerName: 'Felix, through a door',
   text: `It's in all thirty-six of them now, and it's in Felix. Men can catch it, it turns out. He has barred the stable from the inside, and you have to talk through the door. Would you burn it tonight, he says, while the wind's off the town? Don't wait for him to come out. It'll be Thursday, whatever you do.`,
   options: [
     { id: 'burn', label: 'Do as he asks', hint: 'He has thought about it. He has had time.',
@@ -179,7 +180,7 @@ decision({
   ],
 });
 decision({
-  id: 'horses_beef', kind: 'chain', title: 'So cheap it seemed rude', scene: 'kitchen', speaker: 'petitioner', speakerName: 'The barracks cook',
+  id: 'horses_beef', kind: 'chain', small: true, title: 'So cheap it seemed rude', scene: 'kitchen', speaker: 'petitioner', speakerName: 'The barracks cook',
   setup: S => (baron(S) ? {} : null),
   text: `The Baron never said a word about those horses. Then {chancellor} was offered twenty barrels of salt beef from Tollgate, so cheap that it seemed rude to ask. The garrison is on its third barrel. The barracks cook has brought you what was at the bottom of it. It's a horseshoe. It has your crown stamped on it. "They've all had seconds," says the cook.`,
   options: [
@@ -197,7 +198,7 @@ decision({
 
 // ---------------------------------------------------------------------------------------- the empty wall
 decision({
-  id: 'thin_garrison', kind: 'petition', act: [1, 2], title: 'Up and down', scene: 'field', speaker: 'petitioner', speakerName: 'Fulk, a carter',
+  id: 'thin_garrison', kind: 'petition', act: [1, 2], title: 'Up and down', scene: 'dawn', speaker: 'petitioner', speakerName: 'Fulk, a carter',
   when: S => autumn(S) && owns(S, 'harrowdale'), setup: () => ({ p: 'harrowdale' }),
   text: `The same stretch of the {p} road, the same two men, and the same dog. That was the sixth barley cart since Sunday. Fulk, who was driving it, wants soldiers, and the only ones to be had are on your own wall. "Well, what do they DO up there?" says Fulk. "I've watched them. They walk to the end, and then they walk back."`,
   options: [
@@ -215,7 +216,7 @@ decision({
   ],
 });
 decision({
-  id: 'sentries_counted', kind: 'chain', title: 'Numbers in chalk', scene: 'wall', speaker: 'petitioner', speakerName: 'The captain of the guard',
+  id: 'sentries_counted', kind: 'chain', small: true, title: 'Numbers in chalk', scene: 'wall', speaker: 'petitioner', speakerName: 'The captain of the guard',
   text: `A quiet week. Then the boy who scrapes the moss off the wall asks what the numbers are for. They're in chalk, low down, one at each sentry's post. 52. 38. 61. The captain walks it himself, counting, and by the third post he's not whistling. It's how many paces the man goes before he turns round. By the postern it only says "asleep".`,
   options: [
     { id: 'rub', label: 'Scrub them off', hint: 'And double the watch.',
@@ -251,7 +252,7 @@ decision({
   ],
 });
 decision({
-  id: 'ford_captain', kind: 'chain', title: 'The middle three', scene: 'council', speaker: 'petitioner', speakerName: 'Emeric Dane, formerly a captain',
+  id: 'ford_captain', kind: 'chain', small: true, title: 'The middle three', scene: 'council', speaker: 'petitioner', speakerName: 'Emeric Dane, formerly a captain',
   setup: S => (status(S, 'dravane') && owns(S, 'harrowdale') ? { p: 'harrowdale' } : null),
   text: S => `Emeric Dane is back, on a borrowed horse` + (status(S, 'dravane') === 'war' ? `, through the middle of a war` : ``) + `. He has left the Queen's service, he says, and he wants to marry Dulcie Elm. He gives you a paper with every ford in {p} on it, and how deep, month by month. "That's what I sent home," he says. "The middle three are wrong. I had met her by then."`,
   options: [
@@ -289,7 +290,7 @@ decision({
   ],
 });
 decision({
-  id: 'moat_boat', kind: 'chain', title: 'Six men and a boat', scene: 'kitchen', speaker: 'petitioner', speakerName: 'Cook, with a rolling pin',
+  id: 'moat_boat', kind: 'chain', small: true, title: 'Six men and a boat', scene: 'kitchen', speaker: 'petitioner', speakerName: 'Cook, with a rolling pin',
   text: `At two in the morning the watch found six men lying in the cabbages, with a boat. They had carried it from the river on their heads. They won't say who sent them. They'd been told that there was a moat. It was marked. There's no call to laugh. Cook is standing over them with a rolling pin. The boat is on her beans.`,
   options: [
     { id: 'cells', label: 'Lock them up', hint: 'And the boat, as evidence.',
@@ -325,7 +326,7 @@ decision({
   ],
 });
 decision({
-  id: 'coal_thrives', kind: 'chain', title: 'A coal for Frida, too', scene: 'village', speaker: 'petitioner', speakerName: 'Elin, from upstairs',
+  id: 'coal_thrives', kind: 'chain', small: true, title: 'A coal for Frida, too', scene: 'village', speaker: 'petitioner', speakerName: 'Elin, from upstairs',
   text: S => `Davy has grown out of everything he owns. He's loud, he has broken two windows, and people cross Tallow Row to feel how warm his hands are. It's Frida Ebb downstairs who isn't well. She sleeps all day with the stove lit, and she wakes up cold. ` + (revealed(S) ? `Elin wants to give her a coal as well. She can't think why you've gone so quiet.` : `Elin is worried sick. She has come to ask if Frida could have a coal as well.`),
   options: [
     { id: 'give', label: 'Give her one', hint: S => (revealed(S) ? 'You know whose it would be.' : 'It has done wonders for the boy.'),
@@ -341,7 +342,7 @@ decision({
   ],
 });
 decision({
-  id: 'coal_stair', kind: 'chain', title: 'Sixteen pots', scene: 'burning', speaker: 'petitioner', speakerName: 'The house next door',
+  id: 'coal_stair', kind: 'chain', small: true, title: 'Sixteen pots', scene: 'burning', speaker: 'petitioner', speakerName: 'The house next door',
   text: S => `There's a coal on every landing of Elin's house now. The Keepers gave up counting at sixteen. The babies are fat, and a grandmother on the third floor has taken up dancing. ` + (revealed(S) ? `The house next door has sent ten people in scarves. They're all poorly, down that side. They don't grudge anyone, they tell you, coughing. They'd only like some too.` : `The house next door has sent ten people to see you, in scarves. They're all poorly down that side. They don't grudge anyone, they say. They'd only like some too.`),
   options: [
     { id: 'more', label: 'Coals for next door', hint: 'And then there\'s the house after that.', agenda: 'sarn',
@@ -378,7 +379,7 @@ decision({
   ],
 });
 decision({
-  id: 'preacher_cells', kind: 'chain', title: 'They have all confessed', scene: 'crypt', speaker: 'petitioner', speakerName: 'The gaoler, who hasn\'t slept',
+  id: 'preacher_cells', kind: 'chain', small: true, title: 'They have all confessed', scene: 'crypt', speaker: 'petitioner', speakerName: 'The gaoler, who hasn\'t slept',
   text: S => `Everyone in the lower cells has confessed. Two of them have confessed to the same horse, and one to a murder in a town that he has never been to. They'll sign whatever you like. They only ask to be moved. ` + (revealed(S) ? `Eustace Dole is in there with them, in the dark, explaining. He's right, as you know now, and it hasn't helped.` : `Eustace Dole is in there with them, in the dark. He's up to twelve points. "He does it in his SLEEP," says the gaoler.`),
   options: [
     { id: 'free', label: 'Let Eustace go', hint: 'Back to the market, with five new points.',
@@ -408,7 +409,7 @@ decision({
       effects: [{ commons: 6 }, { keepers: 2 }, { honor: -4 }],
       advocate: 'warden', advice: { warden: 'I\'ve seen five of her fingers, and a knee with a thumb on. People get better.' },
       outcome: `It's given out that Saint Oriel had two left hands. A statue goes up. Left-handed people come from all over the March to touch it, and Dorrit and Enoch have to be civil to each other, about where to put the carts.` },
-    { id: 'ask', label: 'Ask the Luminary', hint: 'He will be kind to all three of you.', agenda: 'sarn', req: S => (status(S, 'sarn') ? null : 'There is no one at Dawnspire to ask.'),
+    { id: 'ask', label: 'Ask the Luminary', hint: 'He will be kind to all three of you.', agenda: 'sarn', req: S => (!status(S, 'sarn') ? 'There is no one at Dawnspire to ask.' : standsIn(S, 'sarn') ? 'He isn\'t at Dawnspire. He is here.' : null),
       effects: [{ rel: 9, house: 'sarn' }, { keepers: 4 }, { gold: -10, scale: true }],
       advice: { whisperer: 'He would be so touched to be asked. And then it\'s been settled by someone else.' },
       outcome: `His answer comes in a casket. It is the first finger of her left hand, he writes, and he has always been a little uneasy at having it. It's a much better one. It has a ring on.` },
@@ -435,7 +436,7 @@ decision({
   ],
 });
 decision({
-  id: 'keeps_drain', kind: 'chain', title: 'This is the hill', scene: 'council', speaker: 'petitioner', speakerName: 'The elder Miss Dyce',
+  id: 'keeps_drain', kind: 'chain', small: true, title: 'This is the hill', scene: 'council', speaker: 'petitioner', speakerName: 'The elder Miss Dyce',
   text: (S, c) => (c.k === 'shut' ? `The planks are off, and the Dyce sisters were first in. ` : `The Dyce sisters are back. `) + `The elder one has drawn you a picture. This is the hill. This is your keep on top of it. This is your drain. And this is the well in Tanners' Row. "They've been drinking you," she says. "Sixty years." The Row has a fever every summer. They have a saint for it.`,
   options: [
     { id: 'drain', label: 'Dig a new drain', hint: 'The long way round, down to the river.',
@@ -454,7 +455,7 @@ decision({
 // ---------------------------------------------------------------------------------------- the rain
 const barleyRain = S => S.t % 4 === 1 && owns(S, 'harrowdale');
 decision({
-  id: 'rain_seller', kind: 'petition', act: [1, 2], title: 'Half now, half when wet', scene: 'field', speaker: 'petitioner', speakerName: 'Doctor Erasmus Finn',
+  id: 'rain_seller', kind: 'petition', act: [1, 2], title: 'Half now, half when wet', scene: 'farm', speaker: 'petitioner', speakerName: 'Doctor Erasmus Finn',
   when: S => S.t >= 1 && barleyRain(S) && !revealed(S),
   text: `It hasn't rained for fifty days, and the ducks are walking. Doctor Erasmus Finn has come about it, with a drum, a stuffed heron, and a wife to hit the drum. He sells rain. It's half now, and half when wet. He did Lanternford last year. "They had floods," says Mrs Finn, and he treads on her foot.`,
   options: [
@@ -472,7 +473,7 @@ decision({
   ],
 });
 decision({
-  id: 'rain_bill', kind: 'chain', title: 'To rain, one, large', scene: 'window', speaker: 'petitioner', speakerName: 'A bill, delivered by a wet boy',
+  id: 'rain_bill', kind: 'chain', small: true, title: 'To rain, one, large', scene: 'window', speaker: 'petitioner', speakerName: 'A bill, delivered by a wet boy',
   text: (S, c) => `Doctor Finn's bill has come. "To rain, one, large. To one heron, spoiled. ` + (c.k === 'flog' ? `To ten lashes, borne in the course of business."` : c.k === 'fire' ? `To encouraging the crown's own cloud."` : `To the second half, as agreed."`)
     + ` It hasn't stopped raining since. The barley is lying down in the fields, and there are eels in the lower town. On the back, in smaller writing, it says that there is a separate charge for making it stop.`,
   options: [
@@ -490,7 +491,7 @@ decision({
 
 // ---------------------------------------------------------------------------------------- the rooks
 decision({
-  id: 'rook_bounty', kind: 'petition', act: [1, 2], title: 'A penny a rook', scene: 'field', speaker: 'petitioner', speakerName: 'Frances Eddowes, a farmer',
+  id: 'rook_bounty', kind: 'petition', act: [1, 2], title: 'A penny a rook', scene: 'farm', speaker: 'petitioner', speakerName: 'Frances Eddowes, a farmer',
   when: S => S.t >= 1 && spring(S) && owns(S, 'harrowdale'), setup: () => ({ p: 'harrowdale' }),
   text: `They have built a nest in the scarecrow. Frances Eddowes put it up herself, in her late husband's good jacket, and the rooks of {p} sit along its arms, to watch the sowing, and come down and eat it. A penny a bird, she says, and they'd be gone by midsummer. Her grandson's here too. "Is that a penny for EACH one?" says Ferdy.`,
   options: [
@@ -507,7 +508,7 @@ decision({
   ],
 });
 decision({
-  id: 'rook_grubs', kind: 'chain', title: 'What used to eat them', scene: 'field', speaker: 'petitioner', speakerName: 'Ferdy Eddowes, a man of business',
+  id: 'rook_grubs', kind: 'chain', small: true, title: 'What used to eat them', scene: 'farm', speaker: 'petitioner', speakerName: 'Ferdy Eddowes, a man of business',
   setup: S => (owns(S, 'harrowdale') ? { p: 'harrowdale' } : null),
   text: `The barley in {p} has gone yellow, and when you pull it there's no root on it. It's grubs. There have never been so many. "What used to eat them?" says {marshal}, and then it goes quiet. Ferdy Eddowes has been waiting by the door for this. He kept some rooks back, he says, in a barn, in case. He's got three hundred. They're sixpence.`,
   options: [
@@ -524,7 +525,7 @@ decision({
   ],
 });
 decision({
-  id: 'rook_tin', kind: 'chain', title: 'He has brought a cushion', scene: 'council', speaker: 'petitioner', speakerName: 'Ferdy Eddowes, who is twelve',
+  id: 'rook_tin', kind: 'chain', small: true, title: 'He has brought a cushion', scene: 'council', speaker: 'petitioner', speakerName: 'Ferdy Eddowes, who is twelve',
   text: (S, c) => `Ferdy Eddowes has brought a cushion, so as to reach the table. ` + (c.k === 'beans' ? `He lost his shirt on those rooks, he says, but he went into beans. ` : `He did well out of rooks, and he put it into beans. `)
     + `Then he lent it to lords. In this tin he has got Lord Denholm's house, and Lord Garrick's horses, and most of Lord Cade. It isn't as much fun as he'd thought. He'd like to sell it to you before bedtime.`,
   options: [
@@ -534,7 +535,7 @@ decision({
     { id: 'burn', label: 'Pay half, and burn it', hint: 'Let the lords find out who did that.', agenda: 'merrow',
       effects: [{ gold: -35, scale: true }, { lords: 6 }, { honor: 5 }],
       advice: { chancellor: 'A grateful lord spends like a lord, and all of it in our markets.' },
-      outcome: `They come to thank you, all three together, and Lord Garrick can't get to the end of his sentence. By the end of the month he has borrowed it again, twice over, from the Heron Bank. He gave them your name.` },
+      outcome: `They come to thank you, all three together, and Lord Garrick can't get to the end of his sentence. By the end of the month he has borrowed it again, twice over, from the Merrow Bank. He gave them your name.` },
     { id: 'bed', label: 'Gran is right', hint: 'It is past eight o\'clock.',
       effects: [{ commons: 5 }, { lords: 3 }, { honor: 2 }],
       outcome: `He leaves the tin with you until he's sixteen, and you put it up on a high shelf. Three lords have begun to ask after his health. They ask so often, and so tenderly, that Ferdy thinks there must be something wrong with him.` },
@@ -561,7 +562,7 @@ decision({
   ],
 });
 decision({
-  id: 'heiress_widow', kind: 'chain', title: 'The same wheelbarrow', scene: 'hall', speaker: 'petitioner', speakerName: 'Effie Dunmore, sixteen, in black',
+  id: 'heiress_widow', kind: 'chain', small: true, title: 'The same wheelbarrow', scene: 'hall', speaker: 'petitioner', speakerName: 'Effie Dunmore, sixteen, in black',
   text: `The cough got him in the end. Effie Dunmore is sixteen, and she has seven hundred acres, two ships, and the wheelbarrow. She pushes it up the hall herself, and tips it out in front of you. By law you may give her away again tomorrow. "That's what you got for me," says Effie. She used to be louder. "I'd like to buy me."`,
   options: [
     { id: 'sell', label: 'Take it. She is free', hint: 'It is the price that you set.',
@@ -576,7 +577,7 @@ decision({
   ],
 });
 decision({
-  id: 'heiress_ward', kind: 'chain', title: 'Nothing wrong with him', scene: 'feast', speaker: 'petitioner', speakerName: 'Effie Dunmore, almost seventeen',
+  id: 'heiress_ward', kind: 'chain', small: true, title: 'Nothing wrong with him', scene: 'feast', speaker: 'petitioner', speakerName: 'Effie Dunmore, almost seventeen',
   text: `Effie Dunmore has been at your table for close on three years, and rude to everyone at it. Now a farmer's son in Reedwick has written to her. He's twenty. He has no land, and he can't spell. She has been through it for you with a pen. "There's nothing WRONG with him," says Effie, in a fury. "I've LOOKED. You'll have to say no."`,
   options: [
     { id: 'yes', label: 'Say yes', hint: 'Two hundred acres, and he can\'t spell "acre".',
@@ -591,7 +592,7 @@ decision({
   ],
 });
 decision({
-  id: 'heiress_thursdays', kind: 'chain', title: 'She did my ears', scene: 'village', speaker: 'petitioner', speakerName: 'Lord Garrick, in a passion',
+  id: 'heiress_thursdays', kind: 'chain', small: true, title: 'She did my ears', scene: 'village', speaker: 'petitioner', speakerName: 'Lord Garrick, in a passion',
   text: `Effie Dunmore does it for other people now. She's in the old mill, on Thursdays. Girls come from three valleys, and bring the gentleman, and sometimes the father, and Effie tells him no for them, out loud, with the reasons. Lord Garrick has made a list of twelve weddings that are off. One of them was his. "She did my EARS!" shouts Lord Garrick.`,
   options: [
     { id: 'seal', label: 'Give her a licence', hint: 'With a seal on, for over the door.',
@@ -608,7 +609,7 @@ decision({
 
 // ---------------------------------------------------------------------------------------- the hunt
 decision({
-  id: 'lords_hunt', kind: 'petition', act: [1, 2], title: 'The best line', scene: 'field', speaker: 'none',
+  id: 'lords_hunt', kind: 'petition', act: [1, 2], title: 'The best line', scene: 'farm', speaker: 'none',
   when: S => S.t >= 1 && summer(S) && owns(S, 'harrowdale'), setup: () => ({ p: 'harrowdale' }),
   text: `Lord Farrant has asked you to hunt with them, and it's a perfect morning, and you've got the good horse. The stag's away over the stream. The best line is straight through Esther Dunn's barley, three weeks off cutting. She has run out to stand in the gateway, with both her arms held out across it. There are thirty horses coming up behind you.`,
   options: [

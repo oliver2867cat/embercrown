@@ -6,11 +6,11 @@ export const MIRACLE = {
   kindle:   { name: 'Kindle the Forges', ember: 4, ash: 1, on: 'realm', icon: 'mat', why: 'forge', text: 'Nobody sleeps, and nobody minds. Everything being built is a season nearer done.' },
   calm:     { name: 'Calm the Realm', ember: 4, ash: 1, on: 'realm', icon: 'commons', text: 'One quiet evening in every province at once.' },
   farsight: { name: 'Farsight', ember: 2, ash: 1, on: 'house', icon: 'eye', text: 'For a year you see one house as it is: its host, and what it thinks of you.' },
-  ward:     { name: 'Ward the Border', ember: 6, ash: 2, on: 'realm', icon: 'ward', text: 'A line of warm air along the north. The mist goes back from it, for a while.' },
+  ward:     { name: 'Ward the Border', ember: 6, ash: 2, on: 'realm', icon: 'ward', text: 'A line of warm air along the north. The mist goes back from your border. It stops no army.', again: 'The mist has met this before. It will not stay away as long.' },
 };
 export const MIRACLE_NUM = {
   blessGrain: 1.6, mendPop: 0.02, mendUnrest: 5, kindleMat: 25, calmUnrest: 15, calmCommons: 3, farsight: 4,
-  wardPush: 30, wardSeasons: 3, wardMore: 2, wardReboundSeasons: 4, wardReboundRate: 1.5,
+  wardPush: 30, wardSeasons: 3 /* one fewer every time it is worked again, down to one */, wardMore: 2, wardReboundSeasons: 4, wardReboundRate: 1.5,
 };
 export const LIMIT_AFTER = 'She never needed to rest.';
 export const EMBER = {

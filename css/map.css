@@ -34,6 +34,8 @@
 .mp-line { display: flex; align-items: center; gap: 8px; margin-top: 8px; font: var(--type-small); color: var(--ink-2); }
 .mp-line svg { flex: none; color: var(--gold-400); }
 .mp-line.bad, .mp-line.bad svg { color: var(--bad); }
+.mp-line.threat { align-items: flex-start; } .mp-line.threat svg { margin-top: 1px; } .mp-line small { display: block; margin-top: 3px; font: var(--type-small); color: var(--ink-2); }
+@media (max-height: 720px) { .mp-line.threat + .mp-line.threat small { display: none; } }
 .mp-army { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin-top: 6px; padding: 4px 8px; text-align: left; border-radius: var(--radius-1); background: var(--stone-0); box-shadow: inset 0 0 0 1px var(--line-1); }
 .mp-army:active { background: var(--stone-3); }
 .mp-army-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }

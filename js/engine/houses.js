@@ -20,7 +20,7 @@ import { POWER, HOUSE_NUM as N, EYE, REST, SAY } from './data/powers.js';
 import { difficulty } from './data/difficulty.js';
 import { TRADE, boundHearths, done, heldIds, status } from './ledger.js';
 import { ECON } from './data/buildings.js';
-import { siegeLeft } from './war/armies.js';
+import { armiesOf, siegeLeft } from './war/armies.js';
 import { fmt } from './events.js';
 
 const blank = h => ({
@@ -46,8 +46,10 @@ export const people = (S, h) => landsOf(S, h).reduce((n, p) => n + S.prov[p].pop
 const AT_START = HOUSES.reduce((o, h) => { const l = Object.keys(PROVINCES).filter(p => PROVINCES[p].owner === h); o[h] = { n: l.length, pop: l.reduce((n, p) => n + PROVINCES[p].pop, 0) }; return o; }, {});
 export const halved = (S, h) => landsOf(S, h).length <= AT_START[h].n / 2;
 export const touches = (S, h, owner) => landsOf(S, h).some(p => neighbours(p).some(q => S.prov[q].owner === owner));
+// "the Black Host" says nothing to somebody who has not learned the names: the house goes with it, unless the line names it anyway
+export const hostName = h => HOUSE[h].host + ' of ' + (HOUSE[h].many ? 'the ' : '') + HOUSE[h].short;
 export const words = (S, h, text, more) => {
-  const own = { h: () => HOUSE[h].name, leader: () => leaderOf(S, h), host: () => HOUSE[h].host, x: () => (more && more.x ? HOUSE[more.x].name : null), p: () => (more && PROVINCES[more.p] ? PROVINCES[more.p].name : null), at: () => (more && PROVINCES[more.at] ? PROVINCES[more.at].name : null),
+  const own = { h: () => HOUSE[h].name, leader: () => leaderOf(S, h), host: () => (/\{h\}/.test(text) ? HOUSE[h].host : hostName(h)), x: () => (more && more.x ? HOUSE[more.x].name : null), p: () => (more && PROVINCES[more.p] ? PROVINCES[more.p].name : null), at: () => (more && PROVINCES[more.at] ? PROVINCES[more.at].name : null),
     n: () => (more && more.n !== undefined ? String(more.n) : null), grain: () => (more && more.grain !== undefined ? String(more.grain) : null), name: () => S.opts.name, grace: () => 'Your Grace', house: () => S.opts.house };
   if (/s$/.test(HOUSE[h].host)) text = text.replace('{host} is', '{host} are').replace('{host} has', '{host} have');       // the Heron Companies, the Reavers
   return fmt(S, { h }, agree(text, h, more && more.x), own);
@@ -186,21 +188,26 @@ on('battleEnd', (S, b) => {
 on('conquest', (S, c) => {
   const x = S.houses && S.houses[c.from], y = S.houses && S.houses[c.to];
   if (x && x.alive !== false) { if (c.to === 'player') { x.flags.lost = S.t; x.flags.struck = S.t; } if (c.to === 'grey') x.flags.grey = S.t; delete x.flags.aim; }
-  if (y && c.from === 'player') y.flags.took = S.t;
+  if (y && c.from === 'player') { y.flags.took = S.t; y.flags.struck = S.t; }
   if (x && x.alive === false) { x.wed = null; for (const o of x.wars.slice()) endFeud(S, c.from, o); }
 });
 
 // ---------------------------------------------------------------------------------------- who is coming
 // What the houses threaten now, each at its place: [{ id, k: 'siege' | 'march' | 'war' | 'raid' | 'demand', p, h, from /* where they stand now */, t /* when it comes */, text, bad, fatal, icon, fresh }].
 // fresh: the report of this very dawn has said it in its own words.
+// where the army that means p stands: where it was last seen, or at another of its borders with p; null if there is none, for then nobody comes yet
+function standsAt(S, h, p, was) {
+  const here = q => S.prov[q].owner === h && armiesOf(S, h).some(a => a.at === q && !a.vanish && !a.aid && !a.siege);
+  return here(was) ? was : neighbours(p).filter(here)[0] || null;
+}
 export function houseDangers(S) {
-  const out = [], said = {}, add = (k, h, p, t, text, bad, more) => { if (p && said[p]) return; if (p) said[p] = true; out.push(Object.assign({ id: k + '_' + (h || 'x') + (p ? '_' + p : ''), k, h, p, t, text, bad, fatal: false, icon: k === 'siege' ? 'fort' : k === 'demand' ? 'gold' : 'attack' }, more || {})); };
+  const out = [], said = {}, add = (k, h, p, t, text, bad, more) => { const at = p + '/' + h; if (p && said[at]) return; if (p) said[at] = true; out.push(Object.assign({ id: k + '_' + (h || 'x') + (p ? '_' + p : ''), k, h, p, t, text, bad, fatal: false, icon: k === 'siege' ? 'fort' : k === 'demand' ? 'gold' : 'attack' }, more || {})); };
   for (const a of S.armies || []) if (a.siege && a.owner !== 'player' && a.owner !== 'grey' && a.owner !== 'rebels' && S.houses[a.owner] && S.prov[a.siege.p].owner === 'player' && a.siege.p !== SEAT) {
     const n = siegeLeft(S, a); add('siege', a.owner, a.siege.p, S.t + n, words(S, a.owner, SAY.camp, { p: a.siege.p, n: n === 1 ? 'one season' : n + ' seasons' }), true, { fresh: a.siege.since === S.t - 1, from: a.at });
   }
   for (const h of living(S)) {
     const x = S.houses[h], F = x.flags;
-    if (x.status === 'war') { if (F && F.aim && F.asks === undefined && S.prov[F.aim.p].owner === 'player') add('march', h, F.aim.p, S.t + 1, words(S, h, SAY.gather, { p: F.aim.p, at: F.aim.at }), true, { from: F.aim.at }); continue; }
+    if (x.status === 'war') { const at = F && F.aim && F.asks === undefined && S.prov[F.aim.p].owner === 'player' ? standsAt(S, h, F.aim.p, F.aim.at) : null; if (at) add('march', h, F.aim.p, S.t + 1, words(S, h, SAY.gather, { p: F.aim.p, at }), true, { from: at }); continue; }
     if (!F) continue;
     if (F.eye && F.eye.t !== null && S.prov[F.eye.p].owner === 'player') add(F.eye.kind === 'raid' ? 'raid' : 'war', h, F.eye.p, S.t + (seasonOf(S.t) === 3 ? 2 : 1), words(S, h, (seasonOf(S.t) === 3 ? SAY.eyeWinter : SAY.eye)[F.eye.kind], { p: F.eye.p, at: F.eye.at }), true, { from: F.eye.at });
     if (F.demand && (F.demand.ans === 'grudge' || F.demand.ans === 'refuse')) add('demand', h, null, S.t + 1, words(S, h, SAY.refusedIt), true);

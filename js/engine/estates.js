@@ -132,7 +132,7 @@ export function nameInfo(S) {
   const h = S.honor, d = S.dread;
   return {
     honor: { value: h, called: h >= 75 ? 'the True' : h <= 25 ? 'the Forsworn' : null,
-      text: ['Oaths kept raise it and broken ones lower it. It never moves by itself.', h >= 75 ? 'The bank asks 1% less of you.' : h < 40 ? 'The bank asks 1% more of you.' : 'Envoys weigh every offer you make by it.'].concat(h <= 25 ? ['Sellswords ask a quarter more.'] : []) },
+      text: ['Oaths kept raise it and broken ones lower it, and so do some of your answers at court. It never moves by itself.', h >= 75 ? 'The bank asks 1% less of you.' : h < 40 ? 'The bank asks 1% more of you.' : 'Envoys weigh every offer you make by it.'].concat(h <= 25 ? ['Sellswords ask a quarter more.'] : []) },
     dread: { value: d, called: d >= 85 ? 'the Terror' : d >= 60 ? 'the Feared' : null,
       text: ['It keeps provinces quiet, conquered ones most of all. It fades a little every year.', d > 70 ? 'The Commons and the Lords are both afraid of you.' : d > 40 ? 'The Commons are afraid of you.' : 'The Lords respect a firm hand.'] },
   };
@@ -148,7 +148,8 @@ export function rankInfo(S) {
   }
   return {
     rank: r.rank, title: now.title, next: next && next.title, count: r.n,
-    needs: next ? [{ text: 'Provinces', have: r.n, want: next.min, met: r.n >= next.min, note: counted ? own_ + ' of your own, and ' + counted + ' for the land of your vassals' : 'Two provinces held by a vassal count as one.' }] : [],
+    needs: next ? [{ text: 'Provinces', have: r.n, want: next.min, met: r.n >= next.min, note: counted ? own_ + ' of your own, and ' + counted + ' for the land of your vassals' : 'Two provinces held by a vassal count as one.',
+      sum: 'You have ' + r.n + (counted ? ': ' + own_ + ' of your own, and ' + counted + ' for the land of your vassals.' : '.') }] : [],
     grants: g, holds: [armies(lim.armies, lim.size)],
   };
 }

@@ -27,10 +27,11 @@ decision({
 });
 
 // ---------------------------------------------------------------------------------------- the wedding
+const next = S => (S.t % 4 ? 'spring' : 'summer');
 decision({
   id: 'both_of_them', kind: 'petition', act: [3], title: 'Both of them', scene: 'shrine', speaker: 'petitioner', speakerName: 'Zella Marsh',
   when: late,
-  text: `Zella Marsh wants to get married, she can't decide, and there isn't time. So it's both of them. They've talked it over, the three of them, and they don't mind. Wilf is on the left. The other one's Wystan. He's got a cake. "It's only until the spring," says Zella. The Keeper has gone to stand in the vestry with his face to the wall.`,
+  text: S => `Zella Marsh wants to get married, she can't decide, and there isn't time. So it's both of them. They've talked it over, the three of them, and they don't mind. Wilf is on the left. The other one's Wystan. He's got a cake. "It's only until the ${next(S)}," says Zella. The Keeper has gone to stand in the vestry with his face to the wall.`,
   options: [
     { id: 'both', label: 'Marry the three of them', hint: 'You could do it yourself. The Keeper won\'t.',
       effects: [{ commons: 6 }, { keepers: -7 }, { do: 'ready', k: 'folk', n: 3 }],
@@ -39,7 +40,7 @@ decision({
     { id: 'one', label: 'Tell her to choose', hint: 'They have both got clean shirts on.',
       effects: [{ keepers: 5 }, { commons: -4 }],
       outcome: `She shuts her eyes, turns round three times, and points at the Keeper. She has another go. It's Wystan. Wilf gives a speech, and gets most of the way through it. That winter he sleeps on their floor, across the door, in case.` },
-    { id: 'after', label: 'Ask her in the spring', hint: 'She has just told you what she thinks of the spring.',
+    { id: 'after', label: S => 'Ask her in the ' + next(S), hint: S => 'She has just told you what she thinks of the ' + next(S) + '.',
       effects: [{ lords: 3 }, { do: 'ready', k: 'host', n: 3 }],
       advocate: 'marshal', advice: { marshal: 'I\'d get two good men out of it. Neither would be the one who ran.' },
       outcome: `They're both on the north wall by nightfall, one each side of the gate. Neither will go off duty before the other. She takes them up their supper in one dish, with two spoons, and stands there while they eat it.` },

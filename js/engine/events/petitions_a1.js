@@ -26,7 +26,7 @@ decision({
   ],
 });
 decision({
-  id: 'rope_charm', kind: 'chain', title: 'A piece of the rope', scene: 'crypt', speaker: 'petitioner', speakerName: 'Bart, seventeen',
+  id: 'rope_charm', kind: 'chain', small: true, title: 'A piece of the rope', scene: 'crypt', speaker: 'petitioner', speakerName: 'Bart, seventeen',
   text: `Another carter, and another horse. They caught this one the same night. He's seventeen, his name is Bart, and he is as calm as a cow. "It'll break," he says. He shows you why. He has a piece of Colm Arkle's rope round his neck, on a string. He paid a penny for it.`,
   options: [
     { id: 'hang', label: 'Let him find out', hint: 'The whole square will come to see.',
@@ -41,7 +41,7 @@ decision({
   ],
 });
 decision({
-  id: 'rope_luck', kind: 'chain', title: 'Arkle\'s company', scene: 'field', speaker: 'marshal',
+  id: 'rope_luck', kind: 'chain', small: true, title: 'Arkle\'s company', scene: 'field', speaker: 'marshal',
   text: `Colm Arkle's company is the only one that hasn't lost a man. Every captain you have has asked for him, and two of them have offered money. Arkle has asked for something as well. He wants it in writing that he didn't do it. The carter's wife has walked to Cinderfell to hear you read it out.`,
   options: [
     { id: 'sign', label: 'Write that he didn\'t', hint: 'He did. All three of you know it.',
@@ -77,7 +77,7 @@ decision({
   ],
 });
 decision({
-  id: 'tax_pots', kind: 'chain', title: 'Three hundred pots', scene: 'kitchen', speaker: 'petitioner', speakerName: 'Clemence, with a ladle',
+  id: 'tax_pots', kind: 'chain', small: true, title: 'Three hundred pots', scene: 'kitchen', speaker: 'petitioner', speakerName: 'Clemence, with a ladle',
   text: S => `When a family can't pay, Basil takes the cooking pot. Only the pot. They can keep the food, he says, he isn't a thief. He has three hundred of them in a barn, with labels on. Clemence's street in {p} has one left between all of them. She gets it at two in the morning. ` + (winter(S) ? `She has walked here through the snow with the ladle.` : `She has brought the ladle, so that you'll believe her.`),
   options: [
     { id: 'back', label: 'Buy the contract back', hint: 'With a bit over for his trouble.',
@@ -149,7 +149,7 @@ decision({
   ],
 });
 decision({
-  id: 'second_sitting', kind: 'chain', title: 'The second sitting', scene: 'hall', speaker: 'petitioner', speakerName: 'Caspar Crane, a painter',
+  id: 'second_sitting', kind: 'chain', small: true, title: 'The second sitting', scene: 'hall', speaker: 'petitioner', speakerName: 'Caspar Crane, a painter',
   text: S => `Caspar Crane asked to do you again, so you sat for him. He has stood the new picture next to the old one. It hasn't been three years. ` + (revealed(S) ? `He has painted you with your hands pulled up inside your sleeves. "You kept on doing that," he says, "every time they opened the stove."`
     : S.dread >= 40 ? `The other people have gone from the room. There's only you now, and a good deal of wall.`
       : `You are looking straight out of it, this time. He had to keep stopping, says Caspar. He kept thinking that you were about to ask him something.`),
@@ -181,7 +181,7 @@ decision({
   ],
 });
 decision({
-  id: 'cissys_sundays', kind: 'chain', title: 'Is it helping', scene: 'window', speaker: 'petitioner', speakerName: 'Cissy, nearly nine',
+  id: 'cissys_sundays', kind: 'chain', small: true, title: 'Is it helping', scene: 'window', speaker: 'petitioner', speakerName: 'Cissy, nearly nine',
   text: `"To the crown. I have done all the Sundays. I did an extra one when the dog died but that was mine so I have not counted it. Is it helping. My friend Ada wants to do Wednesdays. I said I would have to ask you because it is a proper job. From Cissy."`,
   options: [
     { id: 'ada', label: 'Appoint Ada', hint: 'You seem to have started something.',
@@ -218,7 +218,7 @@ decision({
   ],
 });
 decision({
-  id: 'knife_ploughs', kind: 'chain', title: 'Six ploughs', scene: 'hall', speaker: 'none',
+  id: 'knife_ploughs', kind: 'chain', small: true, title: 'Six ploughs', scene: 'hall', speaker: 'none',
   text: `There are six ploughs standing in your courtyard. They were there when it got light, in a row, cleaned and oiled. They belonged to the six that you hanged. The families have gone over the stream into Hollin country with what they could carry. They left word at the gate. They had only borrowed the ploughs, it said, since the land was yours.`,
   options: [
     { id: 'after', label: 'Send the ploughs after them', hint: 'Six carts, over a border, with your badge on.',
@@ -233,7 +233,7 @@ decision({
   ],
 });
 decision({
-  id: 'knife_stone', kind: 'chain', title: 'Room at the bottom', scene: 'village', speaker: 'petitioner', speakerName: 'The new tax man',
+  id: 'knife_stone', kind: 'chain', small: true, title: 'Room at the bottom', scene: 'village', speaker: 'petitioner', speakerName: 'The new tax man',
   text: `The street in {p} has put up a stone where the tax man fell. It has the date on it, and all sixty names, and under them, in capitals, WE DID IT. People come from other valleys to see. The new tax man has to walk past it every quarter day with his bag. He says that he doesn't sleep.`,
   options: [
     { id: 'leave', label: 'Let it stand', hint: 'He might take it as advice.',

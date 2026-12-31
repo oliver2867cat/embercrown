@@ -4,6 +4,7 @@
 // A baked picture can replace the painted ground: put img/field-<terrain>.webp in place and name the terrain in
 // FIELD_ART. It is a list, not a guess, because asking for a file that is not there is an error in the console.
 import { sheet, noise, dice, mix, shade, css, clamp, lerp, smooth, rgb } from './paint.js';
+import { paintHall } from './hall.js';
 
 export const FIELD_ART = ['plains', 'hills', 'forest', 'mountain', 'coast', 'marsh'];
 const pictures = {};
@@ -47,8 +48,9 @@ export function lens(W, H, how) {
 const HOUR = {
   dusk: ['#0b0f18', '#3a2320', '#e2742f', 0.62], storm: ['#0a0e14', '#26303a', '#8fa6bd', 0.26], pale: ['#1c232b', '#4a5259', '#b9c4cc', 0.3],
   cold: ['#0c121c', '#2f3b4c', '#a9c0dc', 0.42], blaze: ['#1a1013', '#5a3018', '#f0913a', 0.7], night: ['#05070c', '#141b28', '#6f8fb8', 0.3],
+  hall: ['#0a0808', '#2c1c14', '#d98a48', 0.5],     // indoors, by candlelight
 };
-export const hourOf = (weather, kind) => (kind === 'stand' ? 'night' : { rain: 'storm', fog: 'pale', snow: 'cold', heat: 'blaze' }[weather] || 'dusk');
+export const hourOf = (weather, kind, place) => (place === 'hall' ? 'hall' : kind === 'stand' ? 'night' : { rain: 'storm', fog: 'pale', snow: 'cold', heat: 'blaze' }[weather] || 'dusk');
 
 function paintSky(g, V, o, n, r) {
   const { W, sky } = V, H = HOUR[o.hour], far = sky + 10, sun = W * (o.hour === 'cold' || o.hour === 'night' ? 0.24 : 0.7);
@@ -265,19 +267,22 @@ function river(g, V, o) {
   g.fillStyle = 'rgba(255,196,104,0.95)'; g.fillRect(tx + tw * 0.32, ty - th * 0.62, Math.max(1.2, 1.7 * s), Math.max(1.6, 2.4 * s));
   g.restore();
 }
-// o: { terrain, weather, kind, seed, grey }. A generator: it stops between strips so that a page can draw meanwhile.
-export function* paintField(V, dpr, o) {
-  const S = sheet(V.W, V.H, dpr), g = S.g, n = noise(o.seed || 7), r = dice((o.seed || 7) * 31 + 5), opt = Object.assign({ hour: hourOf(o.weather, o.kind) }, o);
-  yield 0;
-  paintSky(g, V, opt, n, r);
+function* paintOpen(S, V, dpr, o, n, r) {
+  const g = S.g; paintSky(g, V, o, n, r);
   yield 0;
   g.imageSmoothingQuality = 'high';
-  const edge = V.sky - 1, art = picture(o.terrain), earth = yield* paintEarth(V, opt, n);
+  const edge = V.sky - 1, art = picture(o.terrain), earth = yield* paintEarth(V, o, n);
   g.drawImage(earth, 0, edge, V.W, V.H - edge);
   if (art) { yield 0; g.save(); g.beginPath(); g.rect(0, edge, V.W, V.H); g.clip(); layPicture(g, V, dpr, art, o.weather === 'snow' ? (o.terrain === 'forest' ? 0.26 : 0.5) : 1); g.restore(); }
   yield 0;
-  dress(g, V, opt, n, r);
-  if (opt.place === 'bridge') river(g, V, opt);
+  dress(g, V, o, n, r);
+  if (o.place === 'bridge') river(g, V, o);
+}
+// o: { terrain, weather, kind, place, seed, grey }. A generator: it stops between strips so that a page can draw meanwhile.
+export function* paintField(V, dpr, o) {
+  const S = sheet(V.W, V.H, dpr), g = S.g, n = noise(o.seed || 7), r = dice((o.seed || 7) * 31 + 5), opt = Object.assign({ hour: hourOf(o.weather, o.kind, o.place) }, o);
+  yield 0;
+  if (o.place === 'hall') yield* paintHall(S, V, opt, n); else yield* paintOpen(S, V, dpr, opt, n, r);
   yield 0;
   // the corners go into the dark, as they do in any room with one fire in it
   const f = g.createRadialGradient(V.W * 0.52, V.H * 0.52, V.H * 0.3, V.W * 0.5, V.H * 0.55, V.H * 0.86);
@@ -289,7 +294,7 @@ export function* paintField(V, dpr, o) {
 // The weather lies on the ground, not on the men: they stand out against it, dark on pale. under: drawn beneath everybody.
 // over: the little that lies in front of them, and the dark edge the bands below grow out of.
 export function paintAir(V, o) {
-  const H = HOUR[hourOf(o.weather, o.kind)], fog = o.weather === 'fog', hz = mix(H[1], H[2], fog ? 0.45 : 0.2);
+  const H = HOUR[hourOf(o.weather, o.kind, o.place)], fog = o.weather === 'fog', hz = mix(H[1], H[2], fog ? 0.45 : 0.2);
   const U = sheet(V.W, V.H, 0.25), u = U.g, cast = { rain: 'rgba(60,84,116,0.10)', fog: 'rgba(176,192,210,0.13)', snow: 'rgba(140,164,198,0.05)', heat: 'rgba(140,80,24,0.06)' }[o.weather];
   if (cast) { u.fillStyle = cast; u.fillRect(0, V.sky * 0.6, V.W, V.H); }
   const stand = o.kind === 'stand';
@@ -298,7 +303,7 @@ export function paintAir(V, o) {
   f.addColorStop(0, css(hz, 0)); f.addColorStop(0.16, css(hz, fog ? 0.88 : stand ? 0.34 : o.grey ? 0.5 : 0.28)); f.addColorStop(fog ? 0.5 : 0.4, css(hz, fog ? 0.6 : stand ? 0.2 : o.grey ? 0.3 : 0.12)); f.addColorStop(1, css(hz, 0));
   u.fillStyle = f; u.fillRect(0, 0, V.W, V.H);
   {                                                  // where the ground ends nobody could say: the air has no edge
-    const thick = stand ? 0.62 : o.grey ? 0.7 : { fog: 0.85, snow: 0.6, rain: 0.6 }[o.weather] || 0.42;
+    const thick = o.place === 'hall' ? 0.14 : stand ? 0.62 : o.grey ? 0.7 : { fog: 0.85, snow: 0.6, rain: 0.6 }[o.weather] || 0.42;
     f = u.createLinearGradient(0, V.sky - 26, 0, V.sky + 40); f.addColorStop(0, css(hz, 0)); f.addColorStop(0.42, css(hz, thick)); f.addColorStop(1, css(hz, 0)); u.fillStyle = f; u.fillRect(0, V.sky - 26, V.W, 66);
   }
   const O = sheet(V.W, V.H, 0.25), g = O.g;

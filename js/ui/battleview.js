@@ -110,7 +110,7 @@ export function createView(canvas, opt) {
       const c = was || { x, y: wy, ph: s * 0.4 };
       c.moving = Math.abs(x - c.x) + Math.abs(wy - c.y) > 6; c.x = lerp(c.x, x, was ? 0.07 : 1); c.y = lerp(c.y, wy, was ? 0.07 : 1); c.k = k; commanders[s] = c;
       flags.push({ kind: 3, lead: true, type: 'lead', side: s, x: c.x - 8 * k, y: c.y - 1, z: c.y - 0.5, k: k * 0.86, up: 1, ph: c.ph });
-      const S = host.sheet(o.owners[s] === 'stonekin' ? 'menatarms' : 'knights', s);
+      const S = host.sheet(o.owners[s] === 'stonekin' || o.place === 'hall' ? 'menatarms' : 'knights', s);       // nobody rides into a dining hall
       if (S) flags.push({ kind: 4, S, x: c.x, y: c.y, z: c.y, k: k * 0.92, row: s === 0 ? 0 : 3, col: c.moving ? (t * 5 % 2 < 1 ? 1 : 2) : C.exposed ? POSE.raise : 0 });
     }
     // friends who have come: their own banners, planted behind your line
@@ -130,7 +130,7 @@ export function createView(canvas, opt) {
     if (B && host) stage();
   }
   function stage() {                                 // everything painted for this battle at this size, a little in every frame
-    const set = B.set, seed = seedOf(B), hour = hourOf(set.weather, set.kind), look = { terrain: set.terrain, weather: set.weather, kind: set.kind, place: o.place, seed, grey };
+    const set = B.set, seed = seedOf(B), hour = hourOf(set.weather, set.kind, o.place), look = { terrain: set.terrain, weather: set.weather, kind: set.kind, place: o.place, seed, grey };
     flagArt.clear(); if (host) host.drop();
     const lay = function* () { const G = yield* paintField(V, dpr, look); if (set.wall && set.wall.side === 1) { yield 0; const T = yield* paintTown(V, dpr, seed, { far: true, snow: set.weather === 'snow', night: hour === 'night' }); G.g.drawImage(T.c, 0, 0, V.W, V.H); } ground = G; G.g.drawImage(air.under.c, 0, 0, V.W, V.H); if (town) G.g.drawImage(town.c, 0, 0, V.W, V.H); lanesDown(); for (const d of decals) paint(d); };
     const mine = V; jobs = []; ground = null; air = paintAir(V, look); veil(); town = null; townKey = '';
@@ -149,6 +149,7 @@ export function createView(canvas, opt) {
   }
   // The lanes themselves: two lines of trodden earth between them, seen only by an eye that looks for them.
   function lanesDown() {
+    if (o.place === 'hall') return;                  // there the tables stand between them
     const q = ground.g, r = dice(91), pale = B.set.weather === 'snow' ? '16,22,34' : '8,7,6'; q.lineCap = 'round';
     for (const e of [0.5, 1.5]) for (let y = -6; y < 104; y += 3) { const a = V.at(e, y + r(), (r() - 0.5) * 3), b = V.at(e, y + 1.6 + r() * 1.4, (r() - 0.5) * 3); q.strokeStyle = 'rgba(' + pale + ',' + (0.08 + r() * 0.09).toFixed(2) + ')'; q.lineWidth = (2 + r() * 2.4) * V.k(y); q.beginPath(); q.moveTo(a[0], a[1]); q.lineTo(b[0], b[1]); q.stroke(); }
   }

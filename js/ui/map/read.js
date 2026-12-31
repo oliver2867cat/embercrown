@@ -43,7 +43,7 @@ export function readMap(S) {
   for (const f of list(ask('frontInfo', [], S))) if (f && f.p) mist[f.p] = f.mist || 0;
   // what is about to go wrong, each at the place where it will: the worst one there is drawn
   const due = {};
-  for (const d of list(ask('dangers', [], S))) if (d && d.p) { marks[d.p] = Math.max(marks[d.p] || 0, d.bad || d.fatal ? 2 : 1); if (!due[d.p] && /army|march|attack|raid|war|siege/.test(d.k || '')) due[d.p] = d; }
+  for (const d of list(ask('dangers', [], S))) if (d && d.p) { marks[d.p] = Math.max(marks[d.p] || 0, d.bad || d.fatal ? 2 : 1); if (/army|march|attack|raid|war|siege/.test(d.k || '')) (due[d.p] = due[d.p] || []).push(d); }
   const owner = id => (S.prov && S.prov[id] ? S.prov[id].owner : PROVINCES[id].owner);
   for (const id of PLACES) {
     const D = PROVINCES[id], p = (S.prov && S.prov[id]) || {}, o = owner(id), F = D.features || [];
@@ -62,7 +62,7 @@ export function readMap(S) {
     if (foe) for (const n of nearby(a.at)) if (P[n].owner === 'player') P[n].threats.push(a.at);
   }
   // whoever is expected at one of your places, and where he will come from
-  const coming = Object.keys(due).filter(p => P[p] && P[p].owner === 'player' && !P[p].sieged).map(p => [P[due[p].from] ? due[p].from : P[p].threats[0], p]).filter(c => c[0] && c[0] !== c[1]);
+  const coming = Object.keys(due).filter(p => P[p] && P[p].owner === 'player' && !P[p].sieged).reduce((l, p) => l.concat(due[p].map(d => [P[d.from] ? d.from : P[p].threats[0], p])), []).filter((c, i, l) => c[0] && c[0] !== c[1] && l.findIndex(x => x[0] === c[0] && x[1] === c[1]) === i);
   // the player's own stand in front, where a thumb finds them
   for (const id of Object.keys(at)) { at[id].sort((x, y) => (x.owner === 'player' ? 0 : 1) - (y.owner === 'player' ? 0 : 1)); at[id].forEach((r, i) => { r.i = i; r.of = at[id].length; }); }
   return { season, coming, P, mine, armies, at, owner, falls: list(S.grey && S.grey.falls).filter(f => P[f.p] && P[f.p].owner !== 'grey').map(f => ({ p: f.p, soon: Math.max(1, f.t - S.t) })), battles: list(S.pendingBattles).map(b => b.at).filter(id => P[id]), sigil: (S.opts && S.opts.sigil) || 'crown' };

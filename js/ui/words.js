@@ -33,6 +33,9 @@ export const WORDS = [
   ['hollin', 'House Hollin', 'Forest people. They put their own magic fire out long ago, and they do not like to see it used.', ['House Hollin', 'Hollin']],
   ['lanternford', 'Lanternford', 'A free city with no lord. It is run by committees.', ['Lanternford']],
   ['stonekin', 'The Stonekin', 'Miners who live in the mountains east of you.', ['The Stonekin', 'the Stonekin', 'Stonekin']],
+  ['tarn', 'Speaker Tarn', 'She speaks for the free city of Lanternford, which has no lord.', ['Speaker Tarn']],
+  ['dagny', 'Elder Dagny', 'The head of the Stonekin, the miners in the mountains east of you.', ['Elder Dagny']],
+  ['maud', 'Cutter Maud', 'The head of the people in the Drowned Fens, a great marsh in the south. They live by robbing.', ['Cutter Maud']],
   ['fens', 'The Drowned Fens', 'A great marsh in the south, and home to robbers in flat boats.', ['The Drowned Fens', 'the Drowned Fens', 'the Fens', 'Fenlanders']],
   // places
   ['march', 'The March', 'Your kingdom. A "march" is an old word for the land along a border.', ['the March', 'The March']],
@@ -86,10 +89,12 @@ export function wordsIn(text) {
 // Marks the first place of each word that is still new to the player, in finished HTML of paragraphs without attributes.
 // name: what the ruler is called, who may share a name with somebody here.
 const MOST = 6;
-export function marked(html, name) {
+export const marked = (html, name) => marker(name)(html);
+// the same for several pieces that are read as one, like the lines of the news: each word once, in the first of them
+export function marker(name) {
   const done = {};
   let n = 0;
-  return String(html).replace(RE, (all, before, form) => {
+  return html => String(html).replace(RE, (all, before, form) => {
     const id = idOf(form);
     if (!id || form === name || done[id] || (met[id] || 0) >= OFTEN || n >= MOST) return all;
     done[id] = true; n++;

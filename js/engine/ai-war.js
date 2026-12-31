@@ -4,7 +4,7 @@
 // blue: the hall is besieged, so that there is always time to answer.
 import { on, seasonOf, clamp } from './core.js';
 import { SEAT, neighbours } from './data/provinces.js';
-import { HOUSE } from './data/houses.js';
+import { HOUSE, verb } from './data/houses.js';
 import { POWER, HOUSE_NUM as N, EYE, FRONT, SAY } from './data/powers.js';
 import { garrisonMV, heldIds, friendly, lvl, status } from './ledger.js';
 import { markLoss } from './estates.js';
@@ -12,7 +12,7 @@ import { DECISIONS } from './events.js';
 import { RIVAL_ARMY } from './data/war.js';
 import { armiesAt, armiesOf, armyMV, foesAt, fullMen, goHome, homeOf, newArmy, newUnit, open, postsOf, siegeLeft, siegeLength, sweepEmpty } from './war/armies.js';
 import { march } from './war/others.js';
-import { announce, atFront, beginFeud, endFeud, landsOf, living, seen, setStatus, words } from './houses.js';
+import { announce, atFront, beginFeud, endFeud, hostName, landsOf, living, seen, setStatus, words } from './houses.js';
 
 const own = (S, h, p) => S.prov[p].owner === h;
 const armies = (S, h) => armiesOf(S, h).filter(a => !a.vanish && !a.aid);
@@ -50,7 +50,7 @@ const storyFirst = (S, h) => h === 'varkald' && !!DECISIONS.varkald_raid && !!S.
 // Beaten once, he comes a second time, with what he could raise and hire.
 const comesAnyway = (S, h) => h === 'varkald' && (!S.houses.varkald.flags.came || (S.houses.varkald.flags.back !== undefined && !S.houses.varkald.flags.twice)) && S.prov.tollgate.owner === 'varkald';
 
-function targetOf(S, h, a) {
+export function targetOf(S, h, a) {
   const x = S.houses[h], my = armyMV(S, a), any = comesAnyway(S, h), l = [];
   for (const p of heldIds(S)) {
     const st = stagesFor(S, h, p);
@@ -73,31 +73,44 @@ function relieve(S, h, a, ev) {
 // The first time the Baron has Cinderfell at his mercy he takes what he came for, which is money, and goes home (decisions.md 3.4).
 // So does everybody in the first years (not on Iron), whoever only came to rob, and whoever came for one province and not for the crown.
 // t: the season in which the siege ends
-const takesFee = (S, h, t) => (h === 'varkald' && !S.houses[h].flags.fed) || !!POWER[h].raids || (!!S.houses[h].flags.small && h !== 'varkald') || ((t === undefined ? S.t : t) < EYE.safe && !(S.opts && S.opts.difficulty === 'iron'));
+export const takesFee = (S, h, t) => (h === 'varkald' && !S.houses[h].flags.fed) || !!POWER[h].raids || (!!S.houses[h].flags.small && h !== 'varkald') || ((t === undefined ? S.t : t) < EYE.safe && !(S.opts && S.opts.difficulty === 'iron'));
 on('dangers', (S, b) => {
-  const ring = (S.armies || []).filter(a => a.owner !== 'player' && a.siege && a.at === SEAT);
-  if (!ring.length || !ring.every(a => HOUSE[a.owner] && takesFee(S, a.owner, S.t + siegeLeft(S, a) - 1))) return;
-  for (const d of b.out) if (d.k === 'siege' && d.p === SEAT) Object.assign(d, { bad: true, fatal: false, text: 'Cinderfell is under siege. Break the siege, or they will take what they can carry before they go.' });
+  const all = (S.armies || []).filter(a => a.owner !== 'player' && a.siege && a.at === SEAT), ring = all.filter(a => a.owner !== 'rebels');
+  if (!all.length) return;
+  if (!ring.length) {                                     // your own people: they do not want the crown, they want an answer (rebelsWin, the card commons_break)
+    const n = siegeLeft(S, all[0]), text = 'Rebels have shut Cinderfell in. ' + (n === 1 ? 'The gates cannot be held beyond this season.' : 'The gates can be held for ' + n + ' seasons.') + ' Drive them off before then, or they will stand in your streets, and you will have to fight them there, or give them what they want.';
+    for (const d of b.out) if (d.k === 'siege' && d.p === SEAT) Object.assign(d, { bad: true, fatal: false, text });
+    return;
+  }
+  const n = Math.min.apply(null, ring.map(a => siegeLeft(S, a))), fee = ring.every(a => HOUSE[a.owner] && takesFee(S, a.owner, S.t + siegeLeft(S, a) - 1));
+  const who = ring.map(a => a.owner).filter((h, i, l) => l.indexOf(h) === i).map(h => HOUSE[h].name), names = who.join(' and ');
+  const text = names.charAt(0).toUpperCase() + names.slice(1) + (who.length > 1 ? ' have' : verb(ring[0].owner, ' has', ' have')) + ' laid siege to Cinderfell. ' + (n === 1 ? 'It cannot hold out beyond this season.' : 'It can hold out for ' + n + ' seasons.') + ' Drive them off before then, or ' + (fee ? 'they will take what they can carry, and go.' : 'you lose the hall, and the crown with it.');
+  for (const d of b.out) if (d.k === 'siege' && d.p === SEAT) Object.assign(d, { h: ring[0].owner, text }, fee ? { bad: true, fatal: false } : {});
 });
 function plunder(S, h, ev) {
   const x = S.houses[h], n = Math.min(S.res.gold, N.plunder), v = S.prov.harrowdale;
   S.res.gold -= n;
-  if (S.books && S.books.gold && n) S.books.gold.lines.push({ k: 'plunder', label: 'Taken by ' + HOUSE[h].host, n: -n });
+  if (S.books && S.books.gold && n) S.books.gold.lines.push({ k: 'plunder', label: 'Taken by ' + hostName(h), n: -n });
   if (v.owner === 'player') v.unrest = clamp(v.unrest + N.plunderUnrest, 0, 100);
   x.flags.fed = S.t;
   markLoss(S);
   setStatus(S, h, 'truce', { until: S.t + 1 + N.truce, text: words(S, h, (h === 'varkald' ? SAY.fed : SAY.fedOther)[n ? 0 : 1], { n }), tone: 'bad' }, ev);
 }
 
-// Who stays at home while the others are out: the weakest army, or the leader's while there is a war in the south.
+// Who stays at home while the others are out: the weakest army, or the leader's while there is a war in the south. Never those who were sent
+// for a province: everybody has been told that they are coming.
 export function guardOf(S, h) {
-  const all = armies(S, h), lead = a => a.cmd === 'leader', weakest = all.slice().sort((a, b) => lead(a) - lead(b) || armyMV(S, a) - armyMV(S, b))[0];
-  return atFront(S, h) ? all.filter(lead)[0] || all[0] || null : all.length > 1 ? weakest : null;
+  const F = (S.houses && S.houses[h] && S.houses[h].flags) || {}, sent = F.eye ? F.eye.a : F.small ? F.party : null;
+  const all = armies(S, h), lead = a => a.cmd === 'leader', weakest = all.filter(a => a.id !== sent).sort((a, b) => lead(a) - lead(b) || armyMV(S, a) - armyMV(S, b))[0];
+  return atFront(S, h) ? all.filter(lead)[0] || all[0] || null : all.length > 1 ? weakest || null : null;
 }
 // Beaten in the field once, the Baron does not send a herald. He sells the silver, hires whoever is for hire, and comes again.
+const readyAgain = S => { const F = S.houses.varkald.flags; return F.again !== undefined && F.back === undefined && F.asks === undefined && S.t - F.again >= EYE.back - 1; };
+// he comes for Cinderfell whatever stands there, this season's end
+export const undaunted = (S, h) => comesAnyway(S, h) || (h === 'varkald' && readyAgain(S));
 function again(S, ev) {
   const x = S.houses.varkald, F = x.flags;
-  if (F.again === undefined || F.back !== undefined || F.asks !== undefined || S.t - F.again < EYE.back - 1) return;
+  if (!readyAgain(S)) return;
   const home = S.prov.tollgate.owner === 'varkald' && !foesAt(S, 'varkald', 'tollgate').length ? 'tollgate' : homeOf(S, 'varkald');
   if (!home) return;
   F.back = S.t;

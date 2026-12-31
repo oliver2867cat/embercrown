@@ -1,10 +1,11 @@
 // Dealing with the other powers: the effects a card may use on them, and the envoys the ruler sends (systems.md 9.5).
 // terms() is asked by the check, by the action and by the screen alike, so what is shown beforehand is what counts.
-import { action, effect, on, applyEffect, clamp, cue, chron, EFFECTS } from './core.js';
-import { HOUSE, verb } from './data/houses.js';
+import { action, effect, on, applyEffect, clamp, cue, chron, say, EFFECTS } from './core.js';
+import { HOUSE, verb, standsIn } from './data/houses.js';
 import { PROVINCES } from './data/provinces.js';
 import { POWER, HOUSE_NUM as N, ENVOY, ENVOYS } from './data/powers.js';
 import { ECON } from './data/buildings.js';
+import { RANKS } from './data/ranks.js';
 import { LINES, SCENE, LABEL, HINT, TITLE, SAID } from './data/envoy-lines.js';
 import { atWar, friendly, boundHearths, heldIds, rankOf, revealed, status, tributeOf, done } from './ledger.js';
 import { housesOf, validHouse } from './effects.js';
@@ -94,7 +95,7 @@ export function scoreOf(S, h, kind, a) {
   add(S.honor >= 50 ? 'Your word is good' : 'Your word is doubted', E.honour * (S.honor - 50) * P.trust / 100);
   add(DEMAND[kind] ? 'They are afraid of you' : 'They do not like what they hear of you', DEMAND[kind] ? 0.8 * S.dread * P.fear / 100 : -0.2 * S.dread);
   add('You are the Forsworn', forsworn);
-  if (E.power) { const p = 25 * clamp(Math.log2(Math.max(1, fieldMV(S)) / Math.max(1, houseMV(S, h))), -1.5, 1.5); add(p >= 0 ? 'Your army is the larger' : 'Their army is the larger', E.power * p); }
+  if (E.power) { const p = 25 * clamp(Math.log2(Math.max(1, fieldMV(S)) / Math.max(1, houseMV(S, h))), -FULL, FULL); add(p >= 0 ? 'Your army is the larger' : 'Their army is the larger', E.power * p); }
   if (E.pride) add('Their pride', -P.pride / E.pride);
   if (kind === 'pact') {
     add('You are neighbours', touches(S, h, 'player') ? E.border : 0);
@@ -127,6 +128,7 @@ export function peacePrice(S, h, kind) {
   if (kind !== 'pact' && (kind !== 'truce' || x.flags.asks !== undefined || total(scoreOf(S, h, 'truce').lines) >= E.tribute)) return 0;
   return Math.round((E.gold + E.perProvince * heldIds(S).length) * (1 + (E.more || 0) * (x.flags.truces || 0)));
 }
+export const giftOff = (S, h) => offerOff(S, h, 'gift', { n: 50 });       // the smallest gift there is: why not today, or null
 // Why it cannot be sent today, or null. What it needs is the same for everybody; what it is worth is their own affair.
 function offerOff(S, h, kind, a) {
   const x = S.houses && Object.prototype.hasOwnProperty.call(HOUSE, h) ? S.houses[h] : null;
@@ -174,7 +176,7 @@ function offerOff(S, h, kind, a) {
   return null;
 }
 
-const giftWorth = (S, h, n) => { const w = S.houses[h].flags.wish; return Math.round(ENVOY.gift[n] * (0.5 + POWER[h].greed / 100) * (w && w.k === 'gift' && w.until > S.t ? ENVOY.gift.wish : 1)); };
+export const giftWorth = (S, h, n) => { const w = S.houses[h].flags.wish; return Math.round(ENVOY.gift[n] * (0.5 + POWER[h].greed / 100) * (w && w.k === 'gift' && w.until > S.t ? ENVOY.gift.wish : 1)); };
 const tradeOf = (S, h) => Math.round(POWER[h].trade * (done(S, 'roads') ? ECON.roads.trade : 1));
 // { yes: chips if they agree, no: chips if they do not }
 function prospects(S, h, kind, a) {
@@ -197,11 +199,21 @@ function prospects(S, h, kind, a) {
 const verdict = (score, need) => (need === null ? 'Certain' : score >= need ? 'They would say yes' : score >= need - 8 ? 'They would say no, but not by much' : 'They would say no');
 const VARIANTS = { gift: [{ n: 50 }, { n: 100 }, { n: 200 }], marriage: [{ who: 'ruler' }, { who: 'liora' }] };
 
+// what would bring them round, for an offer that they would refuse today
+// (nothing is named that is as high as it goes already)
+const FULL = 1.5;                       // an army three times theirs counts for no more than that
+function helpOf(S, h, kind) {
+  if (kind === 'truce') return 'What would change it: battles won against them, and every season that the war goes on. A gift does not count in a war.';
+  const x = S.houses[h], gift = x.rel < 100, word = S.honor < 100, army = Math.log2(Math.max(1, fieldMV(S)) / Math.max(1, houseMV(S, h))) < FULL, l = (kind === 'pact' ? [gift && 'a gift', word && 'being known to keep your word'] : kind === 'call' ? [gift && 'a gift'] :
+    kind === 'alliance' ? [gift && 'gifts', word && 'Honour', !atWar(S).some(f => x.wars.indexOf(f) >= 0) && 'an enemy that you share'] : kind === 'marriage' ? [gift && 'gifts', word && 'Honour', rankOf(S).rank < RANKS.length - 1 && 'a higher crown'] :
+      kind === 'tribute' ? [army && 'a much larger army than theirs', S.dread < 100 && 'Dread'] : [!(seatHeld(S, h) && halved(S, h)) && 'their land in your hands', army && 'a much larger army than theirs']).filter(Boolean);
+  return l.length ? 'What would change it: ' + (l.length > 1 ? l.slice(0, -1).join(', ') + (l.length > 2 || /^a much/.test(l[0]) || kind === 'pact' ? ',' : '') + ' and ' : '') + l[l.length - 1] + '.' : null;
+}
 export function terms(S, h, kind, a) {
   const off = offerOff(S, h, kind, a), s = scoreOf(S, h, kind, a), score = s.need === null ? null : total(s.lines), chips = prospects(S, h, kind, a), c = kind === 'war' ? warCost(S, h) : null;
   const label = kind === 'gift' ? LABEL.gift + ' of ' + a.n + ' gold' : kind === 'marriage' ? (a.who === 'liora' ? 'Offer Liora\'s hand' : 'Offer your own hand') : LABEL[kind];
   return {
-    kind, label, hint: c ? c.why : HINT[kind], off, can: !off, score, need: s.need, yes: s.need === null || score >= s.need, word: verdict(score, s.need),
+    kind, label, hint: c ? c.why : HINT[kind], off, can: !off, score, need: s.need, yes: s.need === null || score >= s.need, word: verdict(score, s.need), help: !off && s.need !== null && score < s.need ? helpOf(S, h, kind) : null,
     lines: s.lines.map(l => ({ text: l.text, n: r1(l.n) })).sort((x, y) => Math.abs(y.n) - Math.abs(x.n)), chips: chips.yes, refused: chips.no, args: a, act: Object.assign({ type: 'envoy', house: h, kind }, a),
   };
 }
@@ -222,7 +234,7 @@ export function envoysTo(S, h) {
 const argsOf = a => (a.kind === 'gift' ? { n: a.n } : a.kind === 'marriage' ? { who: a.who } : a.kind === 'call' && a.foe !== undefined ? { foe: a.foe } : {});
 const VOICE = { pact: 'pact', alliance: 'kin', marriage: 'kin', tribute: 'bow', submit: 'bow', truce: 'truce', call: 'call', gift: 'gift' };
 export function voiceOf(S, h, kind, yes, more) {
-  const L = LINES[h === 'varkald' && (S.flags.ulric_dead || S.flags.ulric_jailed) ? 'runa' : h];
+  const L = LINES[standsIn(S, h) ? { varkald: 'runa', sarn: 'verity' }[h] || h : h];
   const said = kind === 'war' ? null : L[yes ? 'yes' : 'no'];
   return words(S, h, kind === 'war' ? L.war : kind === 'truce' && yes && S.houses[h].flags.truces ? said.again : said[VOICE[kind]], more);      // nobody says the same thing at the second truce
 }
@@ -256,9 +268,9 @@ function grant(S, h, kind, a, ev) {
       const rich = total(scoreOf(S, h, 'truce', a).lines) - (x.flags.asks !== undefined ? ENVOY.truce.asks : 0) >= ENVOY.truce.tribute;
       S.res.gold -= peacePrice(S, h, 'truce');
       setStatus(S, h, 'truce', { until: S.t + N.truce, quiet: true }, ev);
-      if (rich) x.tributeUntil = S.t + N.tribute;
+      if (rich) { x.tributeUntil = S.t + N.tribute; say(ev, words(S, h, '{h} will pay you for it, too: tribute, every season for ' + N.tribute + ' seasons.'), 'good'); }
       x.flags.truces = (x.flags.truces || 0) + 1;
-      note('A truce was made with {h}.', 'war'); break;
+      note(rich ? 'A truce was made with {h}. They pay for it.' : 'A truce was made with {h}.', 'war'); break;
     }
     case 'call': sendAid(S, h, a.foe || sharedFoes(S, h)[0]); note('{h} answered your call to war.', 'war'); break;
     case 'war': declareWar(S, h, 'declared', ev); break;

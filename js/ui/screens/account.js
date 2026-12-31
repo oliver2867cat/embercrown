@@ -37,7 +37,7 @@ const NOTE = {
     features: 'Tolls, dues and old rights that come with certain provinces.', trade: 'Carts going both ways with the houses that call you a friend.', tribute: 'Paid by those who have sworn themselves to you.',
     steward: 'What a careful Chancellor finds in the same taxes.', overgrain: 'The granaries were full, so the rest was sold for a little.', overmat: 'The yards were full, so the rest was sold for a little.',
     units: 'Pay for every company, whether it marches or waits.', reach: 'Land far from Cinderfell costs more to govern. The King\u2019s Roads would halve it.', forts: 'Masons and watchmen, for every level of wall.',
-    sundries: 'What is too small to be listed by itself.', interest: 'What the Merrow Bank asks each season for the gold you owe.', arrears: 'The bank covers what you cannot pay, and adds it to the debt with something on top.' },
+    sundries: 'What is too small to be listed by itself.', interest: 'What the Merrow Bank asks each season for the gold you owe.', wool: 'You sold it two years ahead, to owe the bank less. What it would have brought you is theirs until then.', arrears: 'The bank covers what you cannot pay, and adds it to the debt with something on top.' },
   grain: { fields: 'What the fields bring in. Autumn brings most of it, and winter nothing.', fish: 'Boats go out from your Ports in every season.', people: 'Bread for everyone. The ration law sets how much.', host: 'Bread for every company.',
     lack: 'Bread that is needed and is not there. Somebody goes without.', over: 'More than the granaries can hold. It is sold for a little gold.' },
   mat: { yards: 'Timber and cut stone from your Workyards.', mines: 'Ore from your Mines.', kin: 'Sent down by the Stonekin.', over: 'More than the yards can hold. It is sold for a little gold.' },
@@ -52,7 +52,7 @@ function line(k, l, i) {
 const figure = (label, n, cls) => '<div class="acc ' + (cls || '') + '"><span class="acc-name">' + esc(label) + '</span><span class="acc-n">' + n + '</span></div>';
 
 function bread(g) {
-  if (!g.forecast) return '';
+  if (!g.forecast || ask('lastEvening', false, S)) return '';
   return section('If nothing changes', '<div class="bread">' + g.forecast.map(f => '<div class="' + (f.lack ? 'short' : '') + '"><span>' + E.seasonName(f.t) + '</span><b>' + whole(f.have) + '</b>' + (f.lack ? '<em>' + whole(f.lack) + ' short</em>' : '') + '</div>').join('') + '</div>' +
     '<p class="small">Bread left at the end of each season, if harvests are fair.</p>');
 }
@@ -82,7 +82,7 @@ sheet({
     if (!L) return tabs + para('The books are closed.');
     const b = L[k], lines = b.lines.map((l, i) => ({ n: l.n, html: line(k, l, i) })), come = lines.filter(l => l.n > 0), go = lines.filter(l => l.n <= 0), pick = list => list.map(l => l.html).join('');
     const sold = b.lines.some(l => /^Sold/.test(l.label || '')), full = b.cap && b.have >= b.cap && b.net >= 0 && !sold, after = k === 'ember' && (ask('miraclesInfo', {}, S).tally || []).length;
-    return '<div class="acc-sheet">' + tabs + '<div class="acc-head"><div><span>' + STORE[k][1] + '</span><b>' + mark(k, 24) + whole(b.had) + '</b></div>' + icon('chevron-right', { size: 20 }) +
+    return '<div class="acc-sheet">' + tabs + (ask('lastEvening', false, S) ? '<p class="warn small-gap">This is the last evening. None of this will come in any more.</p>' : '') + '<div class="acc-head"><div><span>' + STORE[k][1] + '</span><b>' + mark(k, 24) + whole(b.had) + '</b></div>' + icon('chevron-right', { size: 20 }) +
       '<div class="' + (b.net < 0 ? 'bad' : b.net > 0 ? 'good' : '') + '"><span>By ' + nextSeason() + '</span><b>' + whole(b.have) + '</b></div></div>' +
       (come.length ? section('Coming in', '<div class="accs">' + pick(come) + '</div>') : '') + (go.length ? section('Going out', '<div class="accs">' + pick(go) + '</div>') : '') +
       '<div class="accs acc-total">' + figure('Expected change', (b.net < 0 ? '' : '+') + whole(b.net), 'sum') + (b.cap ? figure('Room for', whole(b.cap)) : '') + '</div>' +

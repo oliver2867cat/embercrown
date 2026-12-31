@@ -34,6 +34,8 @@ export const done = (S, w) => !!(S.works && S.works.done.indexOf(w) >= 0);
 export const has = (id, f) => PROVINCES[id].features.indexOf(f) >= 0;
 export const lvl = (p, b) => (p.b && p.b[b]) || 0;
 export const revealed = S => !!(S.grey && S.grey.revealed);
+// No season is reckoned after the last evening: whoever ends it goes out on the wall (beforeSeason, north/last.js).
+export const lastEvening = S => !!S.grey && S.grey.hostAt !== null && S.grey.hostAt !== undefined && S.t >= S.grey.hostAt;
 export const lawOf = (S, k) => LAW[k].rows[S.laws[k]];
 const estate = (S, k) => (S.estates ? S.estates[k] : 50);
 const honour = S => (S.honor === undefined ? 50 : S.honor);
@@ -76,6 +78,8 @@ export function popCap(S, id, p) {
 // ---------------------------------------------------------------------------------------- what a province gives
 // The last years are cold: the share of what they used to give that the fields still give in season t.
 export const cold = t => Math.max(NORTH.cold.most, 1 - NORTH.cold.step * Math.max(0, t + 1 - NORTH.cold.from));
+// Where the seed corn was eaten there was nothing to sow: the autumn it was meant for (S.flags.seedless) brings half.
+const sown = S => (S.flags && S.flags.seedless === S.t + (6 - S.t % 4) % 4 ? 0.5 : 1);
 // Everything one province yields this season, unrounded. p may be a copy with other buildings, to ask "what if".
 export function yieldOf(S, id, p, season, harvest) {
   p = p || S.prov[id];
@@ -101,7 +105,7 @@ export function yieldOf(S, id, p, season, harvest) {
   if (p.bless) grain *= MIRACLE_NUM.blessGrain;
   grain *= cold(S.t);
   y.fieldsYear = 4 * grain;                                                                       // a fair year, all four seasons together
-  y.fields = grain * ECON.seasonGrain[season] * (season === 2 ? (harvest === undefined ? 1 : harvest) : 1);
+  y.fields = grain * ECON.seasonGrain[season] * (season === 2 ? (harvest === undefined ? 1 : harvest) * sown(S) : 1);
   y.fish = YIELD.portGrain[lvl(p, 'port')] * order(p);
   const m = guild * (done(S, 'coldforges') ? 1.25 : 1) * out * k;
   y.yards = YIELD.workyard[lvl(p, 'workyard')] * (P.terrain === 'forest' ? 1.5 : 1) * (has(id, 'deepwood') ? FEATURE.deepwood.workyard : 1) * m;
@@ -219,7 +223,8 @@ export function upkeep(S) {
   const supply = Math.round((units * (big - 1) + away) * (done(S, 'roads') ? ECON.roads.supply : 1));          // what it costs to feed and shoe many, and those who are far from home
   units = Math.round(units);
   const interest = up(S.debt.owed * bankRate(S));
-  return { units, supply, reach, forts, interest, total: units + supply + reach + forts + interest };
+  const wool = S.wool && S.wool.until > S.t ? S.wool.n : 0;                              // sold to the bank years ahead (events/story_act1.js)
+  return { units, supply, reach, forts, interest, wool, total: units + supply + reach + forts + interest + wool };
 }
 export function bankRate(S) {
   let r = S.debt.rate;
@@ -291,7 +296,7 @@ export function reckon(S, harvest) {
   l.push({ k: 'sundries', label: 'Sundries', n: extra.sundries });
   row(l, 'bread', 'Bread bought in a hurry', -bill);
   row(l, 'loan', 'Lent by the bank for bread', loan);
-  row(l, 'interest', 'Interest on the debt', -out.interest);
+  row(l, 'interest', 'Interest on the debt', -out.interest); row(l, 'wool', 'The wool, sold to the bank', -out.wool);
   const hole = Math.max(0, -hole0);
   row(l, 'arrears', 'Put on the debt, the treasury being empty', hole);
   // Tribute you promised is paid out of what is left, and never borrowed for: if there is not enough the promise is broken (ai.js).
@@ -360,7 +365,7 @@ export function grainForecast(S, n) {
   const need = grainNeed(S).total, cap = grainCap(S), seasons = [];
   let g = S.res.grain, min = Infinity;
   for (let i = 0; i < (n || 5); i++) {
-    g = Math.min(cap, g + grainProduced(S, (S.t + i) % 4, 1).total - need);
+    g = Math.min(cap, g + grainProduced(Object.assign({}, S, { t: S.t + i }), (S.t + i) % 4, 1).total - need);
     min = Math.min(min, g);
     seasons.push({ t: S.t + i, have: Math.max(0, g), lack: Math.max(0, -g) });
   }

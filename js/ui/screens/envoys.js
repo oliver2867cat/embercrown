@@ -65,7 +65,7 @@ function offer(x, on) {
   const e = x.e, v = verdict(e), cls = 'offer ' + x.key.split('-')[0] + (on ? ' on' : '') + (e.off ? ' off' : '');
   return '<div class="' + cls + '"><button type="button" class="offer-head" aria-expanded="' + on + '" data-u="offer:pick:' + x.key + '"><span class="offer-name">' + esc(x.name) + '</span>' + (e.off ? icon('lock', { size: 18 }) : v ? '<span class="offer-word ' + (e.yes ? 'good' : v === 'Not quite' ? 'warn' : 'dim') + '">' + v + '</span>' : '') + icon(on ? 'chevron-up' : 'chevron-down', { size: 18, cls: 'row-go' }) + '</button>' +
     (on ? '<div class="offer-in"><p class="offer-hint">' + esc(e.hint) + (e.kind === 'gift' && !e.off ? ' It is your one errand to them this season. Anything more has to wait for the next.' : '') + '</p>' + (x.list.length > 1 ? '<div class="segments" role="radiogroup" aria-label="' + esc(x.name) + '">' + x.list.map((y, i) => '<button type="button" role="radio" aria-checked="' + (i === x.i) + '" class="seg' + (i === x.i ? ' on' : '') + '" data-u="offer:size:' + x.key + ':' + i + '"><span>' + esc(x.key === 'gift' ? y.args.n + ' gold' : HAND[y.args.who]) + '</span></button>').join('') + '</div>' : '') +
-      (e.off ? '<p class="warn">' + esc(e.off) + '</p>' : '') + (e.lines.length ? '<div class="accs plain">' + e.lines.map(l => '<div class="acc"><span class="acc-name">' + esc(l.text) + '</span><span class="acc-n ' + (l.n > 0 ? 'good' : 'bad') + '">' + signedFig(l.n) + '</span></div>').join('') + '</div>' : '') + (e.need !== null ? scale(e) : '') +
+      (e.off ? '<p class="warn">' + esc(e.off) + '</p>' : '') + (e.lines.length ? '<div class="accs plain">' + e.lines.map(l => '<div class="acc"><span class="acc-name">' + esc(l.text) + '</span><span class="acc-n ' + (l.n > 0 ? 'good' : 'bad') + '">' + signedFig(l.n) + '</span></div>').join('') + '</div>' : '') + (e.need !== null ? scale(e) : '') + (e.help ? '<p class="offer-help">' + esc(e.help) + '</p>' : '') +
       (e.chips.length ? '<p class="offer-if">' + (e.need === null ? 'It means:' : 'If they agree:') + '</p>' + chips(e.chips) : '') + (e.refused.length ? '<p class="offer-if">If they refuse:</p>' + chips(e.refused) : '') + '</div>' : '') + '</div>';
 }
 function chosen(I) {
@@ -89,7 +89,7 @@ function hostOf(I) {
   const h = I.host;
   if (!h) return '';
   const row_ = h.est.slice(0, 9).map(u => unitGlyph(u.type, { size: 22 })).join('') + (h.est.length > 9 ? '<b>+' + (h.est.length - 9) + '</b>' : '') + Array.from({ length: Math.min(4, h.unknown) }, () => '<b>?</b>').join('') + (h.unknown > 4 ? '<b>\u2026</b>' : '');
-  return '<div class="panel strength">' + (h.n ? '<div class="glyphs">' + row_ + '</div>' : '') + '<p>' + esc(h.line) + '</p>' + (h.watch !== null && h.watch !== undefined && !h.exact ? '<p>The watch counts ' + h.watch + '.</p>' : '') +
+  return '<div class="panel strength">' + (h.n ? '<div class="glyphs">' + row_ + '</div>' : '') + '<p>' + esc(h.line) + '</p>' + (h.watch !== null && h.watch !== undefined && !h.exact ? '<p>The men in your watchtowers count ' + h.watch + '.</p>' : '') +
     h.armies.map(a => '<button type="button" class="where-army" data-u="select:army:' + a.id + '"><span>' + esc(cap1(a.name)) + '</span><em>' + esc(a.atName) + '</em>' + icon('chevron-right', { size: 18, cls: 'row-go' }) + '</button>').join('') + '</div>';
 }
 sheet({

@@ -105,8 +105,10 @@ function orderButton(B, s, kind, l) {
   if (isRelease(B, s, kind, l)) return button('release', 0, 1, 0, 0, field, { on: true });
   const does = kind === 'charge' && engaged(B, f, ef) ? (isCav(f) && !isCav(ef) && !onWall(B, ef) ? 'recharge' : 'press') : kind;
   const extra = { on: false };
-  if (kind === 'reserve') { const rs = reserves(B, s); extra.left = rs.length + S.wait.length; extra.next = rs.length ? { id: rs[0].id, type: rs[0].type } : null; }
+  // left: those who can be sent now. soon: nobody can, but some are getting their breath back or are still on the road
+  if (kind === 'reserve') { const rs = reserves(B, s); extra.left = rs.length; extra.soon = rs.length ? '' : B.units.some((u) => u.side === s && u.st === 'ok' && u.row === 2) ? 'resting' : S.wait.length ? 'coming' : ''; extra.next = rs.length ? { id: rs[0].id, type: rs[0].type } : null; }
   const b = button(does, costOf(B, s, kind, l), S.cp, secs(B, readyAt(B, s, kind, l)), ORD[kind].cd / TPS, field, extra);
+  if (kind === 'loose' && b.why === 'field') b.none = B.units.some((u) => u.side === s && u.lane === l && u.st === 'ok' && u.row < 2 && T(u).cls === 'rng') ? 'no target' : 'no bows';      // for the button itself, which has no room for a sentence
   if (b.why === 'cost') b.off = 'That takes ' + b.cost + ' Command. You have it in ' + sec(b.short / rateOf(S)) + '.';
   return b;
 }
@@ -115,7 +117,7 @@ function spellButton(B, s, kind, l) {
   const field = no && no !== SAY.noEmber && no !== SAY.brand ? no : null;
   const b = button(kind, cost, S.ember, wait, K.SPELL_CD / TPS, field, { ember: true, on: kind === 'ward' && B.lanes[l].ward[s] > B.tick });
   if (b.why === 'wait') b.off = 'The brand is cooling. It burns again in ' + sec(wait) + '.';
-  else if (b.why === 'cost') b.off = 'That takes ' + cost + ' Ember, and you brought ' + (S.ember || 'none') + '.';
+  else if (b.why === 'cost') b.off = 'That takes ' + cost + ' Ember, and you ' + (S.emberSpent > 0 ? 'have ' + (S.ember || 'none') + ' left.' : 'brought ' + (S.ember || 'none') + '.');
   // a price that is not the usual one says why, on the button and in the reason it is refused
   const more = cost - emberCost(B, s, kind, 9);
   if (more > 0) { b.note = 'The cold there makes it dearer by ' + more + '.'; if (b.why === 'cost') b.off += ' ' + b.note; }

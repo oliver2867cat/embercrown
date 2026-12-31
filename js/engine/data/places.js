@@ -55,6 +55,33 @@ const RISEN = {
   hold: `The alarm bell rang at {p} in the night, and your captain turned his men out into the square, as he'd been trained to. It was the town that had rung it. They were on the roofs. By morning they had sent to {foe} for a garrison they liked better. The square slopes to a drain.`,
 };
 
+// The same thing has happened to the same place before, in the same way. S.towns (js/engine/towns.js) keeps the count.
+const AGAIN = {
+  taken: {
+    land: `You know the way this time: the same mill, the same ford. An old man is sitting by the road into {p} with a bundle on his knees. It's your flag. They've kept it for you, he says. They didn't know if you'd be wanting it back. There's a bit of damp in it.`,
+    quay: `"It's them again," somebody calls, up on the harbour wall at {p}, and no one rings the bell. The shops stay open. A woman who sells eels looks up, and looks at you, and goes back to her knife. "Eels are the same price," she says. "They were the same price for the others."`,
+    hold: `Your men know where the stairs are by now, and which of them are loose. No one gets lost in {p}. Over the guardroom door there's a row of scratches, one for every change of flag. A man has got up on a stool with a nail. He waits until you've gone by.`,
+  },
+  cleared: `You've walked down this street behind them before. Somebody had swept it since. The broom is standing against a wall at the end of {p}, upright, with ice up to the binding. Your men go from door to door, and this time they knock.`,
+  spare: `They bring you the paper that you signed the last time. The great people of {p} have kept it flat, between two boards. There's room under your name for your name.`,
+  occupy: `The company goes back into the same barracks in {p}. There's a loaf on the table, and a note, from the men who've just left. "Mind the third step." They'd found one like it from you.`,
+  sack: `There's less to carry than there was. The doors in {p} have been left open, so that they needn't be broken. People sit outside, on the one chair they've kept, and tell your men where the rest went.`,
+  lostGrey: `It has gone quiet in {p} again. Those who had moved back there hadn't unpacked, most of them say. They came down the road in good order, with the same bundles as the last time, and they knew which barn to go to. There's one bundle by the door that no one has come for.`,
+  lostFoe: `{foe} took {p} again. It went faster than the last time. The gate was new, and the same carpenter had hung it. Your garrison was let go, all but the officers. People came out to their doors to see the flag go up, they tell you. No one cheered. They've seen it done.`,
+  home: back(`You've come home to {p} before. The doors still have your chalk marks on them, from that time. The people behind you don't run, now. They wait at the corner, all together, until somebody has gone in and lit something.`,
+    `They come out to cheer you, and it's the same band as before. Then it's quiet, rather soon. A man has your flag rolled up under his arm. He asks if he should hang it out today, or give it a week.`),
+};
+
+const RUIN = { solmere: 1, eskhold: 1, palefen: 1 };         // nobody lives there who could remember
+function before(S, kind, x) {
+  const T = (S && S.towns) || {}, n = k => (T[k] && T[k][x.p]) || 0, L = (T.last && T.last[x.p]) || {};
+  if (RUIN[x.p] || (kind === 'lostFoe' && x.how === 'revolt')) return false;
+  if (kind === 'lostGrey' || kind === 'lostFoe') return n('gone') > 1 && L.was === (kind === 'lostGrey' ? 'grey' : 'foe');
+  if (kind === 'home') return n('gone') > 1 && L.was === L.by;
+  if (kind === 'cleared') return n('won') > 0 && L.from === 'grey';
+  if (kind === 'taken') return n('won') > 0 && x.from !== 'grey' && L.from !== 'grey' && L.how !== 'sack';
+  return n('won') > 1 && x.from !== 'grey' && !!L.same;                 // spare, occupy, sack: by now the town is taken, and this is the second time
+}
 // ---------------------------------------------------------------------------------------- the places, from the north down
 export const PLACES = {
   eskhold: {
@@ -77,7 +104,9 @@ export const PLACES = {
     occupy: `You send the old watch home to rest, and put in men who have never seen the fog. By midnight they've doubled the guard. One asks the sergeant which way he should be facing. The sergeant doesn't answer him.`,
     sack: `Your soldiers were told that the village fed the enemy. It did. It wasn't asked. They burn it with the doors wedged. The watch is ordered to stay in the fort. From the wall they can see which houses.`,
     cleared: `The gate was barred from the inside, and you have to break it. In the beacon basket there's a fire laid, dry, with the flint beside it. Two hundred cups hang on their hooks in the guardroom. In the village the frost is on the insides of the windows.`,
-    lostGrey: S => `The sergeant has walked in from Lastlight with the watch book, and thirty men. The beacon burned white, he says, and gave no heat, and went out. Then they came through the village, hundreds of them, going ${way(S)}. The arrows made no difference. He has written it all up. He needs you to sign for it.`,
+    lostGrey: S => (S.flags && S.flags.stand === 'cinderfell'      // they had all been brought home already
+      ? `There was nobody at Lastlight to see it. A shepherd on the next hill did. The walls went white, he says, and then the road was full of them, all going ${way(S)}. One stopped, and tried the door. The old sergeant has asked to have his key back for a minute. He only wants to hold it.`
+      : `The sergeant has walked in from Lastlight with the watch book, and thirty men. The beacon burned white, he says, and gave no heat, and went out. Then they came through the village, hundreds of them, going ${way(S)}. The arrows made no difference. He has written it all up. He needs you to sign for it.`),
     lostFoe: `There's no light on the north hill. {marshal} sees it first, and sends for you, and you stand on the wall together until you're sure. In the morning a boy comes down. Lastlight has fallen to {foe}. They came at it from the south. In three hundred years no one had built that side any higher.`,
     home: `The beacon is lit. You can see it from your bedroom, if you stand on the chest. The sergeant has sent the watch book down. For the night it was lost he has left a line empty. He asks what you'd like put.`,
   },
@@ -343,7 +372,6 @@ export const PLACES = {
 };
 
 // ---------------------------------------------------------------------------------------- how the engine asks
-const RUIN = { solmere: 1, eskhold: 1, palefen: 1 };
 for (const p of Object.keys(PLACES)) {
   const L = PLACES[p];
   // nobody is left to spare or to rob where the Grey has been
@@ -360,9 +388,9 @@ const NAMED = { drownedfens: 'the Drowned Fens', palefen: 'the Pale Fen' };
 export const theName = p => NAMED[p] || (PROVINCES[p] ? PROVINCES[p].name : '');
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 export function placeLine(S, kind, x) {
-  const L = PLACES[x && x.p], t = L && L[kind];
+  const L = PLACES[x && x.p], A = x && before(S, kind, x) ? AGAIN[kind] : null, t = L && L[kind] && ((A && A[sortOf(x.p)]) || A || L[kind]);
   if (!t) return '';
-  const f = kind === 'lostFoe' ? foeOf(x) : x.from, who = f === 'rebels' ? 'the rebels' : ownerName(S, f) || 'an enemy';
-  const put = (text, k, v) => text.replace(new RegExp('(^|[.!?]["\\u201d]? )?\\{' + k + '\\}', 'g'), (m, a) => (a === undefined ? v : a + cap(v)));
+  const f = kind === 'lostFoe' ? foeOf(x) : x.from, own = ownerName(S, f), who = f === 'rebels' ? 'the rebels' : own && own.replace(/^the /, '') === (PROVINCES[x.p] || {}).name ? 'its own people' : own || 'an enemy';
+  const put = (text, k, v) => text.replace(new RegExp('(^|[.!?]["\\u201d]? )?\\{' + k + '\\}', 'g'), (m, a, at) => (at === 0 ? cap(v) : a === undefined ? v : a + cap(v)));
   return put(put(typeof t === 'function' ? t(S, x) : t, 'p', theName(x.p)), 'foe', who);
 }

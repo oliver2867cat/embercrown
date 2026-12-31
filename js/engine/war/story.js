@@ -23,9 +23,9 @@ function named(units) {
   return out;
 }
 // Companies dealt from a house's list until they are worth about so much. Never fewer than two, or it is not a battle.
-export function foeOf(foe, worthOf) {
-  const out = [], list = EIGHT[foe] || EIGHT.rebels;
-  while (out.length < STORY_MOST) {
+export function foeOf(foe, worthOf, room) {
+  const out = [], all = EIGHT[foe] || EIGHT.rebels, list = room ? all.filter(onFoot) : all;
+  while (out.length < (room ? room + 1 : STORY_MOST)) {
     const type = list[out.length % list.length], have = mv(out), then = have + mv([{ type, men: fullMen(type) }]);
     if (out.length >= 2 && Math.abs(then - worthOf) >= Math.abs(have - worthOf)) break;
     out.push({ id: null, type, men: fullMen(type), xp: 0 });
@@ -38,9 +38,15 @@ function whoComes(S, at, everyone) {
   const mineA = everyone ? able : here.length ? here : near.length ? near : able.slice(0, 1);
   return mineA.concat(armiesAt(S, at).filter(a => a.owner !== 'player' && friendly(S, a.owner) && fighters(S, a).length));
 }
+// Indoors: the best of those on foot who are in the castle, and then the guard from the wall. Nobody rides into a hall.
+const onFoot = type => !UNIT[type].horse && type !== 'siege';
+function inside(S, at, own, room) {
+  const here = armiesAt(S, at).filter(a => a.owner === 'player' || friendly(S, a.owner)), l = here.reduce((n, a) => n.concat(fighters(S, a).filter(u => onFoot(u.type)).map(u => ({ a, u }))), []).sort((x, y) => mv([y.u]) - mv([x.u])).slice(0, room);
+  return { armies: here.filter(a => l.some(x => x.a === a)), only: l.map(x => x.u.id), units: l.map(x => x.u), guard: garrisonUnits(S, own ? at : SEAT).filter(u => onFoot(u.type)).slice(0, room - l.length) };
+}
 export function storyPlan(S, o, ctx) {
   const at = o.at === 'seat' ? SEAT : o.at === 'ctx' ? (ctx || {}).p : o.at, K = STORY_KIND[o.kind] || (o.walls ? STORY_KIND.wall : STORY_KIND.field);
-  const place = isProvince(at) ? at : SEAT, own = mine(S, place), folk = own && (!!K.folk || !!o.walls), armies = whoComes(S, place, K.all);
+  const place = isProvince(at) ? at : SEAT, own = mine(S, place), folk = own && (!!K.folk || !!o.walls), I = K.room ? inside(S, place, own, K.room) : null, armies = I ? I.armies : whoComes(S, place, K.all);
   const f = {
     kind: K === STORY_KIND.stand ? 'stand' : o.kind || (o.walls ? 'wall' : 'field'), at: place, me: o.walls ? 'def' : K.me, armies: armies.map(a => a.id), foes: [], foe: o.foe,
     gar: folk ? 'me' : null, wall: o.walls ? Math.max(1, S.prov[place].fort) : K === STORY_KIND.stand ? S.prov[place].fort : 0, name: o.name || null, place: place === SEAT || K.me === 'att' ? K.place || placeOf(place) : placeOf(place),
@@ -48,12 +54,13 @@ export function storyPlan(S, o, ctx) {
   };
   if (K.terrain && !o.walls) f.terrain = K.terrain;
   if (K.weather) f.weather = K.weather;
-  const men = armies.reduce((n, a) => n + mv(fighters(S, a)), 0) + (folk ? mv(garrisonUnits(S, place)) : 0);
+  if (I) { f.only = I.only; if (I.guard.length) f.help = I.guard; }
+  const men = I ? mv(I.units.concat(I.guard)) : armies.reduce((n, a) => n + mv(fighters(S, a)), 0) + (folk ? mv(garrisonUnits(S, place)) : 0);
   // no host at all: whoever keeps the hall takes down the spears from the wall
   if (!men) f.help = garrisonUnits(S, own ? place : SEAT);
   if (!men && !f.help.length) f.help = named(['spears', 'spears']);
-  f.extra = o.units && o.units.length ? named(o.units) : foeOf(o.foe, (o.size || 1) * (men || mv(f.help)));
-  if (!f.extra.length) f.extra = foeOf(o.foe, 30);
+  f.extra = o.units && o.units.length ? named(o.units) : foeOf(o.foe, (o.size || 1) * (men || mv(f.help)), K.room);
+  if (!f.extra.length) f.extra = foeOf(o.foe, 30, K.room);
   return f;
 }
 // The table must be clear before a battle can begin on it: a card is read to its end first, and one battle follows another.

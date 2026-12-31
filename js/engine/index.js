@@ -28,6 +28,7 @@ import './events/places.js';
 import './events/harcourt.js';
 import './events/dragon.js';
 import './events/sieges.js';
+import './events/inside.js';
 import './towns.js';
 import './council.js';
 import './court.js';
@@ -37,6 +38,7 @@ import './ai.js';
 import './grey.js';
 import './endings.js';
 import './advice.js';
+import './threat.js';
 
 export { VERSION, act, why, gate, GATE_MSG, SEASONS, seasonOf, seasonName, yearOf, when, describeEffects } from './core.js';
 export { newGame, validSave, migrate, normOpts, cleanName, STYLES, VOWS, DIFFICULTIES, DEFAULT_NAMES, DEFAULT_OPTS } from './state.js';

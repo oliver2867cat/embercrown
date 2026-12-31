@@ -188,6 +188,7 @@ function engine(g, c, thrown) {                      // a mangonel, seen as its 
 // lamp: the same for the pictures, in light and not in paint: the lamp itself, the thin edge from the other side, the sky
 export const HOUR_LIGHT = {
   dusk: { side: 1, lamp: { key: [3.0, 1.72, 0.86], edge: [0.32, 0.44, 0.66], air: [0.26, 0.29, 0.38] }, key: [255, 178, 104], rim: 0.95, fill: 0.34, dark: 0.42, tint: [40, 26, 40], wash: 0.06 },
+  hall: { side: 1, lamp: { key: [2.8, 1.66, 0.88], edge: [0.42, 0.36, 0.40], air: [0.27, 0.25, 0.27] }, key: [255, 184, 112], rim: 0.95, fill: 0.34, dark: 0.4, tint: [40, 28, 26], wash: 0.05 },
   blaze: { side: 1, lamp: { key: [4.2, 2.45, 1.15], edge: [0.50, 0.42, 0.46], air: [0.38, 0.33, 0.32] }, key: [255, 190, 110], rim: 1, fill: 0.4, dark: 0.36, tint: [70, 36, 14], wash: 0.05 },
   storm: { side: -1, lamp: { key: [1.50, 1.85, 2.20], edge: [0.42, 0.50, 0.60], air: [0.34, 0.40, 0.47] }, key: [188, 214, 240], rim: 0.8, fill: 0.26, dark: 0.36, tint: [28, 40, 58], wash: 0.12 },
   pale: { side: -1, lamp: { key: [1.70, 1.85, 1.95], edge: [0.70, 0.78, 0.84], air: [0.46, 0.50, 0.55] }, key: [226, 234, 242], rim: 0.7, fill: 0.2, dark: 0.3, tint: [40, 48, 60], wash: 0.1 },
@@ -269,24 +270,42 @@ for (let i = 0; i < 256; i++) SQ[i] = i * i / 65025;
 for (let i = 0; i <= 2048; i++) { const e = i / 512; OUT[i] = Math.min(255, 255 * Math.sqrt(e / (1 + e * 0.3))); }          // 0..4, softly held back at the bright end
 const plainSheet = (w, h, often) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return { c, g: c.getContext('2d', often ? { willReadFrequently: true } : undefined) }; };
 
+// How near every pixel of a cell is to the man in it, seen from the side and from above: where the light along his edge lies.
+let HALO = new Uint8Array(0), SOLID = HALO;
+function halo(D, n, h, r) {
+  const N = n * h, q = Math.max(1, Math.round(r * 0.7)), up = r * n, a = q * n + q, b = q * n - q;
+  if (HALO.length < N) { HALO = new Uint8Array(N); SOLID = new Uint8Array(N); } else HALO.fill(0, 0, N);
+  for (let i = 0; i < N; i++) SOLID[i] = D[i * 4 + 3];
+  for (let y = r; y < h - r; y++) for (let x = r, i = y * n + r; x < n - r; x++, i++) {
+    if (SOLID[i] > 235) continue;
+    let m = SOLID[i + r]; const c = SOLID[i - r], d = SOLID[i + up], e = SOLID[i + a], f = SOLID[i + b], u = SOLID[i - up] * 0.6;
+    if (c > m) m = c; if (d > m) m = d; if (e > m) m = e; if (f > m) m = f; if (u > m) m = u;
+    HALO[i] = m;
+  }
+  return HALO;
+}
 // One cell: the light of the hour and the dye of the house. D: its four fields one under the other (colour, dye, light from
 // the left, light from the right), n x (h * 4) pixels.
 // flip: the same man the other way round, lit as he then would be. tone: how dark his own cloth is. ox, oy: his feet.
 function lay(D, O, n, h, flip, o, tone, ox, oy) {
-  const N = n * h, L = o.lamp, left = o.side < 0 !== flip ? 2 : 3, kf = o.near, dye = o.dye, tr = tone[0], tg = tone[1], tb = tone[2], k0 = L.key[0] * kf, k1 = L.key[1] * kf, k2 = L.key[2] * kf, e0 = L.edge[0], e1 = L.edge[1], e2 = L.edge[2], a0 = L.air[0], a1 = L.air[1], a2 = L.air[2], out = v => OUT[v > 4 ? 2048 : (v * 512) | 0], far = -o.side * 0.62, down = 0.17, foot = Math.min(h - 1, Math.round(oy)), sh = o.shade;
+  const rd = o.randA ? o.rand : null, H = rd ? halo(D, n, h, Math.max(1, Math.round(o.k * 0.42))) : null, N = n * h, L = o.lamp, left = o.side < 0 !== flip ? 2 : 3, kf = o.near, dye = o.dye, tr = tone[0], tg = tone[1], tb = tone[2], k0 = L.key[0] * kf, k1 = L.key[1] * kf, k2 = L.key[2] * kf, e0 = L.edge[0], e1 = L.edge[1], e2 = L.edge[2], a0 = L.air[0], a1 = L.air[1], a2 = L.air[2], out = v => OUT[v > 4 ? 2048 : (v * 512) | 0], far = -o.side * 0.62, down = 0.17, foot = Math.min(h - 1, Math.round(oy)), sh = o.shade;
   for (let y = 0; y < h; y++) {
     // his shadow lies along the ground, away from the lamp and a little toward the eye. t: how high up him this row looks
     const t = (y - foot) / down, lies = sh > 0 && t > -h * 0.14 && foot - t >= 0 && foot - t < h, sy = lies ? Math.round(foot - t) * n : 0, push = Math.round(far * t), fade = lies ? sh * Math.max(0, 1 - Math.max(0, t) / (h * 0.95)) : 0;
     for (let x = 0; x < n; x++) {
       const s = (y * n + (flip ? n - 1 - x : x)) * 4, q = (y * n + x) * 4, al = D[s + 3];
-      let dark = 0;
+      let dark = 0, rand = 0;
       if (lies && al < 250) { const sx = x - push; if (sx > 0 && sx < n - 1) { const c = flip ? n - 1 - sx : sx; dark = (D[(sy + c - 1) * 4 + 3] + 2 * D[(sy + c) * 4 + 3] + D[(sy + c + 1) * 4 + 3]) * 0.25 * fade; } }
-      if (al < 6) { O[q] = 4; O[q + 1] = 5; O[q + 2] = 8; O[q + 3] = dark; continue; }
+      if (rd && al < 236) { rand = H[y * n + (flip ? n - 1 - x : x)]; rand = rand > 60 ? rand * o.randA : 0; }
+      if (al < 6) {
+        if (!rand) { O[q] = 4; O[q + 1] = 5; O[q + 2] = 8; O[q + 3] = dark; continue; }
+        const S = dark / 255 * (1 - rand / 255), T = rand / 255 + S; O[q] = (rd[0] * rand / 255 + 4 * S) / T; O[q + 1] = (rd[1] * rand / 255 + 5 * S) / T; O[q + 2] = (rd[2] * rand / 255 + 8 * S) / T; O[q + 3] = T * 255; continue;
+      }
       const kk = SQ[D[s + N * 4 * left]] * 4, ed = SQ[D[s + N * 4 * (5 - left)]] * 4, m = D[s + N * 4] / 255, ee = ed * Math.sqrt(ed);
       const cr = SQ[D[s]], cg = SQ[D[s + 1]], cb = SQ[D[s + 2]], w = 1 - m, r = cr * (w * tr + m * dye[0]), g = cg * (w * tg + m * dye[1]), b = cb * (w * tb + m * dye[2]);
       const R = out(r * (a0 + kk * k0 + ee * e0)), G = out(g * (a1 + kk * k1 + ee * e1)), B = out(b * (a2 + kk * k2 + ee * e2));
       if (al > 249) { O[q] = R; O[q + 1] = G; O[q + 2] = B; O[q + 3] = 255; continue; }
-      const A = al / 255, S = dark / 255 * (1 - A), T = A + S; O[q] = (R * A + 4 * S) / T; O[q + 1] = (G * A + 5 * S) / T; O[q + 2] = (B * A + 8 * S) / T; O[q + 3] = T * 255;
+      const A = al / 255, E = rand / 255 * (1 - A), S = dark / 255 * (1 - A - E), T = A + E + S, e = rd || BONE; O[q] = (R * A + e[0] * E + 4 * S) / T; O[q + 1] = (G * A + e[1] * E + 5 * S) / T; O[q + 2] = (B * A + e[2] * E + 8 * S) / T; O[q + 3] = T * 255;
     }
   }
 }
@@ -300,7 +319,7 @@ function* fromPicture(type, im, colour, mine, k0, at) {
   const P = PICTURE[type], [w, h, ox, oy] = P.feet, k = Math.min(SHARP, Math.round(w * k0) / w), n = Math.round(w * k), H = Math.round(h * k), only = P.only || null, cols = only ? only.length : POSES, men = only ? 1 : 2;
   const pw = im.width / cols, ph = Math.round(h * SHARP), tall = ph * men * 2, tw = Math.round(im.width * T) / cols, th = Math.round(tall * T) / (men * 2), S = plainSheet(n * POSES, H * KINDS * 2), W = plainSheet(n, H * 4, true), O = S.g.createImageData(n, H);
   // the dye: the colour of the house as cloth that has been rained on
-  const c = [0, 1, 2].map(i => Math.pow(asLight(colour)[i], 2)), grey = (c[0] + c[1] + c[2]) / 3, deep = 0.95 * Math.min(1, 0.26 / (0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2])), dye = c.map(v => (v * 0.86 + grey * 0.14) * deep), o = { side: at.side, lamp: at.lamp, near: mine ? 1 : 0.9, dye, shade: 0.6 };
+  const c = [0, 1, 2].map(i => Math.pow(asLight(colour)[i], 2)), grey = (c[0] + c[1] + c[2]) / 3, deep = 0.95 * Math.min(1, 0.26 / (0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2])), dye = c.map(v => (v * 0.86 + grey * 0.14) * deep), o = { side: at.side, lamp: at.lamp, near: mine ? 1 : 0.9, dye, shade: 0.6, rand: at.rand, k };
   const box = Array(POSES * KINDS * 2).fill(null), TONES = [[0.84, 0.82, 0.82], [0.88, 0.85, 0.82], isHorse(type) ? [1.15, 1.06, 0.98] : [0.62, 0.62, 0.67]];
   W.g.imageSmoothingQuality = 'high';
   for (let f = 0; f < 2; f++) for (let v = 0; v < KINDS; v++) for (let p = 0; p < POSES; p++) {
@@ -315,7 +334,7 @@ function* fromPicture(type, im, colour, mine, k0, at) {
     for (let i = 0; i < 2; i++) g.drawImage(im, col * pw, i * tall + row * ph, pw, ph, 0, i * H, n, H);
     for (let i = 0; i < 2; i++) g.drawImage(im, col * tw, 2 * tall + (i * men * 2 + row) * th, tw, th, 0, (2 + i) * H, n, H);      // the light is kept at two thirds of the size
     yield 0;
-    const lying = p === POSE.fallen; o.shade = lying ? 0 : 0.6; o.near = (mine ? 1 : 0.9) * (lying ? 0.6 : 1);
+    const lying = p === POSE.fallen; o.shade = lying ? 0 : 0.6; o.near = (mine ? 1 : 0.9) * (lying ? 0.6 : 1); o.randA = !at.rand || lying ? 0 : p === POSE.topple ? 0.3 : RAND;
     lay(g.getImageData(0, 0, n, H * 4).data, O.data, n, H, v === 2 && !P.hand, o, TONES[v], ox * k, oy * k);
     S.g.putImageData(O, p * n, (f * KINDS + v) * H); box[(f * KINDS + v) * POSES + p] = bounds(O.data, n, H, k);
     yield 0;
@@ -329,6 +348,8 @@ const asLight = c => mix(c, c, 0).map(v => v / 255);
 // A generator: it stops now and then so that a page can draw meanwhile, and returns the sheet at the end. It gives the picture
 // a moment to arrive; after that the sheet is drawn by hand, and turned into the pictured one when that is possible.
 const PATIENCE = 900;
+// how strong the light along a man's edge is
+const RAND = 0.7;
 export function* bakeMen(type, colour, mine, k0, at, plain) {
   const L = at || HOUR_LIGHT.dusk, pic = pictureOf(type), from = performance.now();
   while (!pic.im && !pic.gone && performance.now() - from < PATIENCE) yield 0;

@@ -9,7 +9,7 @@ import { HOUSE } from './data/houses.js';
 import { UNIT } from './data/units.js';
 import { seatName } from './data/people.js';
 import { DECISIONS } from './events.js';
-import { blest, emberUpkeep, goldIncome, grainCap, manpowerCap, matIncome, unrestTarget, upkeep, r2, heldIds, mine, done, lvl, revealed, seated, boundHearths, emberCap, emberIncome, yieldOf, companies, recent } from './ledger.js';
+import { blest, emberUpkeep, goldIncome, grainCap, manpowerCap, matIncome, unrestTarget, upkeep, r2, heldIds, mine, done, lvl, revealed, seated, boundHearths, emberCap, emberIncome, yieldOf, companies, recent, grainForecast } from './ledger.js';
 import { emberOaths } from './oaths.js';
 import { lacking, overCap, nameOf, seasonsText, wardstoneOff, unrestWord } from './provinces-info.js';
 
@@ -62,7 +62,7 @@ effect('ember', {
   valid: e => (Number.isInteger(e.ember) && e.ember ? null : 'ember must be a whole number'),
   describe: (S, e) => {
     const n = e.ember > 0 ? Math.max(0, Math.min(e.ember, emberCap(S) - S.res.ember)) : e.ember;
-    return n ? { text: (n > 0 ? '+' : '-') + Math.abs(n) + ' Ember', tone: n > 0 ? 'good' : 'bad', icon: 'ember' } : { text: 'No more Ember: the bowl is full', tone: 'neutral', icon: 'ember' };
+    return n ? { text: (n > 0 ? '+' : '-') + Math.abs(n) + ' Ember', tone: n > 0 ? 'good' : 'bad', icon: 'ember' } : { text: 'No Ember comes of it: you can keep no more', tone: 'neutral', icon: 'ember' };
   },
   apply(S, e, ctx, ev) {
     if (e.ember < 0) { spendEmber(S, -e.ember, ev, ctx.card || ctx.from || 'card', ctx.p); return; }
@@ -135,7 +135,7 @@ export function finishWork(S, id, ev) {
   if (id === 'rekindle') { Object.assign(S.prov.solmere, { hearth: 'live', bound: mine(S, 'solmere') }); S.ashOwn += EMBER.rekindleAsh; }
   const own = workWorth(S, id).filter(c => c.tone === 'good').slice(0, 2).map(c => c.text);
   tell(ev, WORK[id].name + ': finished, at last.' + (own.length ? ' From now on: ' + own.join(', ') + '.' : ''), 'good', 'work');
-  chron(S, WORK[id].name + ' was finished.', 'work');
+  chron(S, WORK[id].name + ': finished.', 'work');
   emit('work', S, { id }, ev);
 }
 effect('work', {
@@ -175,11 +175,12 @@ export function limitLine(S) {
   if (revealed(S)) return LIMIT_AFTER;
   return rested(S) ? null : cap1(seatName(S, 'warden')) + ' has to rest until next season.';
 }
-function miracleOff(S, id, at) {
+export function miracleOff(S, id, at) {
   if (!own(MIRACLE, id)) return 'The Hearth does not answer to that.';
   if (!revealed(S) && !rested(S)) return limitLine(S);
   if (!boundHearths(S).length) return 'No Hearth burns for you.';
   if (id === 'bless' && seasonOf(S.t) === 3) return 'Nothing grows in winter. Ask again in spring.';
+  if (id === 'ward' && S.grey && S.grey.frozen >= wardHolds(S)) return 'The last ward still holds, for ' + seasonsText(S.grey.frozen) + '. A new one would not hold longer.';
   return lacking(S, { ember: miracleCost(S, id) }) || targetOff(S, id, at);
 }
 function targetOff(S, id, at) {
@@ -187,6 +188,7 @@ function targetOff(S, id, at) {
   if (on_ === 'province') {
     if (!at.p || !own(PROVINCES, at.p)) return 'Choose a province first.';
     if (!mine(S, at.p)) return nameOf(at.p) + ' is not yours.';
+    if (id === 'bless' && !yieldOf(S, at.p).fieldsYear) return 'There are no fields at ' + nameOf(at.p) + '.';
     if (id === 'bless' && S.prov[at.p].bless) return 'The fields of ' + nameOf(at.p) + ' are blessed already.';
   }
   if (on_ === 'house') {
@@ -222,7 +224,7 @@ action('miracle', {
     if (id === 'farsight') S.farsight[a.house] = S.t + N.farsight;
     if (id === 'ward') {
       for (const q of heldIds(S)) S.prov[q].gloom = Math.max(0, S.prov[q].gloom - N.wardPush);
-      if (S.grey) { S.grey.frozen = N.wardSeasons + (done(S, 'wardstones') ? N.wardMore : 0); S.grey.rebound = 0; }
+      if (S.grey) { S.grey.frozen = wardHolds(S); S.grey.rebound = 0; }
     }
     S.miracleT[id] = S.t;
     S.miracleLog = S.miracleLog.filter(t => recent(S, t)).concat(S.t);
@@ -233,7 +235,17 @@ action('miracle', {
   },
 });
 
+// for how many seasons a ward keeps the mist away: one fewer every time, and never none
+const wardHolds = S => Math.max(1, MIRACLE_NUM.wardSeasons - (((S.stats || {}).miracles || {}).ward || 0)) + (done(S, 'wardstones') ? MIRACLE_NUM.wardMore : 0);
 const lives = n => ({ text: 'Takes ' + n * EMBER.peoplePerEmber + ' people', tone: 'bad', icon: 'ember' });
+// how many of your soldiers are missing from the companies that stand there: the ones Mend the Sick gets up again
+const wounded = (S, p) => companies(S).filter(c => c.at === p).reduce((n, c) => n + Math.max(0, UNIT[c.u.type].men - Math.round(c.u.men)), 0);
+// What the fire could do now that would really be of use, for the line above the tabs: 'mend', 'bless' or null.
+export function fireHelps(S) {
+  const l = heldIds(S), at = l.map(p => [p, wounded(S, p)]).sort((a, b) => b[1] - a[1])[0];
+  if (at && at[1] >= 60 && !miracleOff(S, 'mend', { p: at[0] })) return 'mend';
+  return seasonOf(S.t) < 2 && l.some(p => !miracleOff(S, 'bless', { p })) && grainForecast(S, 4).seasons.some(x => x.lack > 0) ? 'bless' : null;
+}
 // what one miracle would do, there or in general
 function miracleChips(S, id, p) {
   const N = MIRACLE_NUM, g = (text, icon) => ({ text, tone: 'good', icon }), busy = heldIds(S).filter(q => S.prov[q].build && S.prov[q].build.left > 1).length + (S.works.cur && S.works.cur.left > 1 ? 1 : 0);
@@ -243,11 +255,11 @@ function miracleChips(S, id, p) {
     for (let s = seasonOf(S.t); s < 3; s++) n += yieldOf(S, p, null, s).fields * (N.blessGrain - 1);
     return [g('+' + Math.round(n) + ' grain by winter', 'grain')];
   }
-  if (id === 'mend') return [g(p ? '+' + Math.round(S.prov[p].pop * N.mendPop * 1000) + ' people' : 'People +2%', 'people'), g('Unrest -' + N.mendUnrest, 'unrest'), g('Companies there made whole', 'army')];
+  if (id === 'mend') { const hurt = p ? wounded(S, p) : 0; return [g(p ? '+' + Math.round(S.prov[p].pop * N.mendPop * 1000) + ' people' : 'People +2%', 'people'), g('Unrest -' + N.mendUnrest, 'unrest')].concat(p && !hurt ? [] : g(p ? '+' + hurt + (hurt === 1 ? ' soldier' : ' soldiers') + ' on their feet again' : 'Companies there made whole', 'army')); }
   if (id === 'kindle') return [g('+' + N.kindleMat + ' materials', 'mat')].concat(busy ? [g(busy === 1 ? 'One thing being built is a season nearer' : busy + ' things being built are a season nearer', 'work')] : []);
   if (id === 'calm') return [g('Unrest -' + N.calmUnrest + ' everywhere', 'unrest'), g('Commons +' + N.calmCommons, 'commons')];
   if (id === 'farsight') return [g('Its true host and its true mind, for four seasons', 'eye')];
-  return [g('The mist goes back from your border', 'ward'), g('None gathers for ' + (N.wardSeasons + (done(S, 'wardstones') ? N.wardMore : 0)) + ' seasons', 'ward')];
+  return [g('No mist gathers for ' + seasonsText(wardHolds(S)), 'ward'), { text: 'After that it gathers faster for a year', tone: 'bad', icon: 'fog' }];
 }
 function deedText(e) {
   const m = MIRACLES.filter(id => id === e.why || MIRACLE[id].why === e.why)[0];
@@ -265,10 +277,10 @@ export function miraclesInfo(S) {
     list: MIRACLES.map(id => {
       const m = MIRACLE[id], cost = miracleCost(S, id), any = miracleOff(S, id, {}), gen = targetOff(S, id, {});
       const targets = m.on === 'province' ? heldIds(S).map(p => ({ p, name: nameOf(p), off: targetOff(S, id, { p }), chips: miracleChips(S, id, p),
-        n: id === 'bless' ? Math.round(yieldOf(S, p).fieldsYear) : S.prov[p].unrest, note: id === 'bless' ? Math.round(yieldOf(S, p).fieldsYear) + ' grain a year' : 'Unrest ' + S.prov[p].unrest + ', ' + unrestWord(S.prov[p].unrest) })).sort((a, b) => !!a.off - !!b.off || b.n - a.n)
+        n: id === 'bless' ? Math.round(yieldOf(S, p).fieldsYear) : S.prov[p].unrest + 100 * wounded(S, p), note: id === 'bless' ? Math.round(yieldOf(S, p).fieldsYear) + ' grain a year' : (wounded(S, p) ? 'Your army here is ' + wounded(S, p) + (wounded(S, p) === 1 ? ' soldier' : ' soldiers') + ' short' : 'Unrest ' + S.prov[p].unrest + ', ' + unrestWord(S.prov[p].unrest)) })).sort((a, b) => !!a.off - !!b.off || b.n - a.n)
         : m.on === 'house' ? HOUSES.filter(h => S.houses && S.houses[h] && S.houses[h].alive !== false).map(h => ({ house: h, name: cap1(HOUSE[h].name), off: targetOff(S, id, { house: h }) })) : null;
       const off = any && any !== gen ? any : targets && !targets.some(t => !t.off) ? (targets[0] ? targets[0].off : 'There is nobody to look at.') : null;       // "choose a province" is not a reason to grey it out
-      return { id, name: m.name, icon: m.icon, text: m.text, cost, on: m.on, targets, off, can: !off, chips: vows.concat(miracleChips(S, id, null), yes ? [lives(cost)] : []) };
+      return { id, name: m.name, icon: m.icon, text: m.text + (m.again && ((S.stats.miracles || {})[id] || 0) ? ' ' + m.again : ''), cost, on: m.on, targets, off, can: !off, chips: vows.concat(miracleChips(S, id, null), yes ? [lives(cost)] : []) };
     }),
   };
   if (yes) {

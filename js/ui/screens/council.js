@@ -32,7 +32,7 @@ sheet({
 let chosen = null;
 sheet({
   id: 'inquiry', size: 'full', title: 'Who should be looked into?', sub: 'One inquiry a season',
-  render: () => '<div class="choices" role="radiogroup" aria-label="Who">' + chairs().filter(c => !c.vacant).map(c => radio({ title: c.name, sub: c.office, on: chosen === c.seat, u: 'inquire:' + c.seat }).replace('<i class="ring"></i>', '<i class="ring"></i>' + seal(c.seat, { size: 44 }))).join('') +
+  render: () => '<div class="choices" role="radiogroup" aria-label="Who">' + chairs().filter(c => !c.vacant).map(c => radio({ title: c.name, sub: c.office + (c.inquiry && c.inquiry.done ? ' \u00B7 nothing more to find' : c.inquiry && c.inquiry.before ? ' \u00B7 looked into before' : ''), on: chosen === c.seat, u: 'inquire:' + c.seat }).replace('<i class="ring"></i>', '<i class="ring"></i>' + seal(c.seat, { size: 44 }))).join('') +
     '</div><p class="small aside-note">They will not be told. Word comes with the new season.</p>',
   foot() {
     const c = chosen && at(chosen), ok = c && c.inquiry, any = chairs().filter(x => x.inquiry)[0];
@@ -52,7 +52,7 @@ command('inquire', ([seat]) => { chosen = chosen === seat ? null : seat; render(
 
 dialogDef('inquire', seat => {
   const c = at(seat);
-  return c && { title: 'Have ' + c.name + ' looked into?', text: 'It costs ' + c.inquiry.cost + ' gold. Word comes with the new season.', acts: [{ label: 'Open the inquiry', kind: 'primary', u: 'look-into:' + seat }, { label: 'Not now' }] };
+  return c && { title: 'Have ' + c.name + ' looked into?', text: (c.inquiry.before ? 'You have done this before. There may be a little more to find. ' : '') + 'It costs ' + c.inquiry.cost + ' gold. Word comes with the new season.', acts: [{ label: 'Open the inquiry', kind: 'primary', u: 'look-into:' + seat }, { label: 'Not now' }] };
 });
 // The accusation arrives as a matter that cannot wait, so its card takes the screen by itself.
 dialogDef('accuse', seat => {

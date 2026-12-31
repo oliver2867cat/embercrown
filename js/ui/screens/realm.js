@@ -52,7 +52,7 @@ function names() {
 }
 function expected() {
   const L = ask('ledger', null, S), debt = ask('loanInfo', null, S);
-  if (!L) return '';
+  if (!L || ask('lastEvening', false, S)) return '';
   const NAME = { gold: 'Gold', grain: 'Grain', mat: 'Materials', ember: 'Ember' };
   return section('Expected this season', '<div class="panel expect"><div class="nets">' + STOCKS.map(k => '<button type="button" class="net" data-u="sheet:account:' + k + '">' + mark(k, 22) + '<b class="' + (L[k].net > 0 ? 'good' : L[k].net < 0 ? 'bad' : '') + '">' + signed(L[k].net) + '</b><span>' + NAME[k] + '</span></button>').join('') + '</div>' +
     (debt && debt.debt ? '<button type="button" class="owe" data-u="sheet:account:gold:debt"><span>You owe the bank <b>' + whole(debt.debt) + '</b> gold</span>' + icon('chevron-right', { size: 18, cls: 'row-go' }) + '</button>' : '') + '</div>');

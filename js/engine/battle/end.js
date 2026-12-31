@@ -105,7 +105,7 @@ export function aftermath(B) {
     }
     const C = B.sides[s].cmd;
     let fate = C.st;
-    if ((fate === 'captured' && won) || (fate === 'slain' && C.kept)) fate = 'wounded';
+    if ((fate === 'captured' && won) || (fate === 'slain' && C.kept)) fate = C.prize && !won ? 'captured' : 'wounded';
     out.sides.push({ start, end, lossPct: start ? Math.round((1 - end / start) * 1000) / 10 : 0, units, cmd: fate, emberSpent: B.sides[s].emberSpent, orders: B.sides[s].orders });
   }
   return out;

@@ -3,8 +3,8 @@
 // when nobody plays (no playerSide) the attacker is side 0. Nothing here throws, whatever it is given.
 import { rand } from './rng.js';
 import { TYPES, COMMANDERS, WAR, SKY, TPS, SPELLS, G, DIFF, K, TERRAIN, WEATHER, PERSONA, FORMS } from './data/combat.js';
-import { SAY, OUTCOME, lineFor, RANK } from './data/battle-lines.js';
-import { createBattle as build, layout as arrange, begin as start } from './battle/setup.js';
+import { SAY, OUTCOME, FORM, lineFor, RANK } from './data/battle-lines.js';
+import { createBattle as build, layout as arrange, begin as start, formation, planLine } from './battle/setup.js';
 import { order as give, refusal } from './battle/orders.js';
 import { spell, spellRefusal, drake, drakeRefusal } from './battle/spells.js';
 import { retreat as leave, aftermath } from './battle/end.js';
@@ -39,6 +39,7 @@ function captainOf(c) {                    // cmd: a commander id, 'leader' or '
   const m = c.cmd && typeof c.cmd === 'object' ? c.cmd : own(COMMANDERS, c.cmd) || (W ? (c.cmd === 'leader' ? W.leader : W.captain) : COMMANDERS.guard);
   const out = { skill: Math.max(1, Math.min(5, num(m.skill, 3))), traits: list(m.traits).concat(list(c.traits)) };
   if (m.kept) out.kept = true;             // somebody the story still needs: no roll of the dice kills them
+  if (m.prize) out.prize = true;           // and the other side would sooner have this one alive
   return out;
 }
 function toCfg(setup, auto) {
@@ -178,4 +179,5 @@ export function odds(setup) {              // the attacker's chance, 0 to 1
 // What companies are worth on the map (systems spec 10.1): a company short of men is worth its share.
 export const muster = (units) => companies(units).reduce((n, u) => n + TYPES[u.type].muster * u.men / TYPES[u.type].men, 0);
 export const FIELD_MAX = G.FIELD_MAX, TICKS = TPS, FORM_UP = K.FORM / TPS;
-export { lineFor, RANK as lineRank };
+export const formLine = (name, types) => (FORM[name] ? planLine(FORM[name], types) : '');       // what a plan of battle comes to with these companies
+export { lineFor, RANK as lineRank, formation };

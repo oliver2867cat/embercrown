@@ -227,7 +227,7 @@ const SIZE = { far: { town: 0.72, medal: 18, glyph: 0, hearth: 12, flag: 23, nam
 const CLOTH = { player: '#fdb162', varkald: '#c96a3a', merrow: '#3fa7a0', dravane: '#d61c5f', hollin: '#6fa84a', sarn: '#e6cf8e', lanternford: '#8f86d6', stonekin: '#7fa6cc', fens: '#a86a9e' };
 function pieces(g, r, pl, view, b, X, Y) {
   const { m } = pl, d = r.dpr, Z = SIZE[b], live = { flames: [], sieges: [], battles: [], angry: [], armies: [], smoke: [], names: [], boxes: [] }, taken = [], spots = [], big = b !== 'far';
-  const clear = (x, y, w, h) => taken.every(t => Math.abs(t[0] - x) * 2 >= t[2] + w || Math.abs(t[1] - y) * 2 >= t[3] + h), hold = (x, y, w, h) => taken.push([x, y, w, h]);
+  const clear = (x, y, w, h) => taken.every(t => Math.abs(t[0] - x) * 2 >= t[2] + w || Math.abs(t[1] - y) * 2 >= t[3] + h), hold = (x, y, w, h, gap) => taken.push([x, y, w, h, gap || 0]);
   const seen = (x, y) => x > -90 && y > -90 && x < r.w + 90 && y < r.h + 90, chosen = id => id === view.sel || (view.moves && view.moves.some(q => q.p === id)) || id === view.armyAt;
   // the ploughed land first, worked into the stone; then the towns, which stand where they stand
   g.globalCompositeOperation = 'overlay';
@@ -273,13 +273,16 @@ function pieces(g, r, pl, view, b, X, Y) {
   }
   const cost = (x, y, w, h, near, most) => {             // most: beyond this it no longer matters by how much
     let n = 0;
-    for (const t of taken) if (Math.abs(t[0] - x) * 2 < t[2] + w && Math.abs(t[1] - y) * 2 < t[3] + h) n += Math.max(0, (t[2] + w) / 2 - Math.abs(t[0] - x)) * Math.max(0, (t[3] + h) / 2 - Math.abs(t[1] - y)) * 1.6;
+    for (const t of taken) {
+      const wide = (t[2] + w) / 2 - Math.abs(t[0] - x), high = (t[3] + h) / 2 - Math.abs(t[1] - y);
+      if (high > 0) n += wide > 0 ? wide * high * 1.6 : wide > -t[4] ? (wide + t[4]) * 5 : 0;      // two names on one line should not read as one
+    }
     for (let i = 0; i < near.length && n < most; i++) { const l = near[i]; n += crossing(l[0], l[1], l[2], l[3], x, y, w + 14, h + 13) * l[4]; }
     return n;
   };
   const put = (L, x, y, wx, wy, tone, arms, id, pace) => {      // x, y: where the middle of name and arms together comes to lie
     const lead = arms ? Z.medal + 4 : 0, W = L.wide + lead, h = Math.max(L.size + 2, arms ? Z.medal - 2 : 0);
-    hold(x, y, W + 4, h); live.boxes.push(['name', id, x, y, W, L.size * 0.8]);
+    hold(x, y, W + 4, h, 14); live.boxes.push(['name', id, x, y, W, L.size * 0.8]);
     live.names.push({ s: K.carved(L, tone, d), arms: arms ? K.medal(arms, Z.medal, d) : null, lead: lead / 2, at: -W / 2 + Z.medal / 2 - 1, w: W, h, wx, wy, dx: x - X(wx), dy: y - Y(wy), pace });
   };
   const isArms = o => o !== 'player' && o !== 'grey' && o !== 'rebels';

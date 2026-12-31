@@ -3,12 +3,16 @@
 //   siege_day    raised once a season for as long as a siege of yours lasts, with ctx { p, army } (war/season.js).
 //                Six faces, one after another; a reign begins with a different one by its seed.
 //   town_given   raised by towns.js when you give a province up and bring its people south, with ctx { p, people, to }.
+//   taken_alive  raised after a battle you won, when somebody with a name fell into your hands, with ctx { h, p, who, lead } (war/fight.js):
+//                lead is true for the head of a house. Each of the five great ones has a face, the first time; flag taken_<house> counts.
 //
 // The custom effect { do: 'siege', n } is the siege clock: -1 a season sooner, 1 a season later, 'open' the gate stands open.
 // { inc: 'siege_days' } and { inc: 'given_up' } count the days and the towns, so that no face comes twice running.
 // Told again on the closing pages (data/epilogue_more.js): beacon_left, seed_stored, inn_letter, keys_hung, keys_truth, danced_twice.
 import { decision } from '../events.js';
-import { flag } from '../data/storylib.js';
+import { flag, status } from '../data/storylib.js';
+import { HOUSES } from '../data/ids.js';
+import { standsIn } from '../data/houses.js';
 import { faced } from './places.js';
 
 const at = (list, n) => list[((n % list.length) + list.length) % list.length];
@@ -51,8 +55,8 @@ const DAYS = {
     text: `The tunnel is sixty feet in. It should have come up under the east tower. It's under the chapel. "It'll do," says the master miner. "Bring that down and the wall goes with it." He rubs his neck. He ought to say that you can hear singing. They've got the children sleeping in there, out of the way of the stones.`,
     a: {
       soft: { label: 'Tell the town', hint: 'They\'ll find the tunnel. That\'s the price of it.', line: `There are children over it. Say so, and say it loudly.`,
-        effects: [{ honor: 8 }, { manpower: -1 }, { loyalty: -6, seat: 'marshal' }, { do: 'siege', n: -1 }],
-        outcome: `A boy with a white shirt on a stick shouts it up at the gate. That night the children are moved, and the governor floods the tunnel, with two of yours in it. He writes you one word, "Thanks". A week later he writes again.` },
+        effects: [{ honor: 8 }, { manpower: -1 }, { loyalty: -6, seat: 'marshal' }, { do: 'siege', n: -1, why: 'A town gives up sooner to somebody who does that.' }],
+        outcome: `A boy with a white shirt on a stick shouts it up at the gate. That night the children are moved, and the governor floods the tunnel, with two of yours in it. He writes you one word, "Thanks". Soon he asks about terms.` },
       hard: { label: 'Light the props', hint: 'The wall comes down. So does the chapel.', line: `It's what we dug it for. I'd ask you to be quick about deciding.`,
         effects: [{ honor: -18 }, { dread: 14 }, { commons: -8 }, { do: 'siege', n: 'open' }],
         outcome: `It goes down all at once, with a sound like a cough, and there's a gap you could drive six carts through. Your men have waited weeks for it. They stand looking at it. It's an hour before anyone can be got to go in.` },
@@ -183,3 +187,120 @@ faced({
   setup: (S, c) => ({ face: givenOf(S, c) }),
   options: ['one', 'two', 'three'].map(id => ({ id, hidden: [{ inc: 'given_up' }] })),
 }, givenOf, GIVEN);
+
+// ---------------------------------------------------------------------------------------- somebody of theirs, in your hands
+// Money now, or a name for decency, or the end of it: selling and sending home leave the war as it is, and say so.
+const cap = t => (t || '').charAt(0).toUpperCase() + (t || '').slice(1);
+const goesOn = one => (S, c) => one + (status(S, c.h) === 'war' ? ' The war goes on.' : '');
+const PAID = 'They\'ll pay.', FREE = 'For nothing.';
+const owes = S => !!(S.debt && S.debt.owed >= 200);
+const nest = S => !!(S.prov && S.prov.drakespire && S.prov.drakespire.owner === 'dravane');
+const HEADS = {
+  varkald: {
+    title: 'What do I cost?',
+    text: `Baron Ulric comes in on a turnip cart. His horse fell on him, and then went home without him. He wants it written down that it wasn't the horse's fault. "Well?" he says, when he has been propped up against a wheel. "What do I cost?" You can see that he badly wants it to be a lot.`,
+    a: {
+      sell: { label: 'Send for the money', hint: goesOn('His wife will pay.'), effects: [{ gold: 120, scale: true }],
+        outcome: `It's there by the Friday, with a receipt for you to sign, and a list from his wife of what he's not to eat. He is told the sum. He goes all round the camp, telling people, until it's time for him to leave.` },
+      home: { label: 'Send him home', hint: goesOn(FREE), effects: [{ honor: 8 }, { rel: 12, house: 'ctx' }],
+        outcome: `"For nothing?" says the Baron. He looks ill. Nobody has ever let him through for nothing, and he doesn't know where to put his hands. At the last picket he gives the sentry a penny. "For the road," he says. He waits for the receipt.` },
+      sign: { label: 'Peace, and then supper', hint: 'He signs before he eats.', effects: [{ peace: 'ctx' }],
+        outcome: `He holds out until the goose goes by. Then he signs in three places, and once on the tablecloth, to be sure. "I'd have held out for longer," says Baron Ulric, with his mouth full, "if it had been a worse goose."` },
+    },
+  },
+  dravane: {
+    title: 'He won\'t come down', scene: 'drake',
+    text: `Queen Seraphine was taken on foot, with a broken lance and no helmet. You've put her in the big barn. At dusk Nightjar settles on the roof of it, and looks in at the door. He doesn't do anything else. Nobody has gone to bed. "He'll wait for me," says Seraphine, through the planks. "I ought to tell you that he isn't good at it."`,
+    a: {
+      sell: { label: 'Send for the money', hint: goesOn(PAID), effects: [{ gold: 150, scale: true }],
+        outcome: `Her treasurer brings it himself, and counts it out under the eaves, not looking up. He has put in something extra for the barn. "What barn?" says {marshal}. When she has gone, and Nightjar after her, you see what he meant.` },
+      home: { label: 'Open the barn door', hint: goesOn(FREE), effects: [{ honor: 8 }, { rel: 14, house: 'ctx' }],
+        outcome: `She stops in the doorway, and looks at you for longer than is usual. "I wouldn't have," says Seraphine. She says one word to the roof. The shadow goes over your lines, end to end, and behind it you can hear men begin to breathe.` },
+      sign: { label: 'Ask her for peace', hint: 'In writing, tonight. He is still up there.', effects: [{ peace: 'ctx' }],
+        outcome: `She reads it twice, and puts in a comma. "They will say at home that I was made to," says Seraphine, and signs. A plank comes down behind her, with some straw on it. "I'll tell them that it was the roof."` },
+    },
+  },
+  sarn: {
+    title: 'Behind your own lines',
+    text: `They look for the Luminary of Sarn all evening. You find him behind your own lines, in the straw, with his sleeves rolled up. He had walked over to see to your wounded, since they were nearer. "One moment," he says, without turning round, and ties off a bandage. The men on either side of him won't hear of his being moved.`,
+    a: {
+      sell: { label: 'Send to Dawnspire', hint: goesOn(PAID), effects: [{ gold: 130, scale: true }, { keepers: -6 }],
+        outcome: `They pass a plate round for him, in forty villages. It's nearly all in farthings, and it takes {chancellor} two days to count. The Luminary helps. He knows which farthing came from whom, or says that he does.` },
+      home: { label: 'Walk him back yourself', hint: goesOn(FREE), effects: [{ honor: 8 }, { keepers: 6 }, { rel: 12, house: 'ctx' }],
+        outcome: `You walk him across the field by lantern, and he takes your arm where the ground is bad. "You must be so tired," he says, on the other side. He says it to everyone. You sleep for eleven hours.` },
+      sign: { label: 'Peace, for his freedom', hint: 'There is a pen in the straw somewhere.', effects: [{ peace: 'ctx' }],
+        outcome: `"Of course," says the Luminary, and signs it on the lid of a box. Then he goes back to the straw. He has eleven more to see to. It would be a pity, he says, to die of a war that was over.` },
+    },
+  },
+  merrow: {
+    title: 'A very fair figure',
+    text: S => `Lady Ysolde was taken in her carriage, behind the line, doing accounts. She hasn't stopped. "I have worked out what I'm worth," she says, and turns the book round, so that you can read it. It's a very fair figure. ` + (owes(S) ? `"You'll see that I have taken it off what you owe. It saves carrying."` : `"I've allowed for wear," says Lady Ysolde.`),
+    a: {
+      sell: { label: 'Take her figure', hint: (S, c) => goesOn(owes(S) ? 'It comes off your debt.' : 'In gold.')(S, c), effects: [{ debt: -200, if: owes }, { gold: 150, scale: true, if: S => !owes(S) }],
+        outcome: `She has the receipt ready, and lends you her pen to sign it. You've shaken hands, and she is in the carriage with the blind down, when it comes up again. She would like the pen.` },
+      home: { label: 'Shut the carriage door', hint: goesOn(FREE), effects: [{ honor: 8 }, { rel: 12, house: 'ctx' }],
+        outcome: `The window comes down. "What do you want for it?" says Lady Ysolde. Nothing, you tell her. The window goes up. It comes down again. "But what do you want?" she says. She is still looking back at you when they get to the bridge.` },
+      sign: { label: 'Have her draw up peace', hint: 'She has the paper with her.', effects: [{ peace: 'ctx' }],
+        outcome: `It's a beautiful piece of work, in two copies. {chancellor} goes over it all night with a candle and a lens, looking for the catch. There isn't one. "I was hurried," says Lady Ysolde, when it's mentioned. "I do hope that it won't get about."` },
+    },
+  },
+  hollin: {
+    title: 'Up an oak',
+    text: `Thane Rowan is taken up an oak, where he had been all day, seeing how it went. He comes down when he's asked to. He stands in front of you, and picks the bark off his sleeves, and you wait for him to say something. You wait for some time. "Good tree," says Thane Rowan.`,
+    a: {
+      sell: { label: 'Send to Stagholt', hint: goesOn('They\'ll pay, and most of it in timber.'), effects: [{ mat: 60, scale: true }, { gold: 60, scale: true }],
+        outcome: `It comes on forty carts, and every log is oak. On the last of them there's a boy with a message, which he has been practising. "They said to ask, is that enough?" says the boy. "And to say that there's more."` },
+      home: { label: 'Point him at the trees', hint: goesOn(FREE), effects: [{ honor: 8 }, { rel: 14, house: 'ctx' }],
+        outcome: `He looks at the trees, and at you. Then he takes a knife out of his boot, which nobody had found, and puts it in your hand, and goes. You lose sight of him in nine steps. It's a very good knife.` },
+      sign: { label: 'Ask him for his word', hint: 'On peace. He doesn\'t give it often.', effects: [{ peace: 'ctx' }],
+        outcome: `"Peace," says Thane Rowan. {chancellor} asks if he'd care to put that in writing. He turns it over for so long that the lamp has to be filled. "Peace," says Thane Rowan, louder.` },
+    },
+  },
+};
+// The others, and whoever speaks for a house by now
+const HEAD = {
+  title: 'Outside your tent',
+  text: (S, c) => `${cap(c.who)} has been given a drum to sit on, outside your tent, and a blanket, and some of what there was for supper. The whole camp has found some reason to walk past. "So that's that," says ${c.who}. Out beyond the pickets there's a small fire. It's a few of the other side. They haven't gone home.`,
+  a: {
+    sell: { label: 'Send for the money', hint: goesOn(PAID), effects: [{ gold: 110, scale: true }],
+      outcome: (S, c) => `It comes in three bags, and two of them are other people's savings. There's a list of whose. ${cap(c.who)} asks for the list, and folds it up small, and rides away with it, not very fast.` },
+    home: { label: 'Let your guest go home', hint: goesOn(FREE), effects: [{ honor: 8 }, { rel: 12, house: 'ctx' }],
+      outcome: `You go as far as the pickets together. The people round the fire stand up. Nobody says anything clever. One of them, an old man, takes his hat off to you, and remembers who you are, and can't decide whether to put it on again.` },
+    sign: { label: 'Peace, in writing', hint: 'It can be signed on the drum.', effects: [{ peace: 'ctx' }],
+      outcome: (S, c) => `It's signed on the drum, which makes a noise at every full stop. "I'd have put my name to that a month ago," says ${c.who}, "if anybody had brought a drum."` },
+  },
+};
+const CAPTAIN = {
+  title: 'Fifty, as a rule',
+  text: (S, c) => `${cap(c.who)} has been taken alive, and hands you the sword the right way round. "What happens now?" {marshal} has looked it up. It's fifty gold, as a rule. Or one can be handsome about it. "Or one can keep whoever it is," says {marshal}. "There's a company out there that won't follow anybody else."`,
+  a: {
+    sell: { label: 'Fifty, then', hint: goesOn('Paid by the Friday.'), effects: [{ gold: 50 }],
+      outcome: (S, c) => `It's paid by the Friday. ${cap(c.who)} has been teaching your pickets a card game, and leaves owing them fourpence, and sends it.` },
+    home: { label: 'Be handsome about it', hint: 'The sword, a horse, and no bill.', effects: [{ honor: 4 }, { rel: 6, house: 'ctx' }],
+      outcome: `You give back the sword, and lend a horse. A month later the horse comes home by itself, brushed, with a bag of apples tied on. It took the other side most of an evening, you hear, to find something wrong with it.` },
+    sign: { label: (S, c) => `Keep ${c.who || 'them'} here`, hint: 'Over the gate, with a good lock.', effects: [{ power: -1, house: 'ctx' }, { dread: 2 }],
+      outcome: (S, c) => `Within the week half of that company has gone home, and the rest have gone to look for them. ${cap(c.who)} has noticed that your gate sticks, and asks for some oil.` },
+  },
+};
+const AGAIN = {
+  title: 'The same stool',
+  text: (S, c) => `It's ${c.who}. Again. The guards have given up crossing their spears, and only hold the tent open. "Is it the same stool?" asks ${c.who}. It is. Somebody has been keeping it. If this goes on, says {marshal}, there'll have to be a hook for the hat.`,
+  a: {
+    sell: { label: 'The same again', hint: goesOn(PAID), effects: [{ gold: 110, scale: true }],
+      outcome: `The money was on the road already. They had sent it off on the evening before the battle, in case.` },
+    home: { label: 'The same road home', hint: goesOn(FREE), effects: [{ honor: 6 }, { rel: 10, house: 'ctx' }],
+      outcome: `"We must stop meeting like this," you're told. It isn't much of a joke. But it has been a long day, and everybody in the tent laughs at it until they have to sit down.` },
+    sign: { label: 'In writing, this time', hint: 'And no more battles.', effects: [{ peace: 'ctx' }],
+      outcome: (S, c) => `It's signed standing up. "So I shan't be needing the stool," says ${c.who}. It goes along on the back of a mule, as a present, with its legs in the air.` },
+  },
+};
+const headOf = (S, c) => (flag(S, 'taken_' + c.h) ? 'again' : HEADS[c.h] && !standsIn(S, c.h) && (c.h !== 'dravane' || nest(S)) ? c.h : 'head');
+faced({
+  id: 'taken_alive', kind: 'house', fired: 'engine', urgent: true, once: false, scene: 'field', when: (S, c) => !!status(S, c.h),
+  speaker: (S, c) => c.h || 'none', speakerName: (S, c) => cap(c.who || ''),
+  options: [
+    { id: 'sell', advice: { chancellor: 'That\'s a season\'s wages, sitting down.' } },
+    { id: 'home', advice: { warden: 'Somebody has to go first, child. It\'s generally whoever can afford to.' } },
+    { id: 'sign', advice: { marshal: (S, c) => (c.lead ? 'I\'d sooner have it in writing than have it all to do again.' : 'One captain less is worth a company of ours.') } },
+  ].map(o => Object.assign(o, { hidden: HOUSES.map(h => ({ inc: 'taken_' + h, if: (S, c) => !!c.lead && c.h === h })) })),
+}, (S, c) => (c.lead ? headOf(S, c) : 'captain'), Object.assign({ head: HEAD, captain: CAPTAIN, again: AGAIN }, HEADS));

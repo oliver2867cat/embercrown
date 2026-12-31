@@ -9,7 +9,7 @@
 // A follow-up finds its parent's id in ctx.from, so who took the place is kept under another name: ctx.foe, 'grey' or a house.
 // flag swore_back = the last province you swore to have back; swore_<province> = true for each of them until it is home.
 import { decision, wall } from '../events.js';
-import { flag, marketFull, owns } from '../data/storylib.js';
+import { flag, marketFull, owns, shutIn, who } from '../data/storylib.js';
 import { PROVINCE_IDS } from '../data/provinces.js';
 import { ownerName } from '../data/houses.js';
 import { placeLine, sortOf, theName } from '../data/places.js';
@@ -22,9 +22,10 @@ const Town = c => { const t = town(c); return t.charAt(0).toUpperCase() + t.slic
 const foeName = (S, c) => (c.foe === 'rebels' ? 'the rebels' : ownerName(S, c.foe) || 'the enemy');
 const nth = (c, list) => list[(((c.lost || 1) - 1) % list.length + list.length) % list.length];
 const say = (x, S, c) => (typeof x === 'function' ? x(S, c) : x);
+const eaten = S => !!(S.flags && S.flags.ate_horses);      // there are no horses left in the city (due_shield)
 
 // One card with several faces. pick(S, ctx) names the face; each has its own title, text, speaker (by, name) and, for every
-// option, label, hint, outcome, line (the advocate's), effects and hidden. A list instead of a string is told in turn.
+// option, label, hint, outcome, line (the advocate's), effects and hidden, and may have its own scene (or a function that picks one of its scenes: a list). A list instead of a string is told in turn.
 export function faced(def, pick, faces) {
   const keys = Object.keys(faces), at = (S, c) => { const k = c && faces[c.face] ? c.face : pick(S, c || {}); return faces[k] ? k : keys[0]; };
   const turn = (x, S, c) => say(Array.isArray(x) ? nth(c, x) : x, S, c) || '';
@@ -33,7 +34,8 @@ export function faced(def, pick, faces) {
     setup: (S, c) => ({ face: pick(S, c) }),
     title: (S, c) => turn(faces[at(S, c)].title, S, c), text: (S, c) => turn(faces[at(S, c)].text, S, c), speaker: (S, c) => faces[at(S, c)].by || 'none',
   }, def);
-  if (keys.some(k => faces[k].name)) d.speakerName = (S, c) => faces[at(S, c)].name || '';
+  if (keys.some(k => faces[k].name)) d.speakerName = (S, c) => say(faces[at(S, c)].name, S, c) || '';
+  if (keys.some(k => faces[k].scene)) { d.scenes = keys.reduce((l, k) => l.concat(faces[k].scenes || faces[k].scene || def.scene), []); d.scene = (S, c) => say(faces[at(S, c)].scene, S, c) || def.scene; }
   d.options = def.options.map(o => {
     const part = key => (S, c) => turn(faces[at(S, c)].a[o.id][key], S, c);
     const out = Object.assign({}, o, { label: part('label'), hint: part('hint'), outcome: part('outcome'), effects: (o.effects || []).concat(only(o.id, 'effects')), hidden: (o.hidden || []).concat(only(o.id, 'hidden')) });
@@ -45,7 +47,15 @@ export function faced(def, pick, faces) {
 
 // ---------------------------------------------------------------------------------------- lost
 const whose = (S, c) => (POST.indexOf(c.p) >= 0 ? 'post' : c.p === 'harrowdale' || c.p === 'lastlight' ? c.p + (c.foe === 'grey' ? '_grey' : '_foe') : c.foe === 'grey' ? 'grey' : 'foe');
-const GO = 'Go out for them', SHUT = 'Shut the road behind it', SWEAR = 'Swear to have it back';
+// The first three times each has its own words. The fourth time people know how it goes; after that there is only one way to say it.
+const sticky = (c, l) => l[Math.min(c.lost || 1, l.length) - 1];
+// Oaths about lost towns: how many are still open, and how many there have ever been. No text comes twice, and nobody swears "to all of them" who has not.
+const oaths = S => IDS.filter(p => sworn(S, p)).length, vowNo = S => Math.max(oaths(S), (S.towns && S.towns.sworn) || 0), stickyOath = (S, l) => l[vowNo(S) < 3 ? vowNo(S) : vowNo(S) === 3 && oaths(S) >= 3 ? 3 : 4];
+const GO = { grey: ['Go out for them', 'Send the wagons for them', 'Ask who will still go', 'Send whoever\'s turn it is', 'Send them out again'], foe: ['Go out for them', 'Fetch them by farm tracks', 'Send men, under a flag', 'Send the man with onions', 'Send them out again'] };
+const SHUT = { grey: ['Shut the road behind it', 'Break the bridge behind it', 'Shut it, under guard', 'Wall it up', 'Shut the road'], foe: ['Burn the bridges behind it', 'Block the road with carts', 'Shut the whole valley', 'Move the stakes back', 'Shut the road'] };
+const SWEAR = { grey: ['Swear to have it back', 'Swear it, in writing', 'Swear, and ask for names', 'Swear to all of them', 'Swear it once more'], foe: ['Swear to have it back', 'Swear it, with the day', 'Swear it, loudly', 'Swear to all of them', 'Swear it once more'] };
+const plain = (S, c) => c.again || ['grey', 'foe'].indexOf(whose(S, c)) < 0, label = L => (S, c) => (plain(S, c) ? L.grey[0] : L === SWEAR ? L[whose(S, c)][vowNo(S) < 3 ? vowNo(S) : oaths(S) >= 3 ? 3 : 4] : sticky(c, L[whose(S, c)]));
+const once = c => !c.again && (c.lost || 1) <= 3;                 // the fourth time, and the second time for the same town, it is told at once
 const swearHint = (S, c) => (flag(S, 'swore_back') && flag(S, 'swore_back') !== c.p && !owns(S, flag(S, 'swore_back')) ? 'You have sworn this about ' + theName(flag(S, 'swore_back')) + ', too.' : 'In public, by name. They will remember it.');
 const LOST = {
   grey: {
@@ -53,16 +63,22 @@ const LOST = {
       `Sixty riders go out, with bread in their saddlebags. From the wall you can follow their torches for five miles or so. Beyond that there's fog lying on the road. One by one, as they come to it, the torches go small.`,
       `{marshal} asks for men who have no children. More than enough step forward, and you know for a fact that some of them are lying. They go out at a trot, with the empty wagons behind them. The gate is left open.`,
       `There are fewer volunteers than there used to be. Everyone has a cousin who saw it. Those who do go have roped themselves together at the belt. They've heard that it's a help, out there, to have something pulling on you.`,
+      `You don't have to ask any more. There's a list by the gate, of whose turn it is. They look over the ropes, and each other's bootlaces. A baker comes down with something hot for them to hold. By morning they've brought in three hundred.`,
+      `They go out, and some of them come back, and they've brought some of the others. It's entered in a book. You've stopped asking to see the book. {marshal} still brings it, every time, and puts it down where you can reach it.`,
     ],
     shut: [
       `They fell trees across it, and dig a ditch, and light a line of pitch behind that. Toward evening people begin to come up to the far side. They can see that it's a mistake. They wait for it to be put right.`,
       `The bridge goes into the river at dusk. There's a man on the other bank with a cow and two sons. He calls across to ask where the ford is. There isn't one. The sergeant points downstream, to give him something to do.`,
       `It's shut by noon, with a double guard. The guard is changed every hour, because of the voices. By the second night there are fewer voices. On the third, {marshal} puts the men back to the usual watches.`,
+      `The masons have the stones cut for it by now. They've left a gap at the top, as wide as a hand. All week people come by after work, and put bread through. In the mornings it's gone. No one asks what has taken it.`,
+      `The road is shut. It's a short road, by now. You can see the whole of it from your window, and the stakes, and a man walking up and down behind them. He has been told to look as if there were more of him.`,
     ],
     swear: [
       (S, c) => `You swear it from the steps, with your hand up: ${town(c)}, and every house in it. There are people in the crowd who got out of there yesterday. They've been given hot milk, and hold the cups, and watch your mouth.`,
       `You say it in the market, and the clerk writes it down, and it's cried in every town you hold. A woman asks if you could put a date to it. People tell her to hush. You hear yourself say that it won't be long.`,
       `They hear you out. Then an old man at the front puts up his own hand, and swears to go with you, and so do others. There's a table put out for names. By night there are two hundred. None has ever held a spear.`,
+      (S, c) => `You name ${town(c)}. Someone in the crowd names the one before it, and someone else the one before that. They aren't angry. They're helping you. When they've finished it's very quiet. You put your hand up, and swear to all of them.`,
+      `You put your hand up. There's hardly room left on the steps, with the people who've come in from the other places. They know the words, and say them with you. It's the one part of the day that anyone seems to look forward to.`,
     ],
   },
   foe: {
@@ -70,20 +86,26 @@ const LOST = {
       `They go out after dark, with the wheels of the carts wrapped in sacking. You're told to go to bed. You're still in the yard at three, when a dog begins to bark outside the walls, and is stopped.`,
       `{marshal} marks the farm tracks on the map, since the road will be watched. There are people in the barns along it who've been hiding for two days. They've had to keep the babies quiet, the scout says. He doesn't say how.`,
       `Your captain takes a white flag with him, and a second company that isn't under it. He asks which you'd like him to try first. You tell him to use his judgement. He writes that down, with the hour, and has you sign it.`,
+      `There's a man in the city who does this for a living by now. He charges by the head, and babies are free. He goes out at dusk, with a lame horse and a load of onions. All that week people arrive, smelling of onions.`,
+      `They go out, and some of them come back, and they've brought some of the others. It's entered in a book. You've stopped asking to see the book. {marshal} still brings it, every time, and puts it down where you can reach it.`,
     ],
     shut: [
       (S, c) => `They burn the bridges, and the mill on this side. The miller is given an hour. It's a good line to hold now, {marshal} says. About three hundred people from ${town(c)} are on the wrong side of it.`,
       `Archers are put behind a line of carts. The first people up the road are your own, with the enemy's horsemen walking behind them, keeping them bunched. The captain sends to ask you what to do. By the time you've answered it has been done.`,
       `The gates are shut all down the valley. That week a boy is caught letting people in through a drain. He's twelve. He had let in about a hundred. The drain is bricked up, and he's made to carry the bricks.`,
+      `The line has moved so often that the carpenters have numbered the stakes, to save time. A farmer finds number eighty in the middle of his kitchen garden. He asks if he's inside or out. The officer looks at his paper for quite a while.`,
+      `The road is shut. It's a short road, by now. You can see the whole of it from your window, and the stakes, and a man walking up and down behind them. He has been told to look as if there were more of him.`,
     ],
     swear: [
       `You swear it on your father's sword, in front of everyone who can be got into the yard. They roar. It goes on and on. Afterwards {marshal} asks you how soon. The lords are standing near enough to hear you answer.`,
       (S, c) => `You name the place, and you name ${foeName(S, c)}, and the day is written up on the gate, so that people can count from it. A man paints a stroke beside it every morning. No one told him to. He lost a house there.`,
       `The square is full, and you say it loudly, and they cheer. It's the young ones who cheer. The women at the back have begun counting on their fingers. They're working out which of their sons will be old enough.`,
+      `You name it, and the clerk writes it down under the others. He has had to begin a new page. They cheer, and look round, to see who else is cheering. "Which one first?" a woman calls out. You've sworn to all of them.`,
+      `You put your hand up. There's hardly room left on the steps, with the people who've come in from the other places. They know the words, and say them with you. It's the one part of the day that anyone seems to look forward to.`,
     ],
   },
   harrowdale_grey: {
-    go: `Everyone in Cinderfell has a cousin in Harrowdale. The bakers go, and the grooms, and the clerk who reads you your letters. {marshal} has given up trying to stop them. They take every cart in the city, and the gate stands open behind them.`,
+    go: S => `Everyone in Cinderfell has a cousin in Harrowdale. The bakers go, and the ${eaten(S) ? 'masons' : 'grooms'}, and the clerk who reads you your letters. {marshal} has given up ${eaten(S) ? `stopping them. They take every cart in the city, and pull them. The` : `trying to stop them. They take every cart in the city, and the`} gate stands open behind them.`,
     shut: `Harrow bridge has been there for five hundred years. It takes all night to break it. In the morning the almshouse carts come up to the gap, one behind another, and stop. The drivers get down. They know your masons by name.`,
     swear: `You were brought up on Harrowdale bread, and so was everyone in the square. You say so, and you swear. A farmer's wife has brought you a bag of seed barley, all that she got away with. It's for when you go back.`,
   },
@@ -93,12 +115,14 @@ const LOST = {
     swear: `You can see Harrowdale from where you're standing, and you point at it. Every head in the yard turns. There are fires down there tonight that aren't ours. "By the harvest!" a man shouts. You hadn't said by when. The whole yard takes it up.`,
   },
   lastlight_grey: {
-    go: `It's the village you send for, below the fort. The sergeant asks to lead them, since he knows the road. He's past sixty, and has walked for three days. He takes the watch book. He'll need it, he says, for the names.`,
+    go: S => (S.flags.stand === 'cinderfell' ? `It's the village you send for, below the fort. They'd said they would stay. The sergeant asks to lead, since he knows the road. He has only just got warm. He takes the watch book. He'll need it, he says, for the names.`
+      : `It's the village you send for, below the fort. The sergeant asks to lead them, since he knows the road. He's past sixty, and has walked for three days. He takes the watch book. He'll need it, he says, for the names.`),
     shut: `They close the north road with stakes and pitch. It was never meant to be closed from here. Lastlight was what closed it. That night people hear a horn out there, the two long notes that mean "open". It blows until it's nearly light.`,
-    swear: `You take the watch book in your hand and swear on it. The thirty who walked in with it are at the front. They don't cheer. One after another they put a hand on the book beside yours, and go and find somewhere to sleep.`,
+    swear: S => (S.flags.stand === 'cinderfell' ? `You take the watch book in your hand and swear on it. The two hundred who carried it home are at the front. They don't cheer. One after another they put a hand on the book beside yours, and go back up to the wall.`
+      : `You take the watch book in your hand and swear on it. The thirty who walked in with it are at the front. They don't cheer. One after another they put a hand on the book beside yours, and go and find somewhere to sleep.`),
   },
   lastlight_foe: {
-    go: `The watch is still up there, those who are alive, being marched off somewhere. {marshal} sends riders over the hill to cut the road. They take two hundred spare horses. It's how many men there were on the last page of the watch book.`,
+    go: S => `The watch is still up there, those who are alive, being marched off somewhere. {marshal} sends ${eaten(S) ? 'runners' : 'riders'} over the hill to cut the road. They take two hundred ${eaten(S) ? 'pairs of boots' : 'spare horses'}. It's how many men there were on the last page of the watch book.`,
     shut: `A line of forts goes up across the north road, facing your own beacon. Whoever holds Lastlight has the fog at his back, the mason says, and you in front. That night they light the beacon, to see you by.`,
     swear: `You swear that the beacon will be lit again by your own people. They've gone to bed by that light for three hundred years. That night, all over the city, they get up and go to the window, to see if you've done it yet.`,
   },
@@ -108,38 +132,75 @@ const LOST = {
     swear: `You swear to go back. It doesn't get a cheer. There isn't a house there that anyone can live in. Some wives of the garrison have come to hear you. They stay until the end, and then they ask you why.`,
   },
 };
-const lostPart = key => (S, c) => say(((x) => (Array.isArray(x) ? nth(c, x) : x))(LOST[whose(S, c)][key]), S, c);
+// the same town for the second time
+const SAME = {
+  grey: {
+    go: `They know the way by now. At the third milestone there's a fire burning, and the people from there are standing in a ring round it, as they were shown. Your captain counts them twice. It has never come out right for him before.`,
+    shut: `They shut it in the same place. The stakes from the last time are still in the ditch, and only have to be stood up. A few people come to the far side, and see what's being done, and go round by the hill.`,
+    swear: `They know the name of the place. "Didn't we have this back?" says a boy. His father tells him to hush. You put your hand up, and say it, and they cheer you, all of them, looking at your hand.`,
+  },
+  foe: {
+    go: `They know the way by now, and so do the people coming toward them. They meet in a field, at night, and no one says a word. Your captain counts them by touching each one on the shoulder. It has never come out right before.`,
+  },
+};
+// the same town, and this time you do what you did not do then
+const OTHER = {
+  grey: { go: `Nobody went out for them the last time, and your captain doesn't say so. He has lanterns hung on both sides of every wagon. By morning he's back, with about three hundred. They'd started walking before he came. They hadn't thought that anyone would.` },
+  foe: { go: `Nobody went for them the last time. Your captain has to knock at barn doors, and say who sent him, and be asked to prove it. By morning he's back, with about three hundred. One old man still has hold of his stick.` },
+  shut: `The last time, that road was open. They come up it with their bundles, and stop where the stakes begin, and wait to be let through. Nobody shouts. An old woman asks the sergeant which of you she should have a word with.`,
+};
+// What was done about it the last time is in S.towns.last (towns.js). Where nobody knows, it is told as something that people are used to.
+const lostPart = key => (S, c) => {
+  const who = whose(S, c), L = LOST[who][key], usual = !Array.isArray(L) ? L : key === 'swear' ? stickyOath(S, L) : sticky(c, L);
+  if (!c.again || who === 'post') return say(usual, S, c);
+  const now = c.foe === 'grey' ? 'grey' : 'foe', was = (S.towns && S.towns.last && S.towns.last[c.p]) || {};
+  if (key === 'swear') return say(SAME.grey.swear, S, c);
+  if (was.did === key && (key === 'shut' || now === 'foe' || was.was === 'grey')) return say(SAME[now][key] || SAME.grey[key], S, c);
+  if (was.did && was.did !== key) return say(key === 'shut' ? OTHER.shut : OTHER[now].go, S, c);
+  return say(Array.isArray(L) ? L[3] : L, S, c);
+};
+// He was spared, and kept his hall, and had no company of yours in it (letters() in war/season.js).
+const TURNED = (S, c) => `${Town(c)} has changed its flag, and no one has drawn a sword. There's a letter, from the very house that you spared there. They thank you for it. They've had eleven letters from ${foeName(S, c)}, they say, and from you a bill for the roof. They hope that you'll understand. They have enclosed what they owed.`;
+// what the council says to it, in turn; the warden may be somebody else by now
+const WARDEN = {
+  thessaly: ['They\'re on that road now, {grace}. It\'s where I\'d be, if I could still ride.', 'Somebody will be carrying somebody. There always is one. Go and meet them, {grace}.', 'I\'ve stopped asking how many. Leave the gate open, {grace}, and put a light in it.'],
+  ansel: ['They\'re on that road now, {grace}. I can\'t ride. I could learn on the way. Sorry.', 'People who\'ve walked need salt. I looked it up. And somebody standing at the gate.', 'I\'ll hold the lamp, {grace}. It\'s the only part of this I\'m any good at.'],
+  other: ['They\'re on that road now, {grace}. Someone ought to be at the gate, with a light.', 'There will be children among them, {grace}. There were the last time.', 'We\'ve bread left over from today. I had them keep it.'],
+};
+const MARSHAL = ['What took it is on that road with them. I can\'t shut half of it.', 'For every one we let in, something can walk in behind. I don\'t like it either.', 'It\'s a shorter line now. I can hold it. That\'s all I\'ll say for it.'];
+const PURSE = ['It costs nothing today. I would only ask you to remember that it\'s dated.', 'It\'s the second promise of that kind. I\'ve put them on one page, to save paper.', 'People have begun to keep a list, {grace}. So have I.'];
+const turn3 = (c, l) => l[Math.min(c.again ? Math.max(2, c.lost || 1) : c.lost || 1, 3) - 1];
 decision({
   id: 'town_lost', kind: 'chain', fired: 'engine', urgent: true, order: 1, once: false, cooldown: 0, scene: 'waste', speaker: 'none', cause: false,
-  when: (S, c) => !!c.p && !owns(S, c.p),
-  setup: (S, c) => ({ foe: c.from || c.h || 'grey', lost: (S.stats && S.stats.lost) || 1, how: c.how || '' }),
+  when: (S, c) => !!c.p && !owns(S, c.p) && !shutIn(S),
+  setup: (S, c) => ({ foe: c.from || c.h || 'grey', lost: (S.stats && S.stats.lost) || 1, how: c.how || '', again: ((S.towns && S.towns.gone && S.towns.gone[c.p]) || 0) > 1 }),
   title: (S, c) => (c.foe === 'grey' ? nth(c, ['No smoke from {p}', 'What came through {p}', 'The road from {p}']) : nth(c, ['Another flag over {p}', 'The news from {p}', 'What happened at {p}'])),
-  text: (S, c) => placeLine(S, c.foe === 'grey' ? 'lostGrey' : 'lostFoe', c) || `${Town(c)} is lost.`,
+  text: (S, c) => (c.how === 'treaty' && c.foe !== 'grey' ? TURNED(S, c) : placeLine(S, c.foe === 'grey' ? 'lostGrey' : 'lostFoe', c)) || `${Town(c)} is lost.`,
   options: [
-    { id: 'go', label: GO, hint: 'Men and bread. Not all of them would come back.',
-      effects: [{ manpower: -2 }, { grain: -10, scale: true }, { do: 'roll', odds: 0.58, win: 'town_road', lose: 'town_road_lost', in: 1 }], hidden: [],
-      advocate: 'warden', advice: { warden: 'They\'re on that road now, {grace}. It\'s where I\'d be, if I could still ride.' },
+    { id: 'go', label: label(GO), hint: (S, c) => (once(c) ? 'Men and bread. Not all of them would come back.' : 'It takes men, and bread.'),
+      effects: [{ manpower: -2 }, { grain: -10, scale: true }, { do: 'roll', odds: 0.58, win: 'town_road', lose: 'town_road_lost', in: 1, why: 'If they find them, about a thousand people come to you. If they don\'t, your riders won\'t come back either.', if: (S, c) => once(c) }, { pop: 1, p: 'seat', if: (S, c) => !once(c) }, { commons: 4, if: (S, c) => !once(c) }], hidden: [{ do: 'answered', k: 'go' }],
+      advocate: 'warden', advice: { warden: (S, c) => turn3(c, WARDEN[who(S, 'warden')] || WARDEN.other) },
       outcome: lostPart('go') },
-    { id: 'shut', label: SHUT, hint: 'Some of them are still outside.',
-      effects: [{ dread: 5 }, { honor: -5 }, { commons: -5 }, { unrest: -4, p: 'all' }, { fort: 1, p: 'border', if: (S, c) => c.foe !== 'grey' }, { grain: -8, if: (S, c) => c.p === 'harrowdale' && c.foe !== 'grey' && !!S.res && S.res.grain >= 8 }], hidden: [{ grey: -6 }],
-      advocate: 'marshal', advice: { marshal: 'What took it is on that road with them. I can\'t shut half of it.' },
+    { id: 'shut', label: label(SHUT), hint: (S, c) => turn3(c, ['Some of them are still outside.', 'There will be people on the wrong side of it.', 'They know by now what it means.']),
+      effects: [{ dread: 5 }, { honor: -5 }, { commons: -5 }, { unrest: -4, p: 'all' }, { fort: 1, p: 'border', if: (S, c) => c.foe !== 'grey' }, { grain: -8, if: (S, c) => c.p === 'harrowdale' && c.foe !== 'grey' && !!S.res && S.res.grain >= 8 }], hidden: [{ grey: -6 }, { do: 'answered', k: 'shut' }],
+      advocate: 'marshal', advice: { marshal: (S, c) => turn3(c, MARSHAL) },
       outcome: lostPart('shut') },
-    { id: 'swear', label: SWEAR, hint: swearHint,
-      effects: [{ commons: 7 }, { honor: 2 }], hidden: [{ later: 'never_came', in: 6 }].concat(...IDS.map(p => [{ flag: 'swore_back', v: p, if: (S, c) => c.p === p }, { flag: 'swore_' + p, if: (S, c) => c.p === p }])),
-      advocate: 'chancellor', advice: { chancellor: 'It costs nothing today. I would only ask you to remember that it\'s dated.' },
+    { id: 'swear', label: label(SWEAR), hint: swearHint,
+      effects: [{ commons: 7 }, { honor: 2 }], hidden: [{ later: 'never_came', in: 6 }, { do: 'answered', k: 'swear' }].concat(...IDS.map(p => [{ flag: 'swore_back', v: p, if: (S, c) => c.p === p }, { flag: 'swore_' + p, if: (S, c) => c.p === p }])),
+      advocate: 'chancellor', advice: { chancellor: S => PURSE[Math.min(oaths(S), 2)] },
       outcome: lostPart('swear') },
   ],
 });
 
-const roadFace = (S, c) => (POST.indexOf(c.p) >= 0 ? 'post' : (c.foe === 'grey' || !c.foe ? 'grey' : 'foe') + (((c.lost || 1) - 1) % 3));
+const roadFace = (S, c) => (POST.indexOf(c.p) >= 0 ? 'post' : c.p === 'lastlight' && (c.foe === 'grey' || !c.foe) ? 'watch' : (c.foe === 'grey' || !c.foe ? 'grey' : 'foe') + (((c.lost || 1) - 1) % 3));
 const IN = [{ pop: 1, p: 'seat' }, { grain: -12, scale: true }, { commons: 5 }], FARM = [{ pop: 1, p: 'random' }, { gold: -15, scale: true }, { commons: 3 }, { lords: -4 }];
 faced({
-  id: 'town_road', kind: 'chain', once: false, cooldown: 0, scene: 'waste',
+  id: 'town_road', kind: 'chain', once: false, cooldown: 0, scene: 'waste', when: S => !shutIn(S),
   options: [{ id: 'in', advocate: 'warden' }, { id: 'farm', advocate: 'chancellor' }, { id: 'use', advocate: 'marshal' }],
 }, roadFace, {
   grey0: {
-    title: 'Two and three to a saddle', by: 'marshal',
-    text: (S, c) => `They're back, at a walk. Your riders are on foot, and there are children on the horses, two and three to a saddle. The captain has lost five men, and part of an ear. He makes his report standing up: eight hundred and twelve people out of ${town(c)}. They had to be shouted at, he says. They kept wanting to sit down.`,
+    title: S => (eaten(S) ? 'Two and three to a cart' : 'Two and three to a saddle'), by: 'marshal',
+    text: (S, c) => `They're back, at a walk. ` + (eaten(S) ? `There are children up on your soldiers' shoulders, and more on the handcarts, two and three to each.` : `Your riders are on foot, and there are children on the horses, two and three to a saddle.`) + ` The captain has lost five men, and part of an ear. He makes his report standing up: eight hundred and twelve people out of ${town(c)}. They had to be shouted at, he says. They kept wanting to sit down.`,
     a: {
       in: { label: 'Open the great hall', hint: 'Eight hundred more to feed.', line: 'Fires at both ends. And don\'t let anyone lie down by themselves.', effects: IN,
         outcome: `They're put on the floor of your own hall, with both fires going. In the night a man gets up and starts to count heads, out loud. Others join in. They do it every night after that. It comes to a different number each time.` },
@@ -209,6 +270,18 @@ faced({
         outcome: `Your men go in over the roof. A hundred and twenty come out alive, and {marshal} says that it's far better than it might have been. {marshal} has to say it in the yard, to the wives of the others.` },
     },
   },
+  watch: {
+    title: 'The top of the page', by: 'petitioner', name: 'The sergeant',
+    text: `The sergeant has brought in four hundred, and the watch book. They're all in it: the name, the hour, and what they were carrying. It took him two nights. He has written "Lastlight" at the top of every page for thirty years, he says, and his hand has done it again. He'd like to know what he ought to put there now.`,
+    a: {
+      in: { label: 'Write "Cinderfell"', hint: 'Four hundred more to feed.', line: 'Get them indoors first. He can write it sitting down.', effects: IN,
+        outcome: `He writes it, and looks at it, and blots it. They're put in the wool hall, all together. At dusk a few of them get up, and go to the door, and come back and sit down. There isn't a beacon here to see to.` },
+      farm: { label: 'Write where each one goes', hint: 'To the empty farms. The lords have plans for those.', line: 'I\'ve forty farms with no one on them. I could have the deeds by tonight.', effects: FARM,
+        outcome: `Every farm has a page, and he walks to each, and has them sign. On the first of the month he goes round again, to see that they're all there. No one has asked him to. He calls it the long watch.` },
+      use: { label: 'Leave "Lastlight" where it is', hint: 'He means to go back. So do they.', line: 'Give him a wall that faces north. He\'d be no use to you anywhere else.', effects: [{ manpower: 4 }, { honor: 2 }, { commons: 2 }],
+        outcome: `He nods, and puts the book away inside his coat. He takes the north wall, with everyone who can hold a spear. They keep their own hours up there. At dusk somebody calls out "Beacon!", every night, and they all turn round and look.` },
+    },
+  },
   post: {
     title: 'Told not to sit down', by: 'marshal',
     text: `Your riders have found them: twenty-six men, in a hollow, standing in a ring with their backs to each other. They'd been told that you mustn't sit down. They had been standing for two nights. It took some time to make them understand that they could stop. The sergeant asks if he's to go back up.`,
@@ -224,7 +297,7 @@ faced({
 });
 
 faced({
-  id: 'town_road_lost', kind: 'chain', once: false, cooldown: 0, scene: 'field',
+  id: 'town_road_lost', kind: 'chain', once: false, cooldown: 0, scene: 'field', when: S => !shutIn(S),
   options: [{ id: 'names', advocate: 'warden' }, { id: 'search', advocate: 'marshal' }, { id: 'stop', advocate: 'whisperer' }],
 }, roadFace, {
   grey0: {
@@ -297,6 +370,18 @@ faced({
         outcome: `He holds up the bill the whole way to the gate. After that no one comes to sell you your own people. Now and then you hear of them: a groom in one town, a cook in another, who has your way of talking.` },
       stop: { label: 'Send him for the rest', hint: 'He knows the trade. It will not be cheap.', line: 'He\'s a leech. Leeches know where the blood is. Use him.', effects: [{ gold: -55, scale: true }, { commons: 7 }, { honor: 3 }, { pop: 1, p: 'seat' }],
         outcome: `They come in by tens and twenties, all that season, and the price goes up each time, because the market has heard who's buying. By the end you have most of the women, and no children. The children had gone in the first week.` },
+    },
+  },
+  watch: {
+    title: 'Every name in it', by: 'petitioner', name: 'The sergeant',
+    text: `The sergeant has come back with the watch book, and eleven men. They met the village at the second milestone, he says, all of it, going the other way. He called them, one after another, out of the book. He knows every one. Some of them turned their heads. He'd like to go on calling, if you'll let him have the wall.`,
+    a: {
+      names: { label: 'Let him have the wall', hint: 'It is four hundred names.', line: 'Let him. It\'s only what we do with the bell.', effects: [{ commons: 4 }, { keepers: 4 }],
+        outcome: `He reads until his voice goes. Then a girl from the kitchens reads, holding the page up to the lamp. It takes three nights. On the last of them somebody answers, out in the dark. It's one boy. He'd heard his name, he says.` },
+      search: { label: 'Give him thirty men', hint: 'He wants to walk beside them, and call.', line: 'He\'s going, whatever we say. I\'d sooner he had thirty with him.', effects: [{ manpower: -2 }, { honor: 5 }],
+        outcome: `They catch up with them on the moor, and walk beside them for a night and half a day, calling. Nineteen stop. He crosses off the others himself, sitting on a wall, and has every man who was there put his name to it.` },
+      stop: { label: 'Take the book, until he sleeps', hint: 'He hasn\'t, since it fell.', line: 'He reads it to anyone who stands still. The whole wall has it by heart.', effects: [{ dread: 5 }, { commons: -5 }], hidden: [{ grey: -6 }],
+        outcome: `It's locked in the exchequer. He doesn't object. At dusk he's on the wall again, with nothing in his hands, saying them. He has got as far as the letter M before anyone notices that he isn't reading.` },
     },
   },
   post: {
@@ -372,7 +457,7 @@ faced({
   harrowdale: {
     title: 'Home', text: homeText,
     a: {
-      open: { label: 'Bake it, for everyone', hint: 'The whole cart, tonight.', line: 'Bake it. You can be sensible with the second cart.', effects: [{ grain: -8 }, { commons: 8 }, { unrest: -14, p: 'ctx' }],
+      open: { label: 'Bake it, for everyone', hint: 'The whole cart, tonight.', line: 'Bake it. You can be sensible with the second cart.', effects: [{ grain: -8, if: S => S.res.grain >= 8 }, { commons: 8 }, { unrest: -14, p: 'ctx' }],
         outcome: `It's cut in pieces the size of a thumbnail, so that it'll go round the yard. You get one, like the rest. It has grit in it. People stand there with their eyes shut. No one wants to be the first to swallow.` },
       dead: { label: 'Ride out there today', hint: 'Without the heralds.', effects: [{ honor: 4 }, { commons: 5 }, { unrest: -10, p: 'ctx' }],
         outcome: `You're on Harrow bridge by noon. They're mending it. A man hands you a stone, without seeing who you are, and you put it in where he points. "Other way up," he says. Then he does see. You turn it the other way up.` },
@@ -394,20 +479,25 @@ faced({
 });
 function homeFace(S, c) { return c.p === 'harrowdale' || c.p === 'lastlight' ? c.p : c.foe === 'grey' || RUIN.indexOf(c.p) >= 0 ? 'empty' : 'town'; }
 
+// Each of the three is told once a reign: whichever fits best and hasn't been told
+const stillGone = (S, c) => {
+  const fits = (CORE.indexOf(c.p) >= 0 ? ['core'] : []).concat(c.foe && c.foe !== 'grey' ? ['foe'] : ['grey']);
+  return fits.filter(k => !flag(S, 'told_' + k))[0] || (flag(S, 'told_grey') ? fits[0] : 'grey');
+};
 faced({
   id: 'never_came', kind: 'chain', once: false, cooldown: 0, scene: 'hall',
-  when: (S, c) => !!c.p && !owns(S, c.p) && ((S.court || []).filter(x => x.id === 'never_came')[0] || { ctx: c }).ctx.p === c.p,      // two towns lost in one season: only the first is spoken of
+  when: (S, c) => !!c.p && !owns(S, c.p) && !flag(S, 'told_' + stillGone(S, c)) && ((S.court || []).filter(x => x.id === 'never_came')[0] || { ctx: c }).ctx.p === c.p,      // two towns lost in one season: only the first is spoken of
   options: [{ id: 'own', advocate: 'warden' }, { id: 'again' }, { id: 'quiet', advocate: 'whisperer' }],
-}, (S, c) => (CORE.indexOf(c.p) >= 0 ? 'core' : c.foe && c.foe !== 'grey' ? 'foe' : 'grey'), {
+}, stillGone, {
   grey: {
     title: 'The new play',
     text: (S, c) => `The players have done the old one about the miller's wives, and now they do a new one. A man in a paper crown puts up his hand, and swears to go back to ${town(c)}. Then he sits down to supper. He's still eating at the end. People laugh, at first. The families from there have the front bench.`,
     a: {
-      own: { label: 'Stand up, and say so', hint: 'That you swore it, and you can\'t.', line: 'They\'ve known it for a year, {grace}. They\'re waiting for you to.', effects: [{ commons: -5 }, { honor: 5 }],
+      own: { label: 'Stand up, and say so', hint: 'That you swore it, and you can\'t.', line: 'They\'ve known it for a year, {grace}. They\'re waiting for you to.', effects: [{ commons: -5 }, { honor: 5 }], hidden: [{ flag: 'told_grey' }],
         outcome: `You stand up in your place. You swore it, you say, and you can't do it. The player takes off his crown. A woman on the front bench tells her husband that he can go and unpack.` },
-      again: { label: 'Swear it again', hint: 'Now, in front of all of them.', effects: [{ commons: 3 }, { honor: -7 }],
+      again: { label: 'Swear it again', hint: 'Now, in front of all of them.', effects: [{ commons: 3 }, { honor: -7 }], hidden: [{ flag: 'told_grey' }],
         outcome: `You say it again, there and then, with everyone turned round on the benches to hear you. They clap. They've been clapping all evening, and it's the same clap.` },
-      quiet: { label: 'Have him arrested', hint: 'There is an old law about players.', line: 'It will be all over the north by the new moon. Unless it isn\'t.', effects: [{ dread: 7 }, { commons: -8 }, { honor: -5 }],
+      quiet: { label: 'Have him arrested', hint: 'There is an old law about players.', line: 'It will be all over the north by the new moon. Unless it isn\'t.', effects: [{ dread: 7 }, { commons: -8 }, { honor: -5 }], hidden: [{ flag: 'told_grey' }],
         outcome: `He loses his tongue for it. That's the old law. The same week the play is done again, in a barn, and then in a good many barns. No one speaks his part. They leave a gap where it was, and wait, and go on.` },
     },
   },
@@ -415,11 +505,11 @@ faced({
     title: 'Sewn into a hem', by: 'whisperer',
     text: (S, c) => `A letter has come out of ${town(c)}, sewn into a hem. It's from the people you swore to. "We've kept the back gate off its bar since you said it. We take it in turns to sit there at night. Last week they caught the one who was sitting there. We've put another. Please tell us if we ought to go on."`,
     a: {
-      own: { label: 'Tell them to stop', hint: 'It would be the truth.', line: 'Tell them. They\'re dying of a thing you said on a step.', effects: [{ commons: -5 }, { honor: 5 }],
+      own: { label: 'Tell them to stop', hint: 'It would be the truth.', line: 'Tell them. They\'re dying of a thing you said on a step.', effects: [{ commons: -5 }, { honor: 5 }], hidden: [{ flag: 'told_foe' }],
         outcome: `You write that they should stop. The woman who's to carry it can't read, and asks you what it says, in case she has to swallow it. You tell her. She thinks about that. Then she asks if you've anyone else who could take it.` },
-      again: { label: 'Tell them to go on', hint: 'You may be there by the summer.', effects: [{ commons: 2 }, { honor: -7 }],
+      again: { label: 'Tell them to go on', hint: 'You may be there by the summer.', effects: [{ commons: 2 }, { honor: -7 }], hidden: [{ flag: 'told_foe' }],
         outcome: `"Keep it open," you write. "We are coming." You mean it, too, while the ink's wet. Later in the year you hear that they've caught the second one, and the third. The gate was off its bar each time.` },
-      quiet: { label: 'Burn the letter', hint: 'Only two of you have read it.', line: 'I can forget that I read it. I\'m told that I\'m good at it.', effects: [{ honor: -5 }, { dread: 2 }],
+      quiet: { label: 'Burn the letter', hint: 'Only two of you have read it.', line: 'I can forget that I read it. I\'m told that I\'m good at it.', effects: [{ honor: -5 }, { dread: 2 }], hidden: [{ flag: 'told_foe' }],
         outcome: `It goes in the fire. The next one comes a month later, and then another. They get shorter. After that there's a hem with nothing in it. {whisperer} has unpicked it all the way round, to be sure.` },
     },
   },
@@ -427,11 +517,11 @@ faced({
     title: 'Your own words',
     text: (S, c) => `They've stopped asking you. At one time it was the first thing that anyone said, at the well, in the yard, when you went by. How soon? Now there's a stone inside the gate. It has ${town(c)} cut on it, and the words that you swore, and the day. They paid for it in pennies. The mason has left some room underneath.`,
     a: {
-      own: { label: 'Cut the last line yourself', hint: 'Two words would do it.', line: 'Take a cloth for your hands. It\'s harder than it looks, stone.', effects: [{ commons: -5 }, { honor: 6 }],
+      own: { label: 'Cut the last line yourself', hint: 'Two words would do it.', line: 'Take a cloth for your hands. It\'s harder than it looks, stone.', effects: [{ commons: -5 }, { honor: 6 }], hidden: [{ flag: 'told_core' }],
         outcome: `You go down there with a chisel, and a mason to show you how. It takes you all morning to cut three words. "I could not." There's a crowd by the end. They've left you plenty of room.` },
-      again: { label: 'Have the day recut', hint: 'As though you had sworn it last week.', effects: [{ commons: -2 }, { honor: -7 }],
+      again: { label: 'Have the day recut', hint: 'As though you had sworn it last week.', effects: [{ commons: -2 }, { honor: -7 }], hidden: [{ flag: 'told_core' }],
         outcome: `It's cleverly done, and you'd have to know. But they paid for that stone, and they know. In the morning there's a row of pennies along the top of it. They stay there. Not even the children take them.` },
-      quiet: { label: 'Take the stone away', hint: 'At night, with a cart.', line: 'I would. It\'s the first thing that every envoy sees.', effects: [{ dread: 5 }, { commons: -8 }, { honor: -4 }],
+      quiet: { label: 'Take the stone away', hint: 'At night, with a cart.', line: 'I would. It\'s the first thing that every envoy sees.', effects: [{ dread: 5 }, { commons: -8 }, { honor: -4 }], hidden: [{ flag: 'told_core' }],
         outcome: `It's dropped in the river, after dark. In the morning there's a square of bare earth inside the gate, and people are walking round it. By the next year the grass has grown over it. They still walk round it.` },
     },
   },
@@ -440,6 +530,9 @@ faced({
 // ---------------------------------------------------------------------------------------- the bill
 const mine = how => (S, c) => !!c.p && owns(S, c.p) && CORE.indexOf(c.p) < 0 && RUIN.indexOf(c.p) < 0 && (!S.prov[c.p].how || S.prov[c.p].how === how);
 const bySort = (S, c) => sortOf(c.p);
+// who kept house and land there when you spared the place (their own scenes are in data/places.js)
+const SPARED = { crownmarch: 'the horse-master', goldmead: 'the great farmer', redwater: 'the burgess', candlemarch: 'the prioress', pilgrimsway: 'the innkeeper', thornwood: 'the head warden', stagholt: 'the keeper of the hall', elderglade: 'the eldest of the glade' };
+const spared = c => SPARED[c.p] || 'the landlord';
 faced({
   id: 'town_spared', kind: 'chain', fired: 'engine', once: false, cooldown: 0, scene: 'council', when: mine('spare'),
   options: [{ id: 'hard', advocate: 'marshal' }, { id: 'deal', advocate: 'whisperer' }, { id: 'let', advocate: 'chancellor' }],
@@ -457,15 +550,15 @@ faced({
     },
   },
   land: {
-    title: 'Whose gate it was', by: 'petitioner', name: 'Two people at once',
-    text: (S, c) => `"It's my land," says the lord you spared. "He opened the gate to you!" the woman is shouting. "My husband! He opened it, and this one has put us on the road for that!" "My gate," says the lord. Behind her there are thirty families from ${town(c)}, with all that they own. They had thought that it was you who won.`,
+    title: 'Who held the lantern', by: 'petitioner', name: 'Two people at once',
+    text: (S, c) => `"It's my land," says ${spared(c)}. "He held the lantern for you!" the woman is shouting. "My husband! He showed your men the way in, and we've been put on the road for it!" "My land," says ${spared(c)}. Behind the other one there are thirty families from ${town(c)}, with all that they own. They had thought that it was you who won.`,
     a: {
-      hard: { label: 'Give them the land', hint: 'He has friends. They have land, too.', line: 'They bled for you. He sat behind his shutters to see who\'d win.', effects: [{ lords: -9 }, { commons: 7 }, { unrest: -8, p: 'ctx' }],
-        outcome: `You give it to them, there, in writing. The lord bows. That winter three of his friends can't send you the men they had promised. The thirty families plough their land together, all the first year, with one of them always at the gate.` },
-      deal: { label: 'Find them another place', hint: 'You have some land by a marsh.', line: 'Then he has his land, and they have some land. Everyone can say something.', effects: [{ gold: -25, scale: true }, { commons: 2 }, { lords: 3 }],
+      hard: { label: 'Give them the land', hint: 'The lords will hear of it. They have land, too.', line: 'They bled for you. That one sat indoors, to see who\'d win.', effects: [{ lords: -9 }, { commons: 7 }, { unrest: -8, p: 'ctx' }],
+        outcome: `You give it to them, there, in writing. The other one bows. That winter three great houses can't send you the men they had promised. The thirty families plough their land together, all the first year, with one of them always watching the road.` },
+      deal: { label: 'Find them another place', hint: 'You have some land by a marsh.', line: 'Then one has the land, and the others have some land. Everyone can say something.', effects: [{ gold: -25, scale: true }, { commons: 2 }, { lords: 3 }],
         outcome: `They thank you for it. The husband goes to see it first, and comes back, and tells her that it's fine. He tells her so several times. She's a farmer's daughter. She has seen what he's got under his nails.` },
-      let: { label: 'The law is with him', hint: 'You signed his paper yourself.', line: 'You spared him, in writing. If that\'s worth nothing, so is every other paper.', effects: [{ lords: 7 }, { commons: -8 }, { unrest: 7, p: 'ctx' }],
-        outcome: `They go out past your guards in a long line. The husband goes last. He stops at your own gate, and puts his palm flat against it, and pushes, to see how it's hung. Then he goes on after the rest.` },
+      let: { label: 'The law is the law', hint: 'You signed the paper yourself.', line: 'It\'s in writing. If that\'s worth nothing, so is every other paper.', effects: [{ lords: 7 }, { commons: -8 }, { unrest: 7, p: 'ctx' }],
+        outcome: `They go out past your guards in a long line. The husband goes last. He has the lantern with him. In your gateway he holds it up, from habit, for the others to see the step. Then he blows it out.` },
     },
   },
   hold: {
@@ -575,7 +668,7 @@ const count = S => IDS.concat('cinderfell').filter(p => owns(S, p)).length;
 decision({
   id: 'seat_grown', kind: 'story', aside: true, order: 60, title: 'Outside the wall', scene: 'village', speaker: 'none',
   trigger: S => S.t >= 8 && !!S.prov && !!S.prov.cinderfell && S.prov.cinderfell.pop >= 13,
-  text: `There's a second Cinderfell, outside the first. You walk through it at dusk: three streets, a well, a smithy, pigs. They came here for the work, and the city was full. A man is hanging a gate. You ask him what the place is called. "Here," he says. If anything ever comes down that road, this is what it comes to first.`,
+  text: S => `There's a second Cinderfell, outside the first. You walk through it at dusk: three streets, a well, a smithy, pigs. They came here for the work, and the city was full. A man is hanging a gate. You ask him what the place is called. "Here," he says. ` + (S.grey && S.grey.revealed ? `Whatever comes down that road comes to this first.` : `If anything ever comes down that road, this is what it comes to first.`),
   options: [
     { id: 'wall', label: 'Build the wall round them', hint: 'A new one, a mile long.', req: wallsFull,
       effects: [{ gold: -110 }, { mat: -20 }, { fort: 1, p: 'seat', if: S => fortOf(S) < 3 }, { commons: 4 }], hidden: [],

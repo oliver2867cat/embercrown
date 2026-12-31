@@ -48,11 +48,11 @@ const nFoe = f => f.est.length + (f.unknown || 0);
 // both sides, one against the other. foe: null while the scouts are still counting
 function duel(mine, foe, names) {
   return '<div class="duel"><div class="side">' + mySigil(48) + '<b>' + esc(names.mine) + '</b><span>' + esc(mine.n ? companies(mine.n) : 'Nobody') + '</span></div><span class="versus">' + icon('attack', { size: 28 }) + '</span>' +
-    '<div class="side">' + ownerSigil(names.owner, 48) + '<b>' + esc(names.foe) + '</b><span>' + (foe ? (foe.exact && !foe.unknown ? '' : 'about ') + companies(nFoe(foe)) : '\u2026') + '</span></div></div>' +
+    '<div class="side">' + ownerSigil(names.owner, 48) + '<b>' + esc(names.foe) + '</b><span>' + (foe ? ((foe.exact && !foe.unknown) || foe.watch === nFoe(foe) ? '' : 'about ') + companies(nFoe(foe)) : '\u2026') + '</span></div></div>' +
     '<div class="forces">' + column(mine.units, 0, 'player') + (foe ? column(foe.est, foe.unknown, names.owner) : '<ul class="force"><li class="r-more">The scouts are counting them.</li></ul>') + '</div>';
 }
-const reckoning = f => '<p class="known">' + icon('spy', { size: 18 }) + '<span>' + esc((f.leader ? 'Led by ' + f.leader + '. ' : '') + (f.exact ? 'Every company of theirs is known.' : cap1(f.by) + ' makes it about ' + companies(nFoe(f)) + '.') +
-  (f.watch !== null && f.watch !== undefined && !f.exact ? ' The watch counts ' + f.watch + '.' : '') + (f.habit ? ' How they fight: ' + low1(f.habit) : '')) + '</span></p>';
+const reckoning = f => '<p class="known">' + icon('spy', { size: 18 }) + '<span>' + esc((f.leader ? 'Led by ' + f.leader + '. ' : '') + (f.exact ? 'Every company of theirs is known.' : cap1(f.by) + ' makes it ' + (f.watch === null || f.watch === undefined ? 'about ' : '') + companies(nFoe(f)) + '.') +
+  (f.watch !== null && f.watch !== undefined && !f.exact ? ' The men in your watchtower count ' + f.watch + '.' : '') + (f.habit ? ' How they fight: ' + low1(f.habit) : '')) + '</span></p>';
 
 // The rules fight a battle many times over to say how it would go, a small portion at every call (odds.sure is false until they are
 // done). A tap must never wait for it: the page rises without the odds, then shows them, then only that one line is laid again
@@ -94,6 +94,24 @@ function count(work, said) {
     count(work, due ? now : said);
   }, 24);
 }
+// The captains line everybody up before a battle begins (formOf in js/engine/war/intel.js), by the same trial battles as the odds. Whoever
+// gives the word before they know how they will stand waits for them, and is told so. Done inside the tap, the page would stand still.
+let waits = null;
+function whenLined(key, work, go) {
+  const open_ = JSON.stringify(U.sheets), of = S, step = () => {
+    if (waits !== key) return;
+    if (S !== of || JSON.stringify(U.sheets) !== open_) { waits = null; return; }          // whoever gave it has gone back
+    let x = null;
+    try { x = work(); } catch (e) { console.error(e); }
+    if (x && x.odds && x.odds.lined === false) { setTimeout(step, 0); return; }
+    waits = null; answer.key = null; go();
+  };
+  waits = key;
+  const x = work();
+  if (x && x.odds && x.odds.lined === false) { render(); setTimeout(step, 30); return; }
+  waits = null; answer.key = null; go();
+}
+const patience = () => foot({ right: btn({ kind: 'primary', label: 'One moment', why: 'The captains are lining everybody up.' }) });
 const men = p => (S.armies || []).filter(a => a.at === p).map(a => a.id + '.' + a.units.reduce((n, u) => n + u.men + (u.xp || 0) + (u.ready > S.t ? 0.5 : 0), 0)).join();
 const field = (...at) => [S.seed, S.t, at.map(p => p + men(p) + JSON.stringify([S.prov[p].fort, S.prov[p].b, S.prov[p].owner])).join('|')].join('/');
 export function oddsBar(o) {
@@ -127,7 +145,7 @@ const cost = (a, to) => (sally(a, to) ? 'What is left of your army goes back beh
   ' A company with fewer than one man in four still standing is gone for good.';
 
 sheet({
-  id: 'attack', size: 'full', help: 'host', title: (s, [id, to]) => (sally(army(id), to) ? 'Break the siege of ' : army(id) && army(id).siege && army(id).at === to ? 'The siege of ' : S.prov[to] && S.prov[to].owner === 'grey' ? 'Into the mist at ' : 'Attack ') + place(to).name,
+  id: 'attack', size: 'full', help: 'host', title: (s, [id, to]) => (sally(army(id), to) ? 'Break out of ' : army(id) && army(id).siege && army(id).at === to ? 'The siege of ' : S.prov[to] && S.prov[to].owner === 'grey' ? 'Into the mist at ' : 'Attack ') + place(to).name,
   sub: (s, [id, to]) => { const I = place(to); return I.terrainName ? (S.prov[to].owner === 'player' ? '' : cap1(I.ownerName) + ' \u00B7 ') + (S.prov[to].owner === 'player' ? I.terrainName : low1(I.terrainName)) + (I.fort ? ' \u00B7 walls ' + I.fort : ' \u00B7 no walls') : ''; },
   render(s, u, [id, to]) {
     const { a, both, P } = plan(id, to) || {}, I = place(to);
@@ -154,6 +172,7 @@ sheet({
     const q = plan(id, to), P = q && q.P, m = P && !P.off && modeOf(P), go = 'war:go:' + id + ':' + to + ':';
     if (!m || m.off) return foot({ left: btn({ label: 'Back', u: 'back' }), right: btn({ kind: 'primary', label: P ? 'Not this season' : 'One moment', why: P ? P.off || (m && m.off) || 'It cannot be done today.' : 'The captains are still weighing it.' }) });
     if (m.k === 'siege') return foot({ left: btn({ label: 'Back', u: 'back' }), right: btn({ kind: 'primary', label: 'Lay siege with ' + companies(q.a.n), u: go + 'siege' }) });
+    if (waits === go) return patience();
     return foot({ left: btn({ label: 'Send the captains', u: go + 'auto', cls: 'captains' }), right: btn({ kind: 'primary', label: 'Lead the attack', u: go + 'lead' }) });
   },
 });
@@ -163,7 +182,7 @@ const WAR = {
   go([id, to, how]) {
     const q = plan(id, to), P = q && q.P;
     if (!P || P.off) return;
-    const m = modeOf(P), act = Object.assign({}, m.act, how === 'auto' ? { auto: true } : null), order = () => {
+    const m = modeOf(P), act = Object.assign({}, m.act, how === 'auto' ? { auto: true } : null), order = () => (m.k === 'siege' ? send() : whenLined('war:go:' + id + ':' + to + ':', () => ask('battlePreview', null, S, id, to, q.both), send)), send = () => {
       const was = U.sheets;
       U.sheets = [];
       const r = dispatch(act);
@@ -180,7 +199,7 @@ const WAR = {
   defend([how]) {
     const D = defence();
     if (!D) { dispatch({ type: 'defend', i: 0, auto: true }); return; }
-    const m = D.modes.filter(x => x.k === how)[0], go = () => dispatch(m.act);
+    const m = D.modes.filter(x => x.k === how)[0], go = () => whenLined(defKey(S.pendingBattles[0]), defence, () => dispatch(m.act));
     if (how === 'lead' || (D.odds.percent >= 55 && !D.odds.early && !D.fatal)) { go(); return; }
     dialog({ title: 'Let them fight it without you?', text: 'You will see only how it ended. ' + D.stake, acts: [{ label: 'Let them command', kind: 'danger', run: go }, { label: 'I will command' }] });
   },
@@ -208,7 +227,7 @@ card({
     return stageCard({
       cls: 'defend' + (D.fatal ? ' fatal' : ''), scene: sceneOf(D, x), mark: ownerSigil(D.foe.owner, 44), title: D.title, who: n > 1 ? 'The first of ' + n + ' attacks' : D.ground.name + ' \u00B7 ' + low1(D.weather.name), text: standing(D),
       after: '<div class="defence">' + oddsBar(D.odds) + '<p class="stake' + (D.fatal ? ' bad' : '') + '">' + icon('warning', { size: 18 }) + '<span>' + esc(D.stake) + '</span></p>' + duel(D.mine, D.foe, { mine: 'Yours', foe: D.foe.name, owner: D.foe.owner }) + reckoning(D.foe) + '</div>',
-      foot: foot({ left: btn({ label: 'Captains command', u: 'war:defend:auto', cls: 'captains' }), right: btn({ kind: 'primary', label: 'Take command', u: 'war:defend:lead' }) }),
+      foot: waits === defKey(x) ? patience() : foot({ left: btn({ label: 'Captains command', u: 'war:defend:auto', cls: 'captains' }), right: btn({ kind: 'primary', label: 'Take command', u: 'war:defend:lead' }) }),
     });
   },
   mount() { audio.cue('warn'); audio.bed('wind'); },
@@ -229,12 +248,12 @@ const LEAD = { walls: 'walls', grain: 'grain', host: 'host', folk: 'realm', alli
 sheet({
   id: 'north', size: 'full', help: 'host', title: 'What is coming', sub: () => { const N = ask('northInfo', null, S); return N ? N.when : ''; },
   render() {
-    const N = ask('northInfo', null, S), R = ask('readiness', null, S), F = ownFront();
+    const N = ask('northInfo', null, S), R = ask('readiness', null, S), F = ownFront(), warded = (S.grey && S.grey.frozen) || 0;
     if (!N) return para('Nobody has spoken of it yet.');
     return '<div class="north-sheet">' + hero({ scene: 'wall', cls: 'north-hero', html: seasonsLeft(N) + '<p>' + esc(N.text) + '</p>' + (N.companies ? '<p class="north-count">' + esc('They have been counted: about ' + companies(N.companies) + '.') + '</p>' : '') }) +
       (R ? section('Ready for it?', '<p class="ready-why">Five things decide the last night: walls, bread, soldiers, your own people, and friends. Each can bring so much and no more. The bars show what they have brought, and what is still to be had.</p><div class="ready-head"><b>' + R.total + '</b><span>of 100</span><em>' + esc(R.label) + '</em></div>' + meter({ value: R.total, tone: 'frost', label: 'Ready' }) + '<div class="ready-lines">' + R.lines.map(l => '<button type="button" class="ready-line" data-u="go:' + TO[l.k] + '">' + mark(LEAD[l.k], 20) + '<span class="ready-text"><span class="ready-top"><b>' + esc(l.text) + '</b><span>' + l.have + ' of ' + l.max + '</span></span>' + meter({ value: l.have, max: l.max, tone: l.have >= l.max ? 'good' : 'frost', label: l.text }) +
         '<small>' + esc(l.why.replace(/(^|\s)-(\d)/g, '$1\u2212$2')) + '</small>' + (l.more ? '<small class="ready-more">' + esc(l.more) + '</small>' : '') + '</span></button>').join('') + '</div>') : '') +
-      (F.length ? section('Along your border', '<div class="rows">' + F.map(f => '<button type="button" class="row" data-u="select:prov:' + f.p + '"><span class="row-lead">' + icon('fog', { size: 24 }) + '</span><span class="row-text"><span class="row-title">' + esc(place(f.p).name) + '</span><span class="row-sub' + (f.soon ? ' bad' : '') + '">' + esc(f.text) + '</span>' +
-        (f.known && f.known.have ? meter({ value: f.known.percent, tone: f.soon ? 'bad' : 'frost', label: 'The weight upon it' }) + '<span class="row-sub">' + esc(f.known.have + ' of the ' + f.known.need + ' it can bear, and ' + f.known.gain + ' more each season') + '</span>' : '') + '</span>' + icon('chevron-right', { size: 18, cls: 'row-go' }) + '</button>').join('') + '</div>') : '') + '</div>';
+      (F.length ? section('Along your border', (warded ? '<p class="ready-why">Your ward still holds. No mist gathers on your land for ' + (warded === 1 ? 'one more season' : warded + ' more seasons') + '.</p>' : '') + '<div class="rows">' + F.map(f => '<button type="button" class="row" data-u="select:prov:' + f.p + '"><span class="row-lead">' + icon('fog', { size: 24 }) + '</span><span class="row-text"><span class="row-title">' + esc(place(f.p).name) + '</span><span class="row-sub' + (f.soon ? ' bad' : '') + '">' + esc(f.text) + '</span>' +
+        (f.known && f.known.have ? meter({ value: f.known.percent, tone: f.soon ? 'bad' : 'frost', label: 'The weight upon it' }) + '<span class="row-sub">' + esc(f.known.have + ' of the ' + f.known.need + ' it can bear' + (f.known.gain ? ', and ' + f.known.gain + ' more each season. ' + (f.soon ? 'About ' + companies(f.known.size) + ' would come, and an army that stands there can beat them.' : f.known.left > 12 ? 'It will hold for years.' : 'It will hold for about ' + (f.known.left === 1 ? 'one season.' : f.known.left + ' seasons.')) : '.')) + '</span>' : '') + (f.known && f.known.helps.length && (f.known.have || f.soon) ? '<span class="row-sub helps">' + esc('What helps: ' + f.known.helps.join(', ') + '.') + '</span>' : '') + '</span>' + icon('chevron-right', { size: 18, cls: 'row-go' }) + '</button>').join('') + '</div>' + (warded ? '' : btn({ kind: 'quiet', wide: true, label: 'Ask the fire to ward the border', u: 'go:seg:realm:hearth' }))) : '') + '</div>';
   },
 });

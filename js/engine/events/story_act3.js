@@ -2,7 +2,7 @@
 // The second beacon, the one at the edge, the bread and honey, the wall and the fire are in spine.js; the last evening
 // is in north.js. Short, and every card is about giving something up. Spoilers throughout.
 import { decision, wall } from '../events.js';
-import { HOUSE } from '../data/houses.js';
+import { HOUSE, standsIn } from '../data/houses.js';
 import { home, bond, flag, who, chose, seen, rel, status, revealed, owns, hostIn, lastOne, knowsCompany } from '../data/storylib.js';
 
 const last = S => S.t >= 28 && revealed(S);
@@ -90,7 +90,7 @@ const gone = S => [['lastlight', 'Lastlight'], ['harrowdale', 'Harrowdale']].fil
 decision({
   id: 'due_restorer', kind: 'story', title: 'A thumb on the map', scene: 'council', speaker: 'marshal', order: 5, long: true,
   trigger: S => S.t >= 29 && !!chose(S, 'act_three') && open(S, 'vow_restorer'),
-  text: S => (gone(S).length ? `You swore, the day you were crowned, to hold every acre of it. You don't hold ` + gone(S).join(' or ') + ` any more. ` : `You swore, the day you were crowned, to hold every acre of it. `) + `{marshal} has drawn a line on the map, and it is a good line, with walls along it, and enough people to stand on them. There are four villages on the wrong side. {marshal} has put a thumb over the names, and hopes that you haven't noticed.`,
+  text: S => (gone(S).length ? `You swore, the day you were crowned, that the March would be whole again. You don't hold ` + gone(S).join(' or ') + ` any more. ` : `You swore, the day you were crowned, that the March would be whole again, every acre of it. `) + `{marshal} has drawn a line on the map, and it is a good line, with walls along it, and enough people to stand on them. There are four villages on the wrong side. {marshal} has put a thumb over the names, and hopes that you haven't noticed.`,
   options: [
     { id: 'hold', label: S => (whole(S) ? 'Hold every acre' : 'Hold what is left'), hint: S => (whole(S) ? 'You said it on your first day. Nobody made you.' : 'And have the rest back, or you have broken your word.'),
       effects: [{ keepOath: 'vow_restorer', if: whole }, { do: 'ready', k: 'walls', n: -5 }], hidden: [],
@@ -156,12 +156,12 @@ decision({
   ],
 });
 decision({
-  id: 'malachars_light', kind: 'story', title: 'He has brought the list', scene: 'hearth', speaker: 'sarn', order: 8,
+  id: 'malachars_light', kind: 'story', title: S => (flag(S, 'malachar_held') ? 'He has written the list' : 'He has brought the list'), scene: 'hearth', speaker: 'sarn', order: 8,
   trigger: S => S.t >= 30 && !!chose(S, 'act_three') && !!status(S, 'sarn') && (status(S, 'sarn') !== 'war' || !!flag(S, 'malachar_held')),
   text: S => (flag(S, 'malachar_held')
     ? `Malachar has asked to see you, from his cell. One great burning would do it, he says, from every Hearth at once. `
     : `The Luminary has come at night, on foot, and sent his people home. One great burning would do it, he says, from every Hearth at once. `) +
-    `They would be gone by midnight. About a third of your own people wouldn't see the spring. He says it gently. He has brought the list. "I'm on it," says Malachar. "I wouldn't ask you otherwise."`,
+    `They would be gone by midnight. About a third of your own people wouldn't see the spring. He says it gently. ` + (flag(S, 'malachar_held') ? `They've let him have ink, and he has made the list. ` : `He has brought the list. `) + `"I'm on it," says Malachar. "I wouldn't ask you otherwise."`,
   options: [
     { id: 'yes', label: 'Do it', hint: 'It would work. A third of your own go too.',
       effects: [{ do: 'ready', k: 'host', n: 15 }, { ember: 6 }, { honor: -10 }], hidden: [{ flag: 'chose_fire' }, { flag: 'malachar', v: 'yes' }, { ash: 20 }], agenda: null,
@@ -182,13 +182,13 @@ decision({
   text: `There are two hundred sacks left at the back of the tithe barn, each with a bit of red string round its neck. It is the seed corn. If you eat it there will be bread until the thaw, and nothing to put in the ground after it. {chancellor} has brought one up to show you. People keep finding reasons to go past the door.`,
   options: [
     { id: 'eat', label: 'Eat it', hint: 'There has to be somebody left to plant it.',
-      effects: [{ grain: 30 }, { commons: 5 }, { honor: -4 }], hidden: [{ flag: 'seed', v: 'eaten' }],
+      effects: [{ grain: 40 }, { commons: 5 }, { do: 'seed' }], hidden: [{ flag: 'seed', v: 'eaten' }],
       outcome: `It makes good bread. Everybody says so. For weeks afterwards you see the string about the place. It is round parcels, and in little girls' hair.` },
     { id: 'leave', label: 'Leave the string on', hint: 'They would be hungrier, on the wall.',
       effects: [{ commons: -4 }, { do: 'ready', k: 'folk', n: 8 }], hidden: [{ flag: 'seed', v: 'kept' }],
       outcome: `By the evening it is all over the town that you wouldn't touch it, and they grumble. Then you hear two men on the south stair having an argument, about what they are going to put in the lower field in the spring.` },
     { id: 'south', label: 'Send it south', hint: 'Where there will be people to plant it.',
-      effects: [{ honor: 4 }, { rel: 6, house: 'all' }, { do: 'ready', k: 'folk', n: -2 }], hidden: [{ flag: 'seed', v: 'south' }],
+      effects: [{ honor: 6 }, { rel: 8, house: 'all' }, { do: 'seed' }], hidden: [{ flag: 'seed', v: 'south' }],
       outcome: `It goes down the river in a boat by itself, with a letter to say what sort it is, and how deep. {chancellor} wrote the letter. "It's a very forgiving sort of barley," says {chancellor}, to the window.` },
   ],
 });

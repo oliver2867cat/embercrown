@@ -158,7 +158,7 @@ function draw() {
 // The top bar is updated in place, so that its figures can count.
 const STOCKS = [['gold', 'Gold'], ['grain', 'Grain'], ['mat', 'Materials'], ['ember', 'Ember']];
 function net(k) {                                 // this season's expected change; the one place that knows ledger()'s shape
-  const L = ask('ledger', null, S);
+  const L = ask('lastEvening', false, S) ? null : ask('ledger', null, S);           // nothing comes in after the last evening
   if (!L) return null;
   const x = L[k] && typeof L[k] === 'object' ? L[k] : null;
   const v = x ? (x.net !== undefined ? x.net : x.total) : L.net ? L.net[k] : L.totals ? L.totals[k] : null;
@@ -445,14 +445,14 @@ Object.assign(verbs, {
     audio.cue('tap');
     saveU();
     const el = $('card').querySelector('.stagecard');
-    if (el && choose(el, d, now) && drawn.card) drawn.card.of.html = null; else render();
+    if (el && choose(el, d, now) && drawn.card) { drawn.card.of.html = null; laid = performance.now(); } else render();      // the answers have moved under the thumb: a double tap is one tap
   },
   nudge: () => {},
-  seal: () => {
+  seal: ([how]) => {
     const i = matter(), d = ask('courtInfo', [], S)[i], k = U.pick && U.pick.k;
     if (!d || !k) return;
     const at = $('card').querySelector('.option.on'), turn = (d.id.length * 7) % 13 - 6;
-    const r = dispatch({ type: 'answer', i, k }, { first: () => { audio.cue('seal'); return at ? fx.stamp(at, seal('crown', { size: 64, charge: S.opts.sigil }), turn) : null; } });
+    const r = dispatch(how === 'borrow' ? { type: 'answer', i, k, borrow: true } : { type: 'answer', i, k }, { first: () => { audio.cue('seal'); return at ? fx.stamp(at, seal('crown', { size: 64, charge: S.opts.sigil }), turn) : null; } });
     if (r && r.ok) { const o = d.options.find(x => x.id === k); set('signs', met(o && o.chips)); set('words', read(d.text)); U.card = null; U.pick = null; saveU(true); }
   },
   set: ([name, value]) => {
@@ -519,7 +519,10 @@ export function start(o) {
   watchPictures(document);
   applySettings();
   measure();
-  if (globalThis.ResizeObserver) new ResizeObserver(() => { measure(); settle(stage); }).observe(stage);
+  const again = () => { measure(); settle(stage); };
+  if (globalThis.ResizeObserver) new ResizeObserver(again).observe(stage);
+  // On a cold start the first page is laid before the typefaces are there. Once they have come it is measured again.
+  if (document.fonts && document.fonts.load) Promise.all(['400 16px Literata', 'italic 400 16px Literata', '600 16px Literata', '16px Marcellus'].map(f => document.fonts.load(f).catch(() => {}))).then(again);
 
   // An iPhone unlocks sound only inside a finished tap, and this has to run before the button's own cue.
   globalThis.addEventListener('click', () => audio.unlock(), true);

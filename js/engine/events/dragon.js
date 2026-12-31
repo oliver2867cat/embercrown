@@ -50,7 +50,7 @@ decision({
       advocate: 'marshal', advice: { marshal: 'One town, {grace}, and my lads come home. I\'m not proud of it. I\'d ask.' },
       outcome: `She asks how many people live there. You tell her, roughly. "No," says Seraphine. "How many." A clerk is sent for. She writes it on the inside of her wrist, and goes out to the dragon. He gets up slowly, because he's cold.` },
     { id: 'no', label: 'Tell her no', hint: S => (foe(S) && status(S, foe(S)) === 'war' ? 'Then it is your own people, a few at a time.' : 'Your lords will hear that you were offered it.'),
-      effects: [{ loseMen: 0.1, if: fighting }, { lords: -6 }, { honor: 6 }, { rel: 8, house: 'dravane' }], hidden: [{ flag: 'dragon_refused' }, { later: 'dragon_refused', in: 1 }],
+      effects: [{ loseMen: 0.1, if: fighting }, { lords: -6 }, { honor: 6 }, { rel: 8, house: 'dravane' }], hidden: [{ flag: 'dragon_refused' }, { later: 'dragon_refused', in: 2 }],
       advocate: 'chancellor', advice: { chancellor: 'A war can be paid for. I have never found which column that would go in.' },
       outcome: `"Right," says Seraphine. "Good." She eats everything that is on the table, standing up. Then she goes out to him. You can hear her through the door, telling him that he isn't wanted, over and over, in the voice that one uses to a horse.` },
     { id: 'scorn', label: 'Send them both away', hint: 'In front of your lords. They hate that animal.',
@@ -121,7 +121,8 @@ decision({
 // What burns with it: the best thing they had. One building, whichever of these is there.
 const BEST = ['farm', 'market', 'port', 'mine', 'workyard', 'granary', 'barracks', 'shrine', 'watchtower'];
 const best = (S, p) => BEST.filter(b => S.prov && S.prov[p] && S.prov[p].b && S.prov[p].b[b] > 0)[0];
-const LOSS = [{ pop: -3, p: 'ctx' }].concat(BEST.map(b => ({ raze: b, p: 'ctx', if: (S, c) => best(S, c.p) === b })), [{ grain: -14, scale: true }, { unrest: 14, p: 'ctx' }]);
+const DONE = 'This happened before you could answer.';
+const LOSS = [{ pop: -3, p: 'ctx' }].concat(BEST.map(b => ({ raze: b, p: 'ctx', if: (S, c) => best(S, c.p) === b })), [{ grain: -14, scale: true }, { unrest: 14, p: 'ctx' }]).map(e => Object.assign({ why: DONE }, e));
 const unsaid = S => ['peace', 'truce'].indexOf(status(S, 'dravane')) >= 0;
 const WAR = { war: 'dravane', if: unsaid };
 const MARK = PROVINCE_IDS.map(id => ({ flag: 'dragon_burned', v: id, if: (S, c) => c.p === id }))
@@ -131,7 +132,7 @@ const driven = S => status(S, 'dravane') === 'war' && (S.t >= (S.houses.dravane.
 const scorned = S => !!flag(S, 'dragon_scorned') && S.t > seen(S, 'dragon_offer');
 decision({
   id: 'dragon_comes', kind: 'story', title: 'Supper time', scene: 'burning', speaker: 'none', order: 2, urgent: true, long: true,
-  trigger: (S, c) => (!c || !c.p || owns(S, c.p)) && S.t >= 10 && S.t <= 32 && nest(S) && !flag(S, 'dragon_used') && !!mine(S) && (driven(S)
+  trigger: (S, c) => (!c || !c.p || owns(S, c.p)) && S.t >= 11 && S.t <= 32 && nest(S) && !flag(S, 'dragon_used') && !!mine(S) && (driven(S)
     || (unsaid(S) && rel(S, 'dravane') < 0 && scorned(S)) || (status(S, 'dravane') === 'peace' && from(S, 23, 4) && rel(S, 'dravane') <= -20 && !chose(S, 'dragon_offer'))),
   setup: S => { const p = mine(S); return p ? { p } : null; },
   text: S => `{p} burned in the time that it takes to say grace. They had just sat down. He came over it once, and turned, and came back. The man who has ridden here to tell you can't hear any more, so he is shouting it, and the whole hall knows when you do. On Saturday they were singing in here about Queen Seraphine's pet dragon. It has a chorus. ` +
@@ -238,7 +239,7 @@ decision({
 decision({
   id: 'fog_passage', kind: 'story', title: 'Keep to the left', scene: 'waste', speaker: 'none', order: 40, aside: true, long: true,
   trigger: S => from(S, 19, 4) && S.t <= 26 && seen(S, 'fog_seventh') < S.t - 1,
-  text: `Come in quickly, she says, and keep to the left. The house stands across the old north road, and both its doors are open, front and back, in any weather. After dark you stay out of the passage. If you shut a door they stand against it, and by morning the cold has come through. That was her mother. And if you see one you know, you never say the name. Her husband did. It stopped, and turned round. It's in the kitchen.`,
+  text: `Come in quickly, she says, and keep to the left. The house stands across the old north road, and both its doors are open, front and back, in any weather. After dark you stay out of the passage. If you shut a door they stand against it, and by morning the cold has come through. That's how she lost her mother. And if you see one you know, you never say the name. Her husband did. It stopped, and turned round. It's in the kitchen.`,
   options: [
     { id: 'kitchen', label: 'Go into the kitchen', hint: 'Her husband is in there with it.',
       effects: [{ honor: 5 }, { dread: 3 }, { lords: -4 }], 

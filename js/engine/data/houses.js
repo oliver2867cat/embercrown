@@ -2,7 +2,7 @@
 // worth (hosts, temper, starting relations) is in data/powers.js, which follows docs/spec/systems.md.
 //   name      in running text ("House Varkald", "the Stonekin"); fmt() capitalizes it at the start of a sentence
 //   short     on the map and in tight rows
-//   leader    in running text; leaderOf(S, id) also knows about a successor
+//   leader    in running text; leaderOf(S, id) also knows about a successor: heir, once the flag is set (or away: only for now), or gone(flags) is true
 //   people    what its folk are called
 //   captains  who leads its hosts, in the order they are used
 //   many      the name is a plural ("the Stonekin have"): see verb() and agree()
@@ -17,7 +17,7 @@ export const HOUSE = {
   },
   merrow: {
     id: 'merrow', kind: 'great', name: 'House Merrow', short: 'Merrow', people: 'Merrowmen', seat: 'heronsquay',
-    leader: 'Lady Ysolde', leaderFull: 'Lady Ysolde Merrow of the Heron Bank', pron: 'she',
+    leader: 'Lady Ysolde', leaderFull: 'Lady Ysolde Merrow, who owns the bank', pron: 'she',
     host: 'the Heron Companies', captains: ['Captain Quillon', 'Bettris Stane', 'the Factor\'s Hand'],
     word: 'Ships, wool and other people\'s debts. Yours among them.',
   },
@@ -36,7 +36,8 @@ export const HOUSE = {
   sarn: {
     id: 'sarn', kind: 'great', name: 'Sarn', short: 'Sarn', people: 'the Faithful', seat: 'dawnspire',
     leader: 'the Luminary', leaderFull: 'Malachar, Luminary of Sarn', pron: 'he',
-    host: 'the Lantern Host', captains: ['Castellan Orrin', 'Sister Verity', 'the Lamp-Marshal'],
+    heir: { gone: F => !!F.malachar_held || F.malachar === 'stays', leader: 'Sister Verity', leaderFull: 'Sister Verity, for the Luminary', pron: 'she' },
+    host: 'the Lantern Host', captains: ['Castellan Orrin', 'Sister Patience', 'the Lamp-Marshal'],
     word: 'The holy city. It burns more Ember in a week than you own.',
   },
   lanternford: {
@@ -64,9 +65,11 @@ export const GREY = { id: 'grey', kind: 'grey', name: 'the Grey', short: 'The Gr
 export function leaderOf(S, id, full) {
   const h = HOUSE[id];
   if (!h) return '';
-  const F = (S && S.flags) || {}, away = h.heir && !F[h.heir.flag] && F[h.heir.away], who = h.heir && (F[h.heir.flag] || away) ? h.heir : h;
+  const F = (S && S.flags) || {}, away = h.heir && h.heir.away && !F[h.heir.flag] && F[h.heir.away], who = standsIn(S, id) ? h.heir : h;
   return full ? (away ? who.awayFull : who.leaderFull) : who.leader;
 }
+// Is somebody else speaking for this house by now?
+export const standsIn = (S, id) => { const h = HOUSE[id] && HOUSE[id].heir, F = (S && S.flags) || {}; return !!h && !!(h.gone ? h.gone(F) : F[h.flag] || F[h.away]); };
 // a display name for any owner id
 export function ownerName(S, id, short) {
   if (id === 'player') return 'House ' + (S && S.opts ? S.opts.house : 'Aldane');

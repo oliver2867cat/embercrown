@@ -18,7 +18,7 @@ decision({
   }[chose(S, 'toll_chain')] || ``) + `Behind the table there are spears. In front of it is a queue of farmers with carts, in the rain. Every one of them has turned round to see what you'll do.`,
   options: [
     { id: 'clear', label: 'Clear the bridge', hint: 'Your first battle. Sir Brannoch will talk you through it.',
-      effects: [{ do: 'battle', foe: 'varkald', at: 'harrowdale', win: 'bridge_won', lose: 'bridge_lost', size: 0.7, kind: 'bridge' }, { rel: -6, house: 'varkald' }], hidden: [],
+      effects: [{ do: 'battle', foe: 'varkald', at: 'harrowdale', win: 'bridge_won', lose: 'bridge_lost', size: 0.7, kind: 'bridge', why: 'If you win, the road is free, and their toll box is yours. If you lose, you lose soldiers, but no land.' }, { rel: -6, house: 'varkald' }], hidden: [],
       advocate: 'marshal', advice: { marshal: 'You\'ll never get a better one to learn on.' },
       outcome: `There is a moment, just before, when you can hear the river, and somebody's cow. Then everyone is running, and so are you.` },
     { id: 'pay', label: 'Pay, and learn their faces', hint: 'The farmers will watch you do it.',
@@ -79,16 +79,16 @@ decision({
 
 // ------------------------------------------------------------------- the bank
 decision({
-  id: 'bank_letter', kind: 'story', title: 'The bank has a date', scene: 'hall', speaker: 'merrow', speakerName: 'Mister Sallow, of the Heron Bank', order: 30,
+  id: 'bank_letter', kind: 'story', title: 'The bank has a date', scene: 'hall', speaker: 'merrow', speakerName: 'Mister Sallow, of the Merrow Bank', order: 30,
   trigger: S => S.t >= 1 && S.t <= 3 && S.debt && S.debt.owed > 0,
-  text: `Mister Sallow, of the Heron Bank, has a black ribbon on his hat. "The bank grieves with you," he says. "It would also like its {debt} gold, and it has a date in mind." Then he looks round at the servants. He would rather not say, in front of people, what the bank gets if you can't pay. He had supposed that you knew.`,
+  text: `Mister Sallow, of the Merrow Bank, has a black ribbon on his hat. "The bank grieves with you," he says. "It would also like its {debt} gold, and it has a date in mind." Then he looks round at the servants. He would rather not say, in front of people, what the bank gets if you can't pay. He had supposed that you knew.`,
   options: [
     { id: 'swear', label: 'Promise to pay it all', hint: 'By the autumn of year three. He lends you more today.',
       effects: [{ oath: 'debt_merrow' }, { gold: 45 }], hidden: [],
       advocate: 'chancellor', advice: { chancellor: 'It can be done. I have a diagram.' },
       outcome: `He writes it down, and blots it, and turns it round for you to sign. "Your father would never give me a date," says Mister Sallow. He sounds as though he had been fond of him.` },
-    { id: 'wool', label: 'Offer them the wool', hint: 'Two years of it. It is most of what you sell.',
-      effects: [{ debt: -90 }, { rel: 7, house: 'merrow' }], hidden: [{ flag: 'wool_sold' }], agenda: 'merrow',
+    { id: 'wool', label: 'Offer them the wool', hint: 'Two years of it, sold ahead. You sell little else.',
+      effects: [{ do: 'wool', n: 8, for: 8 }, { debt: -90 }, { rel: 7, house: 'merrow' }], hidden: [{ flag: 'wool_sold' }], agenda: 'merrow',
       advice: { chancellor: 'Wool grows back, {grace}. I am told it is the best thing about it.' },
       outcome: `He is delighted. The bank has always admired your sheep. You are half way up the stairs before you start to wonder when it was that the bank had come to look at them.` },
     { id: 'ask', label: 'Send the servants out', hint: 'You would sooner hear it now.',
@@ -112,7 +112,7 @@ decision({
       advocate: 'marshal', advice: { marshal: 'He\'ll come whatever you do. Better he comes angry.' },
       outcome: `He is so pleased that he embraces you. "Thursday?" says Baron Ulric. That night there are lamps in the striped tent until late, and you can hear him singing.` },
     { id: 'champions', label: 'Settle it by champions', hint: 'One of ours, one of theirs. A coin in the air.',
-      effects: [{ lords: 3 }, { do: 'roll', odds: 0.5, win: 'champion_won', lose: 'champion_lost' }], hidden: [],
+      effects: [{ lords: 3 }, { do: 'roll', odds: 0.5, win: 'champion_won', lose: 'champion_lost', why: 'If ours wins, the Baron pays you, and leaves the road alone for a year or more. If ours loses, you owe him a season\'s toll, or it is war.' }], hidden: [],
       outcome: `They find a flat place by the river. Both sides bring something to eat. {marshal} is asked to choose a champion, and says that won't be necessary, and starts to take off a perfectly good coat.` },
     { id: 'dinner', label: 'Ask him in to dinner', hint: 'He has brought the goose.',
       req: S => (chose(S, 'toll_chain') === 'forge' ? 'He is looking at your spearheads. He knows that iron.' : chose(S, 'harrow_bridge') === 'clear' && !flag(S, 'piers_home') ? 'He would, any other year. He knew some of the men on that bridge.' : null),
@@ -150,7 +150,7 @@ decision({
   text: `Riders at Harrowdale, before dawn. Two barns are burning, and they have taken the plough horses. There is a receipt nailed to the doorpost, made out in full, because the Baron is particular about such things. One old man is dead. He had got out, and then gone back in for his bellows. He isn't on the receipt.`,
   options: [
     { id: 'ride', label: 'Ride after them', hint: 'Plough horses are slow. You might catch them at the ford.',
-      effects: [{ do: 'battle', foe: 'varkald', at: 'harrowdale', win: 'raid_won', lose: 'raid_lost', size: 0.85, kind: 'field' }], hidden: [],
+      effects: [{ do: 'battle', foe: 'varkald', at: 'harrowdale', win: 'raid_won', lose: 'raid_lost', size: 0.85, kind: 'field', why: 'If you win, the horses come home, and some of his riders with them. If you lose, you lose soldiers, but no land.' }], hidden: [],
       advocate: 'marshal', advice: { marshal: 'They\'ve an hour on us, and they\'re leading sixty horses.' },
       outcome: `You can follow it in the dark. They have gone straight across the winter wheat.` },
     { id: 'bar', label: 'Put the fires out first', hint: 'The horses will be over the river by noon.',
@@ -206,7 +206,11 @@ decision({
 });
 decision({
   id: 'ulric_in_chains', kind: 'story', title: 'Made to measure', scene: 'hall', speaker: 'varkald', fired: 'engine', urgent: true, order: 3,
-  text: `Four men carry Baron Ulric in, because he won't walk. They have chained him to his own chair. His wife has packed him a lunch. "I hope the chain was comfortable," he says. "I had it made to measure." Then he looks round your hall, and up at the roof. "It's a good deal smaller than I'd been charging for," he says.`,
+  text: S => `Four men carry Baron Ulric in, because he won't walk. They have chained him to his own chair. His wife has packed him a lunch. ` + ({
+    wear: `"I hope the chain was comfortable," he says. "I had it made to measure."`,
+    link: `"I've still got your half a link," he says. "I'd had that chain made to measure."`,
+    forge: `"Ninety-one spearheads, I'm told," he says. "And I'd had it made to measure."`,
+  }[chose(S, 'toll_chain')] || `"I had a chain made for you once," he says. "To measure."`) + ` Then he looks round your hall, and up at the roof. "It's a good deal smaller than I'd been charging for," he says.`,
   options: [
     { id: 'chair', label: 'Give him back his chair', hint: 'And his hall. He would hold it from you.',
       effects: [{ vassal: 'varkald' }, { honor: 6 }, { lords: -4 }], hidden: [{ flag: 'ulric_vassal' }],
@@ -289,21 +293,22 @@ decision({
 
 // ------------------------------------------------------------------- the Feast, before
 const GUEST = [{ rel: -3, house: 'all' }];
+const seat1 = (h, text) => S => (status(S, h) === 'war' ? 'You are at war. The letter says yes all the same.' : text);
 decision({
   id: 'feast_seat', kind: 'story', title: 'One chair', scene: 'feast', speaker: 'chancellor', order: 7, urgent: true,
   trigger: S => S.t === 9,
   text: `The Feast of Embers comes to Cinderfell this autumn, for the first time in forty years. Your father asked for it, and nobody can say why. Every great house has written to accept, and every one of them has enquired, in the last paragraph, where it will be sitting. There is one chair at your right hand.`,
   options: [
-    { id: 'dravane', label: 'Queen Seraphine', hint: 'She has the largest army.', effects: [{ rel: 15, house: 'dravane' }].concat(GUEST), hidden: [{ flag: 'feast_seat', v: 'dravane' }], agenda: 'dravane',
+    { id: 'dravane', label: 'Queen Seraphine', hint: seat1('dravane', 'She has the largest army.'), effects: [{ rel: 15, house: 'dravane' }].concat(GUEST), hidden: [{ flag: 'feast_seat', v: 'dravane' }], agenda: 'dravane',
       advice: { marshal: 'Put her where I can see her hands.' },
       outcome: `She asks only that the window behind her be left open, so that he can see in.` },
-    { id: 'merrow', label: 'Lady Ysolde', hint: 'She owns the chair, strictly speaking.', effects: [{ rel: 15, house: 'merrow' }].concat(GUEST), hidden: [{ flag: 'feast_seat', v: 'merrow' }], agenda: 'merrow',
+    { id: 'merrow', label: 'Lady Ysolde', hint: seat1('merrow', 'She owns the chair, strictly speaking.'), effects: [{ rel: 15, house: 'merrow' }].concat(GUEST), hidden: [{ flag: 'feast_seat', v: 'merrow' }], agenda: 'merrow',
       advice: { chancellor: 'She will put a price on the chair. It is still the cheapest of the four.' },
       outcome: `She sends ahead her own cushion, her own cup, and a man to count the spoons. He counts them before the Feast, and he'll count them after it.` },
-    { id: 'sarn', label: 'The Luminary', hint: 'The Keepers will be so happy.', effects: [{ rel: 15, house: 'sarn' }, { keepers: 4 }].concat(GUEST), hidden: [{ flag: 'feast_seat', v: 'sarn' }], agenda: 'sarn',
+    { id: 'sarn', label: 'The Luminary', hint: seat1('sarn', 'The Keepers will be so happy.'), effects: [{ rel: 15, house: 'sarn' }, { keepers: 4 }].concat(GUEST), hidden: [{ flag: 'feast_seat', v: 'sarn' }], agenda: 'sarn',
       advice: { whisperer: 'He never says anything at dinner. I find that restful in a guest.' },
       outcome: `He'd have been content with a stool by the kitchen door, he writes. He encloses a plan of the hall, with his chair marked on it.` },
-    { id: 'hollin', label: 'Thane Rowan', hint: 'The others will think that you have forgotten how it\'s done.', effects: [{ rel: 15, house: 'hollin' }].concat(GUEST), hidden: [{ flag: 'feast_seat', v: 'hollin' }],
+    { id: 'hollin', label: 'Thane Rowan', hint: seat1('hollin', 'The others will think that you have forgotten how it\'s done.'), effects: [{ rel: 15, house: 'hollin' }].concat(GUEST), hidden: [{ flag: 'feast_seat', v: 'hollin' }],
       outcome: `He writes back on a piece of bark. He will sit where he is put, and he thanks you. But not near the fire, if it is all the same to you. Any of the fires.` },
   ],
 });
@@ -323,7 +328,7 @@ decision({
   ],
 });
 decision({
-  id: 'bank_date', kind: 'story', title: 'Every coin', scene: 'hall', speaker: 'merrow', speakerName: 'Mister Sallow, of the Heron Bank', order: -2, urgent: true, fired: 'engine',
+  id: 'bank_date', kind: 'story', title: 'Every coin', scene: 'hall', speaker: 'merrow', speakerName: 'Mister Sallow, of the Merrow Bank', order: -2, urgent: true, fired: 'engine',
   text: `Mister Sallow has come a day early for the Feast, with the ledger under his arm. He opens it at the page that you signed, and turns it round. "Every coin," it says, in your writing. There are {debt} still to pay. He doesn't say anything. He has taken off his hat, and is holding it, like somebody waiting for news of a friend.`,
   options: [
     { id: 'silver', label: 'Sell him the silver', hint: 'Your mother\'s. It would very nearly cover it.',
@@ -331,7 +336,7 @@ decision({
       outcome: `He weighs it himself, on the kitchen scales, and he is scrupulous about it. He gives you back one spoon. It has been chewed, he says, by a child, and the bank couldn't possibly put a figure on it.` },
     { id: 'wool', label: 'Give him the wool instead', hint: 'It isn\'t what you swore. You would both know that.',
       req: S => (flag(S, 'wool_sold') ? 'He has the wool already.' : null),
-      effects: [{ breakOath: 'debt_merrow' }, { debt: -190 }, { honor: 4 }], hidden: [{ flag: 'wool_sold' }],
+      effects: [{ breakOath: 'debt_merrow' }, { do: 'wool', n: 16, for: 8 }, { debt: -190 }, { honor: 4 }], hidden: [{ flag: 'wool_sold' }],
       outcome: S => `"It isn't what it says," says Mister Sallow. He takes a long time over the pen. "I shall put down that you offered." Then he asks if he might have his supper in the kitchen. ` +
         (T(S) === 'chancellor' ? `He says that he'll be asked to read aloud tomorrow.` : `He doesn't care to be watched while he eats.`) },
     { id: 'say', label: 'Say that you broke it', hint: 'You did. He would sooner hear it from you.',

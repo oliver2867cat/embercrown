@@ -120,11 +120,12 @@ decision({
 // a house that might want to buy a gate: alive, and nobody's ally
 const buyer = S => ['dravane', 'merrow', 'sarn', 'varkald'].filter(h => ['war', 'truce', 'peace', 'pact'].indexOf(status(S, h)) >= 0)[0] || null;
 decision({
-  id: 'harcourt_letter', kind: 'story', title: 'Shut. All in.', scene: 'council', speaker: 'petitioner', speakerName: S => (away(S) ? 'A letter in the night' : 'Lord Harcourt'), order: 4, urgent: true, long: true,
+  id: 'harcourt_letter', kind: 'story', title: 'Shut. All in.', scene: 'council', speaker: 'petitioner', speakerName: S => (away(S) ? 'A letter in the night' : 'Lord Harcourt'), order: 4, urgent: true, long: true, patient: 25,
   trigger: S => S.t >= 22 && S.t <= 27 && !!chose(S, 'harcourt_how') && S.t > seen(S, 'harcourt_how') + 1,
   setup: S => ({ h: buyer(S) }),
   text: (S, c) => `Shut. All in. It comes up to you every night in the gate book, in Captain Lorimer's square hand. In twenty years it has never said more. She carried you along that wall on her shoulders, when you were five. ` +
-    (at(S) === 'sent' ? `Now a rider has come up from the south road with a letter. ` : at(S) === 'justice' ? `Now a rider has come from Blackmere with a letter. ` : `Now Lord Harcourt has put a letter in front of you. `) +
+    (at(S) === 'sent' ? `Now a rider has come up from the south road with a letter. ` : at(S) === 'justice' ? `Now a rider has come from Blackmere with a letter. `
+      : chose(S, 'harcourt_how') === 'face' ? `Lord Harcourt, whom you no longer ask to sit, has put a letter in front of you. ` : `Now Lord Harcourt has put a letter in front of you. `) +
     `It is three pages, to ` + (c.h ? `{leader}` : `a captain for hire`) + `, in the same square hand: the hours, the bolts, and her price. ` +
     (away(S) ? `"You've no reason to believe me," Lord Harcourt has written on the back. "Compare the hands."`
       : at(S) === 'watched' ? `"I know how this must seem, coming from me," he says. "Compare the hands."` : `"I'd have given anything for it to be another name," he says.`),
@@ -176,7 +177,9 @@ decision({
 decision({
   id: 'harcourt_offers', kind: 'story', title: 'Any of it', scene: 'council', speaker: 'petitioner', speakerName: 'Lord Harcourt', order: 3, urgent: true, long: true,
   trigger: S => S.t >= 25 && S.t <= 30 && !!chose(S, 'harcourt_gate') && S.t > seen(S, 'harcourt_gate') + 1,
-  text: S => `"You do this well, and it is killing you," says Lord Harcourt. ` + (at(S) === 'sent' ? `He is supposed to be on the south road. ` : at(S) === 'justice' ? `He is supposed to be at Blackmere. ` : ``) +
+  text: S => `"You do this well, and it is killing you," says Lord Harcourt. ` + (at(S) === 'sent' ? `He is supposed to be on the south road. ` : at(S) === 'justice' ? `He is supposed to be at Blackmere. `
+    : chose(S, 'harcourt_gate') === 'seize' ? `Neither of you has ever mentioned the clerk who died in your cells. ` : chose(S, 'harcourt_letter') === 'show' ? `You've had him watched since that letter, and he has been careful to make it easy. `
+      : chose(S, 'harcourt_how') === 'face' ? `You told him once what you thought of him. He has never held it against you. ` : ``) +
     `It's past midnight, and there are only the two of you. "Give me the law, the gate and the treasury. I'd have eight hundred men on the north wall by the new year. The lords would trouble you no more. People are going to be spent, {grace}. They're being spent now, badly, by someone who can't sleep." He says it kindly. "You needn't see any of it."`,
   options: [
     { id: 'all', label: 'Give it to him', hint: 'Eight hundred men, and a night\'s sleep.',

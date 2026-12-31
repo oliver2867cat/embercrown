@@ -2,6 +2,7 @@
 // and the people whom a reign could end without a word about. Same shape as SLIDES in epilogue.js. Spoilers throughout.
 import { flag, chose, revealed, status, who, lampLit } from './storylib.js';
 import { PROVINCES } from './provinces.js';
+import { sortOf } from './places.js';
 
 const is = (...l) => (S, c) => l.indexOf(c.ending) >= 0;
 const good = is('candles', 'kindling', 'quenched'), won = is('candles', 'kindling', 'quenched', 'tyrant'), lost = (S, c) => !won(S, c);
@@ -41,7 +42,7 @@ const toHouse = p => S => !!FLAG[prov(S, p).owner];
 // yours, lost, and yours again
 const back = S => ['harrowdale', 'lastlight'].filter(p => prov(S, p).owner === 'player' && (!!prov(S, p).was || falls(S).some(f => f.p === p && f.from === 'player')))[0] || null;
 const sacked = S => held(S).concat(Object.keys(S.prov || {})).filter(p => prov(S, p).how === 'sack' && WASTE.indexOf(p) < 0)[0] || null;
-const spared = S => won1(S).filter(p => prov(S, p).how === 'spare')[0] || null;
+const spared = S => won1(S).filter(p => prov(S, p).how === 'spare' && p !== 'irontor' && sortOf(p) !== 'land')[0] || null;      // a walled place whose lord kept his chair; at Irontor somebody paid for it
 // the town that the dragon was asked to burn is only in the chronicle
 const burnt = S => { const l = (S.chronicle || []).map(x => x.text || '').filter(t => /^The dragon was sent to /.test(t)).pop(); return l ? Object.keys(PROVINCES).filter(p => l.indexOf('sent to ' + name(p) + ',') > 0)[0] || null : null; };
 const north = S => ['highdelve', 'saltreach', 'heronsquay', 'lastlight', 'harrowdale'].filter(p => toGrey(p)(S));
@@ -62,7 +63,7 @@ export const MORE_SLIDES = [
   // ------------------------------------------------ towns that were given up, and days before other people's walls (events/sieges.js)
   { id: 'map_beacon', group: 'map', of: 'lastlight', pri: 1, when: all(woke, has('beacon_left')), scene: 'wall', title: 'No two in the same hand',
     text: `When they went back up to Lastlight the beacon was still warm. The wood beside it had been stacked, very neatly, by somebody who had done it before. There was a line in the watch book for every night that the wall had stood empty, no two of them in the same hand. The last one says, "All quiet. They're coming."` },
-  { id: 'map_seed', group: 'map', of: 'harrowdale', pri: 1, when: all(good, has('seed_stored')), scene: 'village', title: 'The names of the fields',
+  { id: 'map_seed', group: 'map', of: 'harrowdale', pri: 1, when: all(good, has('seed_stored')), scene: 'farm', title: 'The names of the fields',
     text: `The seed went home to Harrowdale in the same carts. It was sown by the label, each sack in the field that was written on it. One said "Grandfather's, along the wall", and there was nobody left from that farm to say which wall. They sowed it along all of them. It comes up every year, a little early.` },
   { id: 'ppl_inn', group: 'people', of: 'inn', pri: 1, when: all(good, has('inn_letter')), scene: 'kitchen', title: 'The rota',
     text: (S, c) => (woke(S, c) ? `In the spring they came back to the inn, all thirty, on foot, from the north. The beds were made. Your letter still hung over the bar. Nobody could say where the winter had gone, but the rota was on the wall, and it was quite clear that it had been Hubert's turn to see to the fire.`
@@ -80,9 +81,9 @@ export const MORE_SLIDES = [
     text: `The night that Harrowdale went, the reeve got across the river and pulled up the planks of the footbridge behind him. There were thirty of his neighbours on the other side. They woke with all the rest, and walked home. Some of them live three doors down from him. He laid the planks again himself. He crosses every morning, and they say good day.` },
   { id: 'map_doorpost', group: 'map', of: 'harrowdale', pri: 1, when: all(quenched, toGrey('harrowdale')), scene: 'village', title: 'New people at Harrowdale',
     text: `Six of the old families came back to Harrowdale. The rest of the houses went to strangers from the south, in the order that they arrived. One of the girls found pencil marks on a doorpost, with dates, going up as far as her shoulder. The top one was from the last winter. Her father was whitewashing the kitchen. He went round them.` },
-  { id: 'map_lemons', group: 'map', of: 'harrowdale', pri: 1, when: all(tyrant, toGrey('harrowdale')), scene: 'field', title: 'The lemon trees',
+  { id: 'map_lemons', group: 'map', of: 'harrowdale', pri: 1, when: all(tyrant, toGrey('harrowdale')), scene: 'farm', title: 'The lemon trees',
     text: `The lemons at Harrowdale are picked by men from the south, who come for the season and sleep in whichever house is nearest. The beds were made up. They have been told that the people moved away. When they dig, to plant, they turn up spoons, and hinges, and bones. The foreman keeps a box for them, and buries it afterwards.` },
-  { id: 'map_flag', group: 'map', of: 'harrowdale', pri: 1, when: all(not(tyrant), toHouse('harrowdale')), scene: 'village', title: 'The sheaf',
+  { id: 'map_flag', group: 'map', of: 'harrowdale', pri: 1, when: all(not(tyrant), toHouse('harrowdale')), scene: 'farm', title: 'The sheaf',
     text: S => `The flag over Harrowdale is the ${FLAG[prov(S, 'harrowdale').owner]} one. They changed the weights in the first month, and the names of the streets in the second. Every year, when the barley is in, somebody nails a sheaf to the steward's door, because that used to be your tithe. In the third year he hanged two boys for it. The next year there was a sheaf.` },
   { id: 'map_streets', group: 'map', of: 'harrowdale', pri: 2, when: all(lost, toGrey('harrowdale')), scene: 'field', title: 'Harrowdale people',
     text: `They live in the brickfields now, about two hundred of them, wherever a town would have them. They call themselves Harrowdale people, and marry one another. The children can say the names of all the fields there, in order, going down the river. It is taught to them before their letters. The eldest was born after they left.` },
@@ -92,7 +93,7 @@ export const MORE_SLIDES = [
     text: `A shepherd has Lastlight now, and grazes the whole of it. In the second summer he found the page that had been left on the gatehouse table, under a stone. It gave the wind, which was north, and the hour. Below that, in another hand, it said that they were all going down now, and that the old woman at the well would not come.` },
   { id: 'map_plan', group: 'map', of: 'lastlight', pri: 1, when: all(tyrant, toGrey('lastlight')), scene: 'waste', title: 'The surveyor\'s plan',
     text: `You sent a surveyor up to Lastlight, to see what could be made of it. The ground was warm, and the grass was up to his waist. Beside the road he found a hundred and twelve places where nothing would grow, each of them about as long as a person. He marked them on the plan. You had him draw it again without them.` },
-  { id: 'map_back', group: 'map', of: 'back', pri: 1, when: all(not(is('ash', 'conquered')), S => !!back(S)), scene: 'field', title: 'Two stones',
+  { id: 'map_back', group: 'map', of: 'back', pri: 1, when: all(not(is('ash', 'conquered')), S => !!back(S)), scene: 'farm', title: 'Two stones',
     text: S => `Two stones stand by the road into ${name(back(S))}. One has the date on it when it was lost. The other has the date when you took it back, and a hundred and seven names. Every summer a man leaves flowers at the first. He had been away selling a cow, the night it went. He was the only one of his house who was.` },
 
   // ------------------------------------------------ map: what this ruler took
@@ -102,7 +103,7 @@ export const MORE_SLIDES = [
     text: S => `It is a week's ride now from Cinderfell to the last of your border stones. In ${name(won1(S)[won1(S).length - 1])} the children write the name of the {ruler} at the top of the page, and the year of the reign. Their grandmothers were taught to write a different name there. They have told the children what it was, and not to say it to the schoolmaster.` },
   { id: 'map_apart', group: 'map', of: 'size', pri: 1, when: all(lost, not(is('ash')), S => held(S).length >= 7 && won1(S).length > 0), scene: 'hall', title: 'The governor',
     text: S => `It had been a great realm, and it came apart in a month. Most of it only took down a flag. At ${name(won1(S)[won1(S).length - 1])} your governor waited for orders. He had held the place for you with sixty men, and had not been gentle. Nobody had thought to write to him. On the tenth day his own sergeant opened the gate to the town.` },
-  { id: 'map_three', group: 'map', of: 'size', pri: 1, when: all(good, S => held(S).length === 3 && MINE.every(p => holds(p)(S)) && !stat(S, 'lost') && !stat(S, 'taken')), scene: 'field', title: 'The border stones',
+  { id: 'map_three', group: 'map', of: 'size', pri: 1, when: all(good, S => held(S).length === 3 && MINE.every(p => holds(p)(S)) && !stat(S, 'lost') && !stat(S, 'taken')), scene: 'farm', title: 'The border stones',
     text: `You were given three provinces, and you left three, with the border where your grandfather had put it. A man walks round the stones every summer with a bucket of whitewash, from Lastlight down to the river and back by the hill. In ten years he never had to move one of them. He takes his daughter now, to show her where they are.` },
   { id: 'map_drakespire', group: 'map', of: 'drakespire', pri: 1, when: all(not(is('ash', 'conquered')), holds('drakespire')), scene: 'drake', title: 'The ground floor',
     text: `Your governor at Drakespire sleeps on the ground floor. He went up to the top once, in the first week, to make the inventory. It lists a bed, a table, a chair, and a ledge outside the window, with the stone worn into a hollow sixty feet long. It was still warm, he wrote. He asks every spring to be moved.` },
@@ -114,7 +115,7 @@ export const MORE_SLIDES = [
       : `They are kept on a table there now, with the door open. People come a long way, and stand and turn the pages. Usually they are looking for one name.`) },
   { id: 'map_irontor', group: 'map', of: 'irontor', pri: 1, when: all(won, holds('irontor')), scene: 'burning', title: 'Pay day at Irontor',
     text: `The captain who took Irontor for you runs the pay office there. The foreman of the second forge had two sons on the wall that day. Every Friday the two of them sit across a table, and one counts it out, and the other counts it again. In the fifth year the foreman hit him. The captain got up, and finished paying him.` },
-  { id: 'map_spared', group: 'map', of: 'spared', pri: 1, when: S => !!spared(S), scene: 'village', title: 'Nobody was touched',
+  { id: 'map_spared', group: 'map', of: 'spared', pri: 1, when: S => !!spared(S), scene: 'farm', title: 'Nobody was touched',
     text: S => `At ${name(spared(S))} they had dug the graves beforehand. Your army came in by the front gate, after three months in the mud, and went through the market, and nobody was touched. The lord kept his chair. He had a list by then of who had been glad to see you. He waited until your last company was out of sight. There were enough graves.` },
   { id: 'map_homeward', group: 'map', of: 'north', pri: 1, when: all(woke, S => north(S).length >= 2, not(toGrey('harrowdale')), not(toGrey('lastlight'))), scene: 'snow', title: 'Going home',
     text: S => `All that summer there were people on the north road, on foot, going home to ${names(north(S).slice(0, 2))}. The inns gave them bread as far as the bridge. Past the bridge there weren't any inns. That stretch is marked by small heaps of stones, one to the mile to begin with, and then more. They had been told that it was too far.` },
@@ -124,7 +125,7 @@ export const MORE_SLIDES = [
     text: S => (burnt(S) ? name(burnt(S)) : `The town that the dragon burned for you`) + ` has been built again, all but one street. The council there voted to leave it as a road, with no houses on it. The cobbles have run together and set, and horses won't go over them. It is a wide street, near the market. They had come out there to look at him.` },
   { id: 'map_grace', group: 'map', of: 'dragon', pri: 1, when: S => !!flag(S, 'dragon_burned') && holds(flag(S, 'dragon_burned'))(S) && !flag(S, 'burned_ploughed'), scene: 'drake', title: S => `Grace at ${name(flag(S, 'dragon_burned'))}`,
     text: S => `They don't say grace at ${name(flag(S, 'dragon_burned'))}. They sit down, and eat fast, and get up. A new Keeper took it for a want of religion, and preached against it. The next day an old man led him into the road at supper time, and had him say it, from beginning to end. Then he showed him how far the fire had got by then.` },
-  { id: 'har_blackmere', group: 'price', of: 'blackmere', pri: 1, when: all(won, did('harcourt_how')), scene: 'village', title: 'Blackmere',
+  { id: 'har_blackmere', group: 'price', of: 'blackmere', pri: 1, when: all(won, did('harcourt_how')), scene: 'farm', title: 'Blackmere',
     text: `There are twenty-two houses at Blackmere, and each of them had chosen. They pay on the day, and in full. They don't go in to one another. There is a woman in the end house with two grown sons. She had three. She was the one who said the name. The other two live with her still, and don't speak.` },
 
   // ------------------------------------------------ the man who helped
@@ -166,7 +167,7 @@ export const MORE_SLIDES = [
     text: `Every autumn Runa Varkald sends a man to Cinderfell, with her compliments. He goes to the kitchens, by the front way, and asks who tastes your food at present, and what they are paid, and whether they have family. He writes it down. He is always civil. Nothing has ever happened. You have your supper alone now, and it is usually cold.` },
   { id: 'xul_pass', group: 'houses', of: 'varkald', pri: 1, when: all(tyrant, there('varkald'), S => prov(S, 'irontor').owner === 'varkald', not(has('ulric_dead')), not(has('ulric_jailed'))), scene: 'snow', title: 'Over the pass',
     text: `They had shut the gates at Irontor by the next evening. In the spring you sent an officer up with terms, and they were open. They had all gone over the pass to the east, with the animals, and the old people in carts. Baron Ulric was walking at the back. A carter who met them says that nobody was singing.` },
-  { id: 'xos_cut', group: 'people', of: 'osgar', pri: 1, when: all(won, has('osgar_stays')), scene: 'field', title: 'A small O',
+  { id: 'xos_cut', group: 'people', of: 'osgar', pri: 1, when: all(won, has('osgar_stays')), scene: 'farm', title: 'A small O',
     text: `There are thirty-one bridges in the March with a small O cut under the middle arch, where you have to be in a boat to see it. The seventh fell, in a flood, at night, with a family on it. Osgar Varkald stood in the river up to his chest for two days, until they had found all of them. The rest he built afterwards.` },
   { id: 'xse_inn', group: 'houses', of: 'dravane', pri: 1, when: all(won, S => !!S.houses && !!S.houses.dravane && S.houses.dravane.alive === false, not(close), not(has('seraphine', 'failed'))), scene: 'harbour', title: 'Past the last house',
     text: `Queen Seraphine was never found. In a fishing town in the south there is a woman of about thirty who does the accounts for the inn. There is something on the cliffs, past the last house. The boats leave a sheep out for it every month. Men came from Cinderfell, and asked. They were told that it was for luck.` },

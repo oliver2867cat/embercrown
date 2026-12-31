@@ -10,6 +10,7 @@ import { chose, emberSpent, flag, home, hostIn, lastDraw, owns, revealed, seen, 
 const late = S => hostIn(S) <= 2;
 const sworn = (S, id, how) => (S.oaths || []).some(o => o.id === id && o.status === (how || 'open'));
 const how = (S, p) => (S.prov && S.prov[p] && S.prov[p].how) || 'core';
+const few = S => Object.keys(S.prov || {}).filter(p => owns(S, p)).length <= 2;
 const rich = (S, n) => S.res.gold >= n * sizeFactor(S) + 5;
 const again = (S, k) => Number(flag(S, k)) || 0;
 // list: [[key, when, face]]. The faces that are true take turns.
@@ -60,7 +61,7 @@ faced({
       hard: { label: 'Clear the wall', hint: 'They haven\'t done anything. Yet.', line: 'Three hundred at a wall is a queue. Tomorrow it won\'t be.', effects: [{ dread: 6 }, { unrest: -10, p: 'seat' }],
         outcome: `They don't run. They can't. Next morning the wall is bare, and Cook burns the whole batch. In thirty years she has never burned a loaf. The smell of it goes right across the town.` },
     } }],
-  ['tax', S => !!S.laws && S.laws.tax >= 2, {
+  ['tax', S => !!S.laws && S.laws.tax >= 2 && !(S.hungry > 0), {
     title: 'Eight hundred and six eggs', by: 'marshal',
     text: `Sukey Strand has worked out what you've had off her this year, in eggs, and she is outside the treasury, throwing them. "That's the roof," she shouts. "That's my mother's burying. That's Tuesday." She has a good arm. {marshal} isn't worried about the eggs. The guards were sent out to stop her, and they are holding the basket.`,
     a: {
@@ -124,7 +125,7 @@ faced({
       hard: { label: 'Send him to the wall', hint: 'A commission. They can\'t refuse an honour.', line: 'He can tell it to the fog. It\'s a good listener.', effects: [{ dread: 6 }, { manpower: 1 }, { commons: -2 }],
         outcome: `He goes north with a good horse and a sword that is too long. His first letter home has no words in it. It's a drawing of a table, laid for dinner. There isn't any salt.` },
     } }],
-  ['takes', S => occupied(S) || S.estates.commons - S.estates.lords > 25, {
+  ['takes', S => occupied(S) || S.estates.commons - S.estates.lords > 25 || (S.hungry > 0 && !beaten(S)), {
     title: 'Twelve dinners', by: 'none',
     text: S => `Lord Denholm has sent you his dinner. It comes in under a silver lid, still hot, with a card. ` + (occupied(S) ? `Since you are taking halls, it says, he thought he'd save you the walk.` : `Since the town is to have everything, it says, here is the rest.`) +
       ` By eight there are twelve of them down the table, from twelve lords. Lord Cade's has come with the footman. All the cards end in the same way. They have kept the knives.`,
@@ -147,7 +148,7 @@ faced({
       hard: { label: 'Fine them for the three', hint: 'Payable to the widows. In person.', line: 'Hit them in the purse. It\'s where they keep it.', effects: [{ dread: 5 }, { commons: 6 }, { lords: -3 }, { honor: 3 }],
         outcome: `Lord Garrick takes his round himself, and is kept standing in a kitchen for an hour. Lord Farrant sends a servant, with a purse, and a receipt to be signed. "One man," it says. "Used."` },
     } }],
-  ['parrot', null, {
+  ['parrot', S => !(S.hungry > 0), {
     title: 'I shall have to think', by: 'petitioner', name: 'Lord Farrant, with a covered cage',
     text: `Lord Farrant has taught his parrot to do you. It does your cough. Then it says, "I shall have to think about it." It has dined in every hall in the March. Tonight he has brought it to yours, by mistake, under a cloth. The whole table has stopped eating. From under the cloth, you clear your throat.`,
     a: {
@@ -213,14 +214,15 @@ faced({
     } }],
 ]);
 
+const LOST = 'If you win, it is over. If you lose, your reign ends tonight.';
 // ---------------------------------------------------------------------------------------- the People's Rising
 const gone = S => !!(S.liora && S.liora.role === 'rebel');
 faced({
   id: 'commons_break', kind: 'crisis', fired: 'engine', once: false, cooldown: 6, urgent: true, scene: 'burning',
   options: [
-    { id: 'fight', advocate: 'marshal', effects: [{ do: 'battle', foe: 'rebels', at: 'seat', kind: 'gate', win: 'rising_beaten', lose: 'rising_lost', size: 1 }] },
+    { id: 'fight', advocate: 'marshal', effects: [{ do: 'battle', foe: 'rebels', at: 'seat', kind: 'gate', win: 'rising_beaten', lose: 'rising_lost', size: 1, why: LOST }] },
     { id: 'yield', advocate: 'chancellor', effects: [{ do: 'hold', k: 'laws', for: 8 }, { commons: 25 }, { lords: -10 }, { do: 'rebels_home', if: (S, c) => !!c.p }] },
-    { id: 'walk', advocate: 'warden', effects: [{ do: 'roll', odds: 0.8, win: 'rising_walked', lose: 'rising_lost', if: S => S.honor >= 55 }, { do: 'roll', odds: 0.4, win: 'rising_walked', lose: 'rising_lost', if: S => S.honor < 55 }, { do: 'rebels_home', if: (S, c) => !!c.p }] },
+    { id: 'walk', advocate: 'warden', effects: [{ do: 'roll', odds: 0.8, win: 'rising_walked', lose: 'rising_lost', why: 'If they listen, they go home. If they don\'t, your reign ends tonight.', if: S => S.honor >= 55 }, { do: 'roll', odds: 0.4, win: 'rising_walked', lose: 'rising_lost', why: 'If they listen, they go home. If they don\'t, your reign ends tonight.', if: S => S.honor < 55 }, { do: 'rebels_home', if: (S, c) => !!c.p }] },
   ],
 }, 'risings', [
   ['town', (S, c) => !c.p || c.p === 'cinderfell', {
@@ -303,9 +305,9 @@ decision({
 faced({
   id: 'lords_break', kind: 'crisis', fired: 'engine', once: false, cooldown: 6, urgent: true, scene: 'feast',
   options: [
-    { id: 'fight', advocate: 'marshal', effects: [{ do: 'battle', foe: 'rebels', at: 'seat', kind: 'hall', win: 'night_beaten', lose: 'night_lost', size: 1.1 }] },
+    { id: 'fight', advocate: 'marshal', effects: [{ do: 'battle', foe: 'rebels', at: 'seat', kind: 'hall', win: 'night_beaten', lose: 'night_lost', size: 1.1, why: LOST }] },
     { id: 'yield', advocate: 'chancellor', effects: [{ gold: -160, scale: true, if: S => rich(S, 160) }, { debt: 250, if: S => !rich(S, 160) }, { lords: 22 }, { commons: -12 }] },
-    { id: 'talk', advocate: 'whisperer', effects: [{ do: 'roll', odds: 0.8, win: 'night_talked', lose: 'night_lost', if: S => !!who(S, 'whisperer') }, { do: 'roll', odds: 0.4, win: 'night_talked', lose: 'night_lost', if: S => !who(S, 'whisperer') }] },
+    { id: 'talk', advocate: 'whisperer', effects: [{ do: 'roll', odds: 0.8, win: 'night_talked', lose: 'night_lost', why: 'If it works, they put their knives down. If it doesn\'t, your reign ends tonight.', if: S => !!who(S, 'whisperer') }, { do: 'roll', odds: 0.4, win: 'night_talked', lose: 'night_lost', why: 'If it works, they put their knives down. If it doesn\'t, your reign ends tonight.', if: S => !who(S, 'whisperer') }] },
   ],
 }, 'lords_nights', [
   ['salt', null, {
@@ -316,7 +318,7 @@ faced({
         outcome: `"The doors, please," you say, and you say it so nicely that one of the footmen goes and shuts them. Then Lord Cade is on his feet, and his chair has gone over, and the first of your guards comes in through the window.` },
       yield: { label: 'Ask what it would cost', hint: 'The commons will be the ones who pay it.', line: 'They\'ve brought knives. They\'ll have brought a figure as well.',
         outcome: `Then Lord Farrant takes a paper out of his sleeve. They'd drawn it up in case you asked. It has gone round the table by the pudding. One after another the knives come up from under the cloth, and are used on the cheese.` },
-      talk: { label: 'Stay in your chair', hint: 'Go round the table. Say what you know.', line: 'I gave you a page on each of them. I hope that you read it.',
+      talk: { label: 'Stay in your chair', hint: 'Say what you know of each. They may put the knives down.', line: 'I gave you a page on each of them. I hope that you read it.',
         outcome: `"Lord Cade," you say, "how is the little girl at Reedwick? Is she walking?" You ask it kindly. Lady Cade puts her glass down. Lord Cade has gone on smiling, all by himself.` },
     } }],
   ['footmen', S => again(S, 'lords_nights') > 0, {
@@ -327,7 +329,7 @@ faced({
         outcome: `It takes you and Cook, who has come up with the gravy and sees at once what's wanted. It goes over with all the candles still on it. In the dark you hear seven people remember that they don't know the room.` },
       yield: { label: 'Offer them the paper', hint: 'You have kept the last one. The commons will pay again.', line: 'We could have it printed. I mean only that we have done this before.',
         outcome: `You ask one of the new footmen to pass it down to Lord Farrant. He uses a tray. He's good. When it's signed you offer him the place. He goes red. People have always told him, he says, that he'd the hands for it.` },
-      talk: { label: 'Go on eating', hint: 'Between mouthfuls, say what you know.', line: 'They\'ve done worse since the last time. I\'ve added a page.',
+      talk: { label: 'Go on eating', hint: 'Say what you know. They may think better of it.', line: 'They\'ve done worse since the last time. I\'ve added a page.',
         outcome: `"I had a letter about a bridge, Lord Garrick," you say. "It fell down, didn't it? You were paid for stone." You help yourself to beans. Behind you one of the new footmen takes half a step, and stops.` },
     } }],
 ]);
@@ -385,10 +387,10 @@ const plea = S => (flag(S, 'chose_fire') || emberSpent(S) >= 14
 faced({
   id: 'keepers_break', kind: 'crisis', fired: 'engine', once: false, cooldown: 6, urgent: true, scene: 'shrine',
   options: [
-    { id: 'fight', advocate: 'marshal', effects: [{ do: 'battle', foe: 'rebels', at: 'seat', kind: 'gate', win: 'shrine_beaten', lose: 'shrine_lost', size: 1 }] },
+    { id: 'fight', advocate: 'marshal', effects: [{ do: 'battle', foe: 'rebels', at: 'seat', kind: 'gate', win: 'shrine_beaten', lose: 'shrine_lost', size: 1, why: LOST }] },
     { id: 'gold', advocate: 'chancellor', effects: [{ gold: -200, scale: true }, { keepers: 22 }] },
     { id: 'keys', voice: 'whisperer', agenda: 'sarn', effects: [{ do: 'hold', k: 'ember', for: 6 }, { keepers: 24 }] },
-    { id: 'answer', advocate: 'warden', effects: [{ do: 'roll', odds: 0.75, win: 'shrine_answered', lose: 'shrine_lost', if: steady }, { do: 'roll', odds: 0.45, win: 'shrine_answered', lose: 'shrine_lost', if: S => !steady(S) }] },
+    { id: 'answer', advocate: 'warden', effects: [{ do: 'roll', odds: 0.75, win: 'shrine_answered', lose: 'shrine_lost', why: 'If they believe you, they let you go. If they don\'t, your reign ends tonight.', if: steady }, { do: 'roll', odds: 0.45, win: 'shrine_answered', lose: 'shrine_lost', why: 'If they believe you, they let you go. If they don\'t, your reign ends tonight.', if: S => !steady(S) }] },
   ],
 }, 'pyres', [
   ['simeon', null, {
@@ -476,7 +478,7 @@ faced({
         outcome: `They're moved back at the point of a spear, a yard at a time. It takes the rest of the night to burn out. Your soldiers stand round it, facing outwards. By daybreak they are the only ones in {p} who are warm.` },
       hear: { label: 'Ask what they want', hint: 'They want it to be warm.', line: 'There\'s a crown woodyard in {p}. I sign for it every year. Has nobody opened it?',
         outcome: `The magistrate climbs out at the back, with the key of the crown woodyard. It's full to the roof. He had been meaning to write to you, he says, to ask whether he was allowed.` },
-      other: { label: 'Let them have the courthouse', hint: 'It is oak. It has stood for two hundred years.', line: 'It\'s that or his shutters. And I\'ve sat in that courthouse. No loss.', effects: [{ unrest: -24, p: 'ctx' }, { commons: 4 }, { lords: -7 }],
+      other: { label: 'Let them have the courthouse', hint: 'It\'s oak, two hundred years old. The Lords sit in it.', line: 'It\'s that or his shutters. And I\'ve sat in that courthouse. No loss.', effects: [{ unrest: -24, p: 'ctx' }, { commons: 4 }, { lords: -7 }],
         outcome: `It lasts them until the thaw, bench by bench. When the spring comes he has to hear his cases in a field. They go through in half the time, now that the judge is getting wet.` },
     } }],
   ['queue', (S, c) => ours(S, c) && (S.hungry > 0 || S.res.grain < 12 || (S.laws && S.laws.rations === 2)), {
@@ -537,7 +539,7 @@ faced({
 ]);
 
 // ---------------------------------------------------------------------------------------- revolt
-const try_ = [{ do: 'roll', odds: 0.65, win: 'revolt_opens', lose: 'revolt_shut', if: S => S.honor >= 50 }, { do: 'roll', odds: 0.45, win: 'revolt_opens', lose: 'revolt_shut', if: S => S.honor < 50 }];
+const try_ = [{ do: 'roll', odds: 0.65, win: 'revolt_opens', lose: 'revolt_shut', why: 'If it shames them, they open the gate. If it doesn\'t, you must pay what they ask, or send an army.', if: S => S.honor >= 50 }, { do: 'roll', odds: 0.45, win: 'revolt_opens', lose: 'revolt_shut', why: 'If it shames them, they open the gate. If it doesn\'t, you must pay what they ask, or send an army.', if: S => S.honor < 50 }];
 faced({
   id: 'revolt', kind: 'crisis', fired: 'engine', once: false, cooldown: 4, urgent: true, scene: 'wall',
   options: [
@@ -633,6 +635,8 @@ decision({
 // ---------------------------------------------------------------------------------------- the bank
 const calls = S => again(S, 'bank_calls');
 const sum = c => (c && c.n) || 200;
+// The bank asks in the middle of a war with House Merrow as well. The war is another department.
+const foes = S => status(S, 'merrow') === 'war';
 // at most half of what the bank has asked for
 const forgiven = [[300, 1e9, -150], [200, 300, -100], [100, 200, -50], [0, 100, -25]].map(x => ({ debt: x[2], if: (S, c) => sum(c) >= x[0] && sum(c) < x[1] }));
 faced({
@@ -640,12 +644,13 @@ faced({
   options: [
     { id: 'pay', advocate: 'chancellor', req: (S, c) => (S.res.gold < sum(c) ? 'There isn\'t that much in the chest.' : null), effects: [{ do: 'bank', k: 'pay' }] },
     { id: 'refuse', advocate: 'marshal', effects: [{ do: 'bank', k: 'refuse' }] },
-    { id: 'offer', voice: 'chancellor', agenda: 'merrow', effects: forgiven, hidden: [{ later: 'bank_after', in: 2 }] },
+    { id: 'offer', voice: 'chancellor', agenda: 'merrow', req: S => (foes(S) ? 'She doesn\'t bargain with her enemies.' : null), effects: forgiven, hidden: [{ later: 'bank_after', in: 2 }] },
   ],
 }, 'bank_calls', [
   ['sallow', S => calls(S) === 0, {
-    title: 'The small brass bell', by: 'merrow', name: 'Mister Sallow, of the Heron Bank',
-    text: (S, c) => (S.traitor && S.traitor.seat === 'chancellor' && S.traitor.struck ? `Mister Sallow was dismissed after the Feast. The bank has taken him on again, as Mister Swallow. ` : `Mister Sallow has brought his own chair. It was a long column last time, and he'd had to stand. `) +
+    title: 'The small brass bell', by: 'merrow', name: 'Mister Sallow, of the Merrow Bank',
+    text: (S, c) => (S.traitor && S.traitor.seat === 'chancellor' && S.traitor.struck ? `Mister Sallow was dismissed after the Feast. The bank has taken him on again, as Mister Swallow. `
+      : foes(S) ? `Mister Sallow has come through both armies, with his own chair and a napkin on a stick. The war's another department. ` : `Mister Sallow has brought his own chair. Nobody had offered him one the last time. `) +
       `The bank has every confidence in you, he says. It would like ${sum(c)} gold of it back. He puts a small brass bell on your table. He's to ring it if he is refused. He doesn't know who comes. He has never had to.`,
     a: {
       pay: { label: 'Count it out', hint: 'He will stay until you have finished.', line: 'Pay it. It\'s half the debt gone, and I should sleep.',
@@ -656,19 +661,19 @@ faced({
         outcome: `They come on the Monday: clean young men, one to a barn, each with a stool. They're no trouble at all. By the end of the month they know how many mice you have.` },
     } }],
   ['letter', S => calls(S) === 1, {
-    title: 'Between the dog and the weather', by: 'merrow', name: 'A letter from Lady Ysolde',
-    text: (S, c) => `Lady Ysolde has written to you herself. It's five pages, and most of it is about her dog, who has died. On the third page, between the dog and the weather, there is a number. It's ${sum(c)}, with a line under it. She would like it by the end of the month. She hopes that you're eating. The dog was called Penny. She was fifteen.`,
+    title: S => 'Between the dog and the ' + (foes(S) ? 'war' : 'weather'), by: 'merrow', name: 'A letter from Lady Ysolde',
+    text: (S, c) => `Lady Ysolde has written to you herself. It's five pages, and most of it is about her dog, who has died. On the third page, between the dog and the ${foes(S) ? 'war' : 'weather'}, there is a number. It's ${sum(c)}, with a line under it. She would like it by the end of the month. She hopes that you're eating. The dog was called Penny. She was fifteen.`,
     a: {
       pay: { label: 'Send it, with a note', hint: 'About the dog.', line: 'Send it all, and be nice about the dog. It costs nothing.',
         outcome: `The receipt comes by the next boat. Yours was the only letter that had mentioned Penny. She has made a mistake in the adding up, by one gold, in your favour. She has put her initials next to it.` },
       refuse: { label: 'Write about the weather', hint: 'Three pages. Don\'t mention the number.', line: 'Tell her it\'s been wet. She can read.',
         outcome: `You do it well. There's a good bit about hail. Her answer is a single line, in the middle of a clean sheet. "What a pity about your spring," it says. The new rate is on the back.` },
-      offer: { label: 'Offer her the old landing', hint: 'She has mentioned it twice. It is mostly mud.', line: 'It\'s thirty feet of mud and a post. If she wants it, let her want it.',
+      offer: { label: 'Offer her the old landing', hint: 'The bank has wanted it for years. It is mostly mud.', line: 'It\'s thirty feet of mud and a post. If she wants it, let her want it.',
         outcome: `It's thirty feet of riverbank, with a post. No one has tied up there since your grandfather. She is so pleased with it that she sends you a puppy.` },
     } }],
   ['herself', S => calls(S) > 1, {
     title: 'The tops of his ears', by: 'merrow', name: 'Lady Ysolde',
-    text: (S, c) => `Lady Ysolde has come herself. She has a cold, and one small bag. "It's ${sum(c)} gold," she says. "I might have sent a man, but I wanted to see if you'd go red. Your father always did. The tops of his ears." She leans across the table to see. "No," she says, and writes that down.`,
+    text: (S, c) => (foes(S) ? `Lady Ysolde has come herself, through both armies, in a hired cart. Nobody had liked to stop her. ` : `Lady Ysolde has come herself. She has a cold, and one small bag. `) + `"It's ${sum(c)} gold," she says. "I might have sent a man, but I wanted to see if you'd go red. Your father always did. The tops of his ears." She leans across the table to see. "No," she says, and writes that down.`,
     a: {
       pay: { label: 'Have the chest brought up', hint: 'She has brought someone to count it.', line: 'Pay her, and let her see how full the chest is. Then shut it.',
         outcome: `She has a girl with her who does it by ear. The girl shuts her eyes, and listens to it going into the box, all of it. "One's lead," she says. It is. You have to find her another.` },
@@ -679,7 +684,7 @@ faced({
     } }],
 ]);
 faced({
-  id: 'bank_after', kind: 'chain', scene: 'harbour', when: S => !!status(S, 'merrow'),
+  id: 'bank_after', kind: 'chain', scene: 'harbour', when: S => !!status(S, 'merrow') && !foes(S),
   options: [{ id: 'bear', advocate: 'chancellor' }, { id: 'stop', advocate: 'marshal' }, { id: 'sly', advocate: 'whisperer' }],
 }, 'bank_afters', [
   ['sallow', (S, c) => c.v === 'sallow', {
@@ -726,7 +731,7 @@ const rider = S => (away(S) ? 'Runa' : 'Baron Ulric');
 faced({
   id: 'house_demand', kind: 'house', fired: 'engine', once: false, cooldown: 3, scene: 'wall',
   options: [
-    { id: 'pay', advocate: 'chancellor', effects: [{ lords: -5 }] },
+    { id: 'pay', advocate: 'chancellor', effects: [{ do: 'dues', why: 'They leave you alone for as long as you pay.' }, { lords: -5 }] },
     { id: 'no', advocate: 'marshal', effects: [{ lords: 4 }, { rel: -6, house: 'ctx' }] },
     { id: 'reply', advocate: 'whisperer' },
   ],
@@ -747,7 +752,7 @@ faced({
     } }],
   ['merrow', from('merrow'), {
     title: 'Only to give an idea', by: 'merrow', name: 'A letter from House Merrow',
-    text: (S, c) => `House Merrow feels for you. It says so twice. It has noticed what a long border you have, and how little there is behind it. It has worked out what that would cost to insure. It's ${dues(c)} gold a season, or three per cent. There's a drawing enclosed, of your barns on fire. It's only to give an idea.`,
+    text: (S, c) => `House Merrow feels for you. It says so twice. It has noticed ${few(S) ? 'how short your border has become, and how little is left' : 'what a long border you have, and how little there is'} behind it. It has worked out what that would cost to insure. It's ${dues(c)} gold a season, or three per cent. There's a drawing enclosed, of your barns on fire. It's only to give an idea.`,
     a: {
       pay: { label: 'Take out the policy', hint: 'Every season, for two years.', line: 'Three per cent is fair. It\'s a fair price for a disgraceful thing.',
         outcome: S => `It comes with a seal the size of a saucer. You're covered for fire, flood, and ${away(S) ? 'dragons' : 'Baron Ulric'}. {chancellor} has found the back of it, where it says that you aren't covered for Merrow.` },
@@ -831,7 +836,7 @@ faced({
   id: 'reavers', kind: 'house', fired: 'engine', once: false, cooldown: 3, scene: 'harbour', when: (S, c) => !c || !c.p || S.prov[c.p].owner === 'player',
   options: [
     { id: 'let' },
-    { id: 'fight', advocate: 'marshal', effects: [{ do: 'roll', odds: 0.6, win: 'landing_won', lose: 'landing_lost' }] },
+    { id: 'fight', advocate: 'marshal', effects: [{ do: 'roll', odds: 0.6, win: 'landing_won', lose: 'landing_lost', why: 'If you win, she goes home with nothing, and you may keep her boats. If you lose, they take the grain, and the landing too.' }] },
     { id: 'talk', advocate: 'whisperer' },
   ],
 }, 'raids', [

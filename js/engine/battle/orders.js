@@ -3,7 +3,7 @@
 import { TYPES, K, G, ORD } from '../data/combat.js';
 import { SAY } from '../data/battle-lines.js';
 import {
-  T, front, support, reserves, column, inMelee, braced, isCav, isHol, isRanged, hasTrait, onWall, atWall, keeps, backIn, lostLane, gateOpen, setDepth,
+  laneHas,  T, front, support, reserves, column, inMelee, braced, isCav, isHol, isRanged, hasTrait, onWall, atWall, keeps, backIn, lostLane, gateOpen, setDepth,
   rangeOf, atkEff, defEff, defPost, morCap, blow, note, unspent,
 } from './core.js';
 import { applyLoss, shock, hazard, wellRead } from './morale.js';
@@ -53,7 +53,7 @@ export function blocked(B, s, kind, lane, opt = {}) {
       if (!f) return SAY.noLeader;
       if (T(f).cls === 'rng' || T(f).cls === 'eng' || isHol(f)) return SAY.noCharge;
       if (busy(f) || f.post === 'fall') return busy(f) || SAY.walking;
-      if (!ef) return SAY.noFoe;
+      if (!ef) return B.set.wall && B.set.wall.side !== s && B.set.wall.hp[lane] > 0 && !laneHas(B, 1 - s, lane) ? SAY.emptyWall : SAY.noFoe;
       if (B.lanes[lane].fire > B.tick) return SAY.burning;
       if (engaged(B, f, ef)) return null;
       if (onWall(B, f)) return SAY.keepWall;
@@ -74,7 +74,7 @@ export function blocked(B, s, kind, lane, opt = {}) {
       const rs = reserves(B, s);
       if (opt.unit ? rs.some((u) => u.id === opt.unit) : rs.length) return null;
       for (const u of B.units) if (u.side === s && u.st === 'ok' && u.row === 2) return SAY.resting;
-      return SAY.noReserve;
+      return B.sides[s].wait.length ? SAY.onRoad : SAY.noReserve;
     }
     default:                                       // rally
       for (const u of B.units) if (hearsRally(B, u, s, lane)) return null;

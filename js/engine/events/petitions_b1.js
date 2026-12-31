@@ -24,7 +24,7 @@ decision({
   ],
 });
 decision({
-  id: 'joss_mill', kind: 'chain', title: 'On the back', scene: 'village', speaker: 'petitioner', speakerName: 'The miller, in a rage',
+  id: 'joss_mill', kind: 'chain', small: true, title: 'On the back', scene: 'village', speaker: 'petitioner', speakerName: 'The miller, in a rage',
   text: `The mill has stopped. Joss is on top of the wheel with the sluice key down her dress. The children are sitting along the wall, and since this morning so are the grown men. The miller wants soldiers. Joss wants what it says on the back of the paper: ten silver a finger. Hettie has lost two. His mark is under it.`,
   options: [
     { id: 'read', label: 'Read him the back', hint: 'Every other master in town is listening.',
@@ -40,7 +40,7 @@ decision({
   ],
 });
 decision({
-  id: 'joss_chimney', kind: 'chain', title: 'Jackdaws', scene: 'council', speaker: 'petitioner', speakerName: 'Joss',
+  id: 'joss_chimney', kind: 'chain', small: true, title: 'Jackdaws', scene: 'council', speaker: 'petitioner', speakerName: 'Joss',
   text: `Ivo is stuck in Lord Denholm's chimney. He's eight. Lord Denholm can hear a noise up there, and takes it for jackdaws. One smokes them out, with wet straw. He'll light it when he has had his dinner. "Ivo won't shout," says Joss. "I taught them that. Whatever happens, you don't shout. That's what I've come about."`,
   options: [
     { id: 'mine', label: 'Say that he\'s yours', hint: 'They will all go home and look up their chimneys.',
@@ -56,7 +56,7 @@ decision({
   ],
 });
 decision({
-  id: 'joss_stool', kind: 'chain', title: 'Any other business', scene: 'council', speaker: 'petitioner', speakerName: 'Joss, with a paper',
+  id: 'joss_stool', kind: 'chain', small: true, title: 'Any other business', scene: 'council', speaker: 'petitioner', speakerName: 'Joss, with a paper',
   text: `Joss has brought her own stool. She has set it down at the council table, next to {chancellor}, and she has a paper, with items. There are sixty of them now, in every house that matters, and one in Drakespire, doing the grates. "I'm not asking for a vote," says Joss. "I just think you lot should stop discussing things that I've already dealt with."`,
   options: [
     { id: 'stay', label: 'The stool can stay', hint: 'Item one is about this table.',
@@ -72,8 +72,8 @@ decision({
   ],
 });
 decision({
-  id: 'joss_bank', kind: 'chain', title: 'The third thing', scene: 'hall', speaker: 'petitioner', speakerName: 'Joss, of the Heron Bank',
-  text: `Joss comes in by the front door, in a grey dress that fits, with the Heron Bank's ribbon on it. They pay double. "I've told them about your pantry stair," she says, "and the loose bar in the armoury. There's a third thing. I haven't told them yet. I came to see if you'd anything to say." Ivo has her bag. He has no eyebrows.`,
+  id: 'joss_bank', kind: 'chain', small: true, title: 'The third thing', scene: 'hall', speaker: 'petitioner', speakerName: 'Joss, of the Merrow Bank',
+  text: `Joss comes in by the front door, in a grey dress that fits, with the Merrow Bank's ribbon on it. They pay double. "I've told them about your pantry stair," she says, "and the loose bar in the armoury. There's a third thing. I haven't told them yet. I came to see if you'd anything to say." Ivo has her bag. He has no eyebrows.`,
   options: [
     { id: 'sorry', label: 'Say sorry to Ivo', hint: 'In front of the court. He\'s standing there.',
       effects: [{ honor: 5 }, { commons: 3 }, { lords: -5 }],
@@ -126,7 +126,7 @@ decision({
   ],
 });
 decision({
-  id: 'barn_empty', kind: 'chain', title: 'The right moment', scene: 'field', speaker: 'petitioner', speakerName: 'Lord Farrant, on a tall horse',
+  id: 'barn_empty', kind: 'chain', small: true, title: 'The right moment', scene: 'farm', speaker: 'petitioner', speakerName: 'Lord Farrant, on a tall horse',
   text: `After Huck Illing, not one lord wanted his barn to be next. They all threw their doors open, and barley went for a penny a sack. People ate until it hurt. Some of it went to the pigs. Now it's gone, everywhere, and the harvest is weeks off. Lord Farrant has ridden over to tell you what he'd been keeping his for. "Now," he says.`,
   options: [
     { id: 'quay', label: S => (owns(S, 'heronsquay') || (S.prov.heronsquay || {}).owner !== 'merrow' ? 'Buy from the south' : 'Buy from the Quay'), hint: 'They\'ve seen your barns. They were open.', agenda: 'merrow',
@@ -163,7 +163,7 @@ decision({
   ],
 });
 decision({
-  id: 'well_rye', kind: 'chain', title: 'Black teeth', scene: 'field', speaker: 'petitioner', speakerName: 'Ishbel, who sets bones',
+  id: 'well_rye', kind: 'chain', small: true, title: 'Black teeth', scene: 'farm', speaker: 'petitioner', speakerName: 'Ishbel, who sets bones',
   text: (S, c) => (c.k === 'keepers' ? `A slate has come from Dawnspire, where the Keepers have Ishbel. It's in chalk, and it's rude.` : `Ishbel has walked in past the guards, who used to try and stop her.`)
     + ` Your rye has got black teeth in it, she says. One ear in a hundred. Eat that, and you'll dance till your heart stops. Burn it. It's a whole valley's bread, and everyone who has tried it says that it tastes the same as ever. She can't prove a thing.`,
   options: [
@@ -200,7 +200,7 @@ decision({
   ],
 });
 decision({
-  id: 'smuggler_favour', kind: 'chain', title: 'It may sneeze', scene: 'kitchen', speaker: 'petitioner', speakerName: 'Gil Hask, in the brandy trade',
+  id: 'smuggler_favour', kind: 'chain', small: true, title: 'It may sneeze', scene: 'kitchen', speaker: 'petitioner', speakerName: 'Gil Hask, in the brandy trade',
   text: `"There's a barrel going south on Thursday," says Gil Hask, "and I'd take it kindly if your lads didn't open it. It's good brandy. It may sneeze." Lord Cade's daughter Jessamy has been missing since Sunday. She was going to be married this week, to a man of sixty who has buried three. Lord Cade is upstairs, in tears. He can't think why she'd go.`,
   options: [
     { id: 'pass', label: 'Stamp it through', hint: 'Your mark goes on the lid, with the date.',
@@ -216,7 +216,7 @@ decision({
   ],
 });
 decision({
-  id: 'smuggler_price', kind: 'chain', title: 'Contents: one', scene: 'hall', speaker: 'petitioner', speakerName: 'Lord Cade, with a barrel lid',
+  id: 'smuggler_price', kind: 'chain', small: true, title: 'Contents: one', scene: 'hall', speaker: 'petitioner', speakerName: 'Lord Cade, with a barrel lid',
   text: `"It says ONE," says Lord Cade. He has a barrel lid with him, from an inn on the south road. It has your mark on it, and your sergeant has filled in the contents. He wants his daughter. Gil Hask is at the kitchen door. Lord Cade has offered him ninety gold, he says, sadly. He'd so much rather you paid him not to say.`,
   options: [
     { id: 'pay', label: 'Pay Gil to forget', hint: 'He has a wonderful memory.',
@@ -251,7 +251,7 @@ decision({
   ],
 });
 decision({
-  id: 'pardon_gideon', kind: 'chain', title: 'What happened to Gideon', scene: 'kitchen', speaker: 'petitioner', speakerName: 'Halla Gorse',
+  id: 'pardon_gideon', kind: 'chain', small: true, title: 'What happened to Gideon', scene: 'kitchen', speaker: 'petitioner', speakerName: 'Halla Gorse',
   text: `Halla Gorse paid her two silver like the rest, and she has walked in to ask if hers still counts. It's made out to her, "for what happened to Gideon". Until today, no one had reported that anything had happened to Gideon. The neighbours think he went to his brother's. "He hasn't got a brother," says Halla. She has feathers on her sleeves.`,
   options: [
     { id: 'good', label: 'Tell her it\'s good', hint: 'It is your seal, whoever pressed it.',
@@ -286,7 +286,7 @@ decision({
   ],
 });
 decision({
-  id: 'bridge_country', kind: 'chain', title: 'Eighty yards long', scene: 'window', speaker: 'petitioner', speakerName: 'The gaoler, out of breath',
+  id: 'bridge_country', kind: 'chain', small: true, title: 'Eighty yards long', scene: 'window', speaker: 'petitioner', speakerName: 'The gaoler, out of breath',
   text: `There's an inn on Gudrun Holt's bridge now, and a pie shop, and a man who pulls teeth. None of them pays you tax. The deed gave her the ground as well, and she has read it more recently than you have. This morning a thief broke out of your gaol, ran halfway across, and stopped. He's having a pie. He waved.`,
   options: [
     { id: 'envoy', label: 'Send an ambassador', hint: 'She will have to find him a chair.',
@@ -310,7 +310,7 @@ decision({
   text: S => `Thirty wagons of grain are standing at your gate, and the woman who leads them is coughing. "It's the dust," says Hanne. The drivers are coughing too, all the way back down the line. So is one of the mules. ` + (winter(S) ? `It's snowing on the sacks, and she wants paying today.` : `She wants paying today, before it rains.`) + ` Behind you, in Tallow Row, they've already come out with their sacks.`,
   options: [
     { id: 'in', label: 'Let them in', hint: 'They\'ll sleep in the Row, three to a bed.',
-      effects: [{ gold: -20, scale: true }, { grain: 34, scale: true }, { commons: 5 }, { do: 'roll', odds: 0.55, win: 'cough_dust', lose: 'cough_row', in: 1 }],
+      effects: [{ gold: -20, scale: true }, { grain: 34, scale: true }, { commons: 5 }, { do: 'roll', odds: 0.55, win: 'cough_dust', lose: 'cough_row', in: 1, why: 'If it is only the dust, you have cheap bread. If it isn\'t, there is sickness in your town.' }],
       outcome: `The town carries it in on its own back, singing. The drivers are asked home, all over Tallow Row. You have your window open. All night you can hear them, first one, and then another, further off, like dogs.` },
     { id: 'hold', label: 'Ten days outside', hint: 'There\'s no roof out there for it, or for them.',
       effects: [{ gold: -20, scale: true }, { grain: 15, scale: true }, { commons: -3 }],
@@ -322,7 +322,7 @@ decision({
   ],
 });
 decision({
-  id: 'cough_dust', kind: 'chain', title: 'A close vote', scene: 'hall', speaker: 'petitioner', speakerName: 'Two men from Lanternford',
+  id: 'cough_dust', kind: 'chain', small: true, title: 'A close vote', scene: 'hall', speaker: 'petitioner', speakerName: 'Two men from Lanternford',
   text: `It was the dust. The drivers got better in a week, and one of them has married. Lanternford had thirty wagons from the same yard. They held a vote on theirs, a hundred and twelve to ninety-seven, and burned them. Now they're hungry. They've sent a man to buy your grain. The ninety-seven have sent another man, on his own horse.`,
   options: [
     { id: 'dear', label: 'At five times the price', hint: 'They will pay it, and they\'ll write it down.',
@@ -337,7 +337,7 @@ decision({
   ],
 });
 decision({
-  id: 'cough_row', kind: 'chain', title: 'Chalk', scene: 'village', speaker: 'none',
+  id: 'cough_row', kind: 'chain', small: true, title: 'Chalk', scene: 'village', speaker: 'none',
   text: `It wasn't the dust. Hanne is dead. There's chalk on thirty doors in Tallow Row, and behind some of them the coughing has stopped. The next street wants the Row shut at both ends, tonight, before anyone's cousin gets out. There are two hundred people in there. Some of them are well. They're at the upstairs windows, shouting to you how well they are.`,
   options: [
     { id: 'shut', label: 'Shut both ends', hint: 'Until it has finished.',
@@ -373,7 +373,7 @@ decision({
   ],
 });
 decision({
-  id: 'cloth_dear', kind: 'chain', title: 'Louder', scene: 'village', speaker: 'petitioner', speakerName: 'Gerda, at an attic window',
+  id: 'cloth_dear', kind: 'chain', small: true, title: 'Louder', scene: 'village', speaker: 'petitioner', speakerName: 'Gerda, at an attic window',
   text: `The Quay has sent up its new prices. Cloth costs twice what it did on the day the weavers stood in your yard. There is one loom left in Cinderfell. It's in an attic, and it's Gerda's, and she'll teach anyone you like to send her. She wants one thing first. She'll stand at the window. You're to stand down in the yard, and shout.`,
   options: [
     { id: 'shout', label: 'Go and shout', hint: 'She will open the window when she can hear you.',
@@ -389,7 +389,7 @@ decision({
   ],
 });
 decision({
-  id: 'cloth_brown', kind: 'chain', title: 'Two miles of brown', scene: 'field', speaker: 'marshal',
+  id: 'cloth_brown', kind: 'chain', small: true, title: 'Two miles of brown', scene: 'field', speaker: 'marshal',
   text: S => `You still have most of two miles of brown cloth. {marshal} put a company in it, for a joke. Last night ` + (status(S, 'varkald') === 'war' ? `forty Varkald lances came over the border to look for them. They crossed the field at dusk, right past them,` : `Lord Farrant rode home across a field at dusk, right through the middle of them,`) + ` and never drew rein. It looked like ploughing. It could be the whole army. Lord Farrant says that he'd sooner lose in red.`,
   options: [
     { id: 'army', label: 'Dress the whole army', hint: 'They\'ll hate it, and so will the girls.',
@@ -425,7 +425,7 @@ decision({
   ],
 });
 decision({
-  id: 'imke_fever', kind: 'chain', title: 'Carried', scene: 'crypt', speaker: 'petitioner', speakerName: 'Imke Grote, a physician',
+  id: 'imke_fever', kind: 'chain', small: true, title: 'Carried', scene: 'crypt', speaker: 'petitioner', speakerName: 'Imke Grote, a physician',
   text: (S, c) => (c.k === 'garrison' ? `Seven soldiers are dead, of cuts you could cover with a thumb. The ones who sneak off to Jonet, the midwife, are fine.` : `Seven women are dead in the room behind the almshouse, all in the week after the baby. Jonet's are fine.`)
     + ` "I've seen this fever before," says Imke Grote. She has been up all night with the lists. "It's me. I carry it, from one to the next. I don't know how. I told them in Lanternford. They took a vote, and found that I didn't."`,
   options: [
@@ -461,7 +461,7 @@ decision({
   ],
 });
 decision({
-  id: 'press_obituary', kind: 'chain', title: 'You died on Tuesday', scene: 'window', speaker: 'petitioner', speakerName: 'Jasper Inch, a printer',
+  id: 'press_obituary', kind: 'chain', small: true, title: 'You died on Tuesday', scene: 'window', speaker: 'petitioner', speakerName: 'Jasper Inch, a printer',
   text: (S, c) => `It's in Jasper Inch's paper, with a black edge. He'd had it ready in a drawer, in case, and the boy picked up the wrong tray. They've sold two thousand. ` + (S.dread >= 40 ? `It says that you were firm. Some people have bought two.`
     : S.estates.commons >= 65 ? `It says that you listened. There's a crowd at the gate, in tears, and it won't believe the porter.`
       : emberSpent(S) >= 8 && !revealed(S) ? `It says that you kept us warm. There are candles all along the wall.`
@@ -482,7 +482,7 @@ decision({
 
 // ---------------------------------------------------------------------------------------- horses
 decision({
-  id: 'horse_buyer', kind: 'petition', act: [1, 2], title: 'What do they weigh', scene: 'field', speaker: 'petitioner', speakerName: 'Gervase Tulk, buying horses',
+  id: 'horse_buyer', kind: 'petition', act: [1, 2], title: 'What do they weigh', scene: 'farm', speaker: 'petitioner', speakerName: 'Gervase Tulk, buying horses',
   when: S => S.t >= 1 && S.t <= 20 && status(S, 'dravane') !== 'war',
   text: `Gervase Tulk has come all the way from Crownmarch to buy riding horses, and he pays double. He hasn't opened a mouth, or picked up a foot. He only asks what they weigh. He has put chalk on twenty of yours, in the north stable. Hamo, who does the mucking out, is standing in front of the chestnut mare with his arms spread.`,
   options: [
@@ -500,7 +500,7 @@ decision({
   ],
 });
 decision({
-  id: 'horse_pen', kind: 'chain', title: 'When he whistled', scene: 'shrine', speaker: 'petitioner', speakerName: 'Hamo, from the stables',
+  id: 'horse_pen', kind: 'chain', small: true, title: 'When he whistled', scene: 'shrine', speaker: 'petitioner', speakerName: 'Hamo, from the stables',
   text: `Hamo followed them all the way to Drakespire. "It isn't a stable," he says. "It's a pen, on a hill. They didn't even take the halters off." He hadn't understood, until all the dogs lay down. In the night he whistled, and the chestnut came over the rail. She's behind the altar now. Gervase Tulk is at the gate, with a receipt.`,
   options: [
     { id: 'give', label: 'Give her back', hint: 'It is a perfectly good receipt.',
@@ -516,17 +516,18 @@ decision({
 });
 
 // ---------------------------------------------------------------------------------------- a tenth
+const SHIP = 'If she comes home, your tenth is worth more than twice what you paid. If she doesn\'t, the gold is gone, and there will be widows to pay.';
 decision({
   id: 'harbour_share', kind: 'petition', act: [1, 2], title: 'A tenth of a ship', scene: 'harbour', speaker: 'petitioner', speakerName: 'Inigo Hurle, a captain',
   when: S => S.t >= 2 && S.t <= 20 && status(S, 'merrow') !== 'war',
   text: `Inigo Hurle talks so low that you have to lean in. South, he says. The pepper lies about on the beach there, like gravel. He has a tenth of a Merrow ship to sell, the Good Intent, and it'll pay you back five times over. His chart gets vaguer towards the bottom. For another twenty he'd paint your name on her side, in gold.`,
   options: [
     { id: 'buy', label: 'Buy the tenth', hint: 'Thirteen men and a boy. They get wages.', agenda: 'merrow',
-      effects: [{ gold: -42, scale: true }, { rel: 5, house: 'merrow' }, { do: 'roll', odds: 0.55, win: 'ship_home', lose: 'ship_lost', in: 4 }],
+      effects: [{ gold: -42, scale: true }, { rel: 5, house: 'merrow' }, { do: 'roll', odds: 0.55, win: 'ship_home', lose: 'ship_lost', in: 4, why: SHIP }],
       advice: { chancellor: 'Gold in a chest only gets older. A tenth is a modest sort of courage.' },
       outcome: `He gives you a certificate, with a picture of a ship at the top. It's a different ship. It has more masts.` },
     { id: 'name', label: 'And your name on her', hint: 'It will be the first thing that anyone sees.',
-      effects: [{ gold: -60, scale: true }, { lords: 5 }, { commons: 3 }, { do: 'roll', odds: 0.55, win: 'ship_home', lose: 'ship_lost', in: 4 }],
+      effects: [{ gold: -60, scale: true }, { lords: 5 }, { commons: 3 }, { do: 'roll', odds: 0.55, win: 'ship_home', lose: 'ship_lost', in: 4, why: SHIP }],
       outcome: `They spell it wrong on the one side. There isn't time to do it again. So they go round to the other side, and do that one to match.` },
     { id: 'no', label: 'No', hint: 'He will only go to Lord Denholm.',
       effects: [{ lords: 4 }, { honor: 1 }],
@@ -535,7 +536,7 @@ decision({
   ],
 });
 decision({
-  id: 'ship_home', kind: 'chain', title: 'Which tenth', scene: 'harbour', speaker: 'petitioner', speakerName: 'Inigo Hurle, in a new hat',
+  id: 'ship_home', kind: 'chain', small: true, title: 'Which tenth', scene: 'harbour', speaker: 'petitioner', speakerName: 'Inigo Hurle, in a new hat',
   text: (S, c) => `The Good Intent is home. There isn't any pepper. There's ivory, and it sold for so much that Inigo Hurle has bought a hat. ` + (c.k === 'name' ? `They cheered your name all along the quay, both spellings. ` : '')
     + `There's a lion as well. It's alive, in a crate, and it has eaten the cat. The owners have agreed to have it skinned, and shared out. They've written to ask which tenth you'd like.`,
   options: [
@@ -551,7 +552,7 @@ decision({
   ],
 });
 decision({
-  id: 'ship_lost', kind: 'chain', title: 'One and three-tenths', scene: 'harbour', speaker: 'petitioner', speakerName: 'A clerk from the Heron Bank',
+  id: 'ship_lost', kind: 'chain', small: true, title: 'One and three-tenths', scene: 'harbour', speaker: 'petitioner', speakerName: 'A clerk from the Merrow Bank',
   when: S => !!status(S, 'merrow'),
   text: (S, c) => `The Good Intent isn't coming back. A fishing boat has found her rudder. ` + (c.k === 'name' ? `It was your name on the side, so the thirteen widows have come to you. They've walked here from the coast. The bank's clerk has come as well, by carriage.` : `The thirteen widows went to the bank, and the bank's clerk has come to you.`)
     + ` You owned a tenth of the ship, he says, so you owe a tenth of the widows. He makes that one and three-tenths. He has it written down.`,
@@ -587,7 +588,7 @@ decision({
   ],
 });
 decision({
-  id: 'oak_vote', kind: 'chain', title: 'Eighty-six to eighty-five', scene: 'village', speaker: 'petitioner', speakerName: 'The royal surveyor',
+  id: 'oak_vote', kind: 'chain', small: true, title: 'Eighty-six to eighty-five', scene: 'village', speaker: 'petitioner', speakerName: 'The royal surveyor',
   text: `Eighty-six of them voted to cut the oak down, and eighty-five to keep it. The eighty-five are in it. They've gone up with their bedding, and a goat, and a grandmother, in a chair, on ropes. The eighty-six are standing underneath with axes. They want to know what the point was of winning. The surveyor asks if he could go home now.`,
   options: [
     { id: 'down', label: 'The vote stands', hint: 'The guard can fetch them down, branch by branch.',

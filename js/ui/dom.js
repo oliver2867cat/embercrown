@@ -6,7 +6,7 @@
 //        { why: 'Not enough gold.' } draws the control as unable to act: a tap shakes it and gives the reason.
 import { icon, sigil, estate, seal, unitGlyph } from './icons.js';
 import { calm, grow } from './fx.js';
-import { plainly, shown, hidden } from './signs.js';
+import { big, explain, hidden, shown } from './signs.js';
 import { marked } from './words.js';
 
 export { icon, sigil, estate, seal, unitGlyph };
@@ -67,7 +67,7 @@ const TINT = { gold: '--res-gold', grain: '--res-grain', mat: '--res-mat', ember
   honour: '--stat-honour', honor: '--stat-honour', dread: '--stat-dread' };
 const PIP = { commons: '--estate-commons', lords: '--estate-lords', keepers: '--estate-keepers' };
 for (const h of ['player', 'varkald', 'merrow', 'dravane', 'hollin', 'sarn', 'lanternford', 'stonekin', 'fens', 'grey']) PIP[h] = '--house-' + h;
-const ICON_FOR = { honor: 'honour', unrest: 'warning', pop: 'manpower', fort: 'walls', oath: 'oaths', loyalty: 'council', debt: 'gold',
+const ICON_FOR = { exchange: 'market', honor: 'honour', unrest: 'warning', pop: 'manpower', fort: 'walls', oath: 'oaths', loyalty: 'council', debt: 'gold',
   people: 'manpower', army: 'host', eye: 'spy', crown: 'court', heart: 'shrine',
   rel: 'envoy', war: 'envoy', peace: 'envoy', pact: 'envoy', ally: 'envoy', vassal: 'envoy' };
 export function mark(name, size) {
@@ -76,7 +76,7 @@ export function mark(name, size) {
   return '<span class="tint"' + (TINT[name] ? ' style="color:var(' + TINT[name] + ')"' : '') + '>' + icon(ICON_FOR[name] || name, { size: size || 16 }) + '</span>';
 }
 const TONES = { good: 1, bad: 1, warn: 1, oath: 1 };
-export const chip = c => '<span class="' + cx('chip', TONES[c.tone] && c.tone, c.dash && 'dash') + '">' + mark(c.icon) + '<span>' + say(c.text) + '</span></span>';
+export const chip = c => '<span class="' + cx('chip', TONES[c.tone] && c.tone, c.dash && 'dash') + '"' + (big(c) ? ' data-big' : '') + '>' + mark(c.icon) + '<span>' + say(c.text) + '</span></span>';
 export const moreChip = () => '<span class="chip dash later" title="More will come of this">' + icon('hourglass', { size: 16, title: 'More will come of this' }) + '<span>more later</span></span>';
 // On a closed answer the oaths take one short chip; which oath it is stands there in full once the answer is opened.
 export function brief(list) {
@@ -92,16 +92,21 @@ export function sortChips(list) {
   const key = c => (c.icon in ORDER ? ORDER[c.icon] : 30) + (ORDER[c.icon] < 5 && c.tone === 'good' ? 5 : 0);
   return (list || []).map((c, i) => [key(c), i, c]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
 }
-// rows: how many lines may show before the rest is counted as "+2" (settle() does the counting once it is laid out)
+// rows: how many lines may show before the rest is only counted (settle() does the counting once it is laid out); of: what is counted
 export function chips(list, o) {
   const opt = o || {}, items = sortChips(list).map(chip).join('') + (opt.more ? moreChip() : '');
-  return items ? '<span class="chips"' + (opt.rows ? ' data-rows="' + opt.rows + '"' : '') + '>' + items + '</span>' : '';
+  return items ? '<span class="chips"' + (opt.rows ? ' data-rows="' + opt.rows + '"' : '') + (opt.of ? ' data-of="' + opt.of + '"' : '') + '>' + items + '</span>' : '';
 }
 // One effect to a line, in full words
 export function effectRows(list, more) {
-  const times = {}, once = (list || []).filter(c => { times[c.text] = (times[c.text] || 0) + 1; return times[c.text] === 1; });
-  return sortChips(once.map(c => (times[c.text] > 1 ? Object.assign({}, c, { text: /^A line /.test(c.text) ? countWord(times[c.text]) + ' lines ' + c.text.slice(7) : c.text + ', ' + ['', '', 'twice', 'three times'][times[c.text]] || times[c.text] + ' times' }) : c))).map(c => '<span class="' + cx('effect', TONES[c.tone] && c.tone, (plainly(c) || c.why) && 'told') + '">' + mark(c.icon, 18) + '<span class="effect-text">' + say(c.text) + (c.unseen && c.why ? '<span class="effect-why">Unforeseen. ' + say(c.why) + '</span>' : plainly(c) ? '<span class="effect-why">' + say(plainly(c)) + '</span>' : '') + '</span>' +
-    (c.unseen && !c.why ? '<span class="unseen">unforeseen</span>' : '') + '</span>').join('') +
+  const times = {}, key = c => c.text + '|' + (c.why || ''), once = (list || []).filter(c => { times[key(c)] = (times[key(c)] || 0) + 1; return times[key(c)] === 1; });
+  const rows = sortChips(once.map(c => (times[key(c)] > 1 ? Object.assign({}, c, { text: /^A line /.test(c.text) ? countWord(times[key(c)]) + ' lines ' + c.text.slice(7) : c.text + ', ' + (['', '', 'twice', 'three times'][times[key(c)]] || times[key(c)] + ' times') }) : c)));
+  // Several with one reason stand together, and the reason is given once, under the last of them
+  const groups = [], kin = c => c.why && groups.filter(g => g[0].why === c.why && !g[0].unseen === !c.unseen)[0];
+  for (const c of rows) { const g = kin(c); if (g) g.push(c); else groups.push([c]); }
+  const row = (c, i, g) => { const why = i < g.length - 1 ? '' : (c.why && c.unseen ? 'Unforeseen. ' : '') + explain(c); return '<span class="' + cx('effect', TONES[c.tone] && c.tone, why && 'told') + '">' + mark(c.icon, 18) + '<span class="effect-text">' + say(c.text) + (why ? '<span class="effect-why">' + say(why) + '</span>' : '') + '</span>' +
+    (c.unseen && !c.why ? '<span class="unseen">unforeseen</span>' : '') + '</span>'; };
+  return groups.map(g => g.map(row).join('')).join('') +
     (more ? '<span class="effect more">' + icon('hourglass', { size: 18 }) + '<span class="effect-text">More will come of this.</span></span>' : '');
 }
 
@@ -178,10 +183,10 @@ export const field = o => '<div class="field"><label for="' + esc(o.id) + '">' +
 
 // ---------------------------------------------------------------------------------------------
 // Pictures. Each lies over a dark gradient in the same tones, so a picture that is late or missing is only darker.
-export const SCENE_FOCUS = { title: 0.30, hall: 0.46, council: 0.34, hearth: 0.42, village: 0.48, burning: 0.40, field: 0.42,
+export const SCENE_FOCUS = { title: 0.30, hall: 0.46, council: 0.34, hearth: 0.42, village: 0.48, farm: 0.44, burning: 0.40, field: 0.42,
   snow: 0.37, shrine: 0.44, harbour: 0.31, feast: 0.45, crypt: 0.44, waste: 0.44, ruin: 0.44, drake: 0.28, dawn: 0.40,
   ashes: 0.45, kitchen: 0.44, window: 0.40, wall: 0.42, march: 0.5 };
-const SCENE_FALLBACK = { crypt: 'hall', drake: 'field', kitchen: 'village', window: 'hall', wall: 'field' };
+const SCENE_FALLBACK = { farm: 'village', crypt: 'hall', drake: 'field', kitchen: 'village', window: 'hall', wall: 'field' };
 const SCENE_MOTES = { title: 'sparks', hearth: 'sparks', burning: 'sparks', feast: 'sparks', council: 'sparks', kitchen: 'sparks', waste: 'ash', ashes: 'ash', ruin: 'ash' };
 const SCENE_WARM = { hearth: 1, burning: 1, council: 1, feast: 1, kitchen: 1, hall: 1 };
 const url = key => new URL('../../img/scene-' + key + '.webp', import.meta.url).href;
@@ -240,12 +245,13 @@ export function causeLine(c) {
   if (typeof c === 'string') return c;
   return c.line || 'Because you chose \u201C' + c.took + '\u201D' + (c.when ? ' in ' + c.when.charAt(0).toLowerCase() + c.when.slice(1) : '') + '.';
 }
+const LEND = l => 'The bank would lend you ' + l.n + ', at ' + l.rate + '% a season.';
 function option(op, pick, many) {
   const on = op.id === pick, urged = op.urged || [], list = shown(op.chips), more = op.more && !hidden(), warn = hidden() ? [] : op.warn || [];
-  return '<button type="button" class="' + cx('option', on && 'on', op.off && 'off', pick && !on && 'aside') + '" role="radio" aria-checked="' + on + '" data-u="pick:' + esc(op.id) + '">' +
+  return '<button type="button" class="' + cx('option', on && 'on', op.off && !op.lend && 'off', op.lend && 'lend', pick && !on && 'aside') + '" role="radio" aria-checked="' + on + '" data-u="pick:' + esc(op.id) + '">' +
     '<span class="opt-head"><span class="opt-label">' + say(op.label) + '</span><span class="opt-seals">' + urged.map(u => speaker(u.seat, { size: 28, title: u.name })).join('') + '</span></span>' +
-    (op.off ? '<span class="opt-reason">' + icon('lock', { size: 16 }) + '<span>' + say(op.off) + '</span></span>' : '') + (op.hint ? '<span class="opt-hint">' + say(op.hint) + '</span>' : '') +
-    chips(brief(list), { rows: many ? 1 : 2, more }) +
+    (op.off ? '<span class="opt-reason">' + icon(op.lend ? 'gold' : 'lock', { size: 16 }) + '<span>' + say(op.off) + (op.lend ? ' ' + LEND(op.lend) : '') + '</span></span>' : '') + (op.hint ? '<span class="opt-hint">' + say(op.hint) + '</span>' : '') +
+    chips(brief(list), { rows: many ? 1 : 2, more, of: 'effect' }) +
     '<span class="opt-open">' + effectRows(list, more) + (hidden() ? '<span class="effect more">' + icon('spy', { size: 18 }) + '<span class="effect-text">' + (list.length ? 'What else it brings, you will see.' : 'What it brings, you will see.') + '</span></span>' : '') +
     warn.map(w => '<span class="' + cx('opt-warn', w.tone) + '">' + icon(w.tone === 'good' ? 'info' : 'warning', { size: 18 }) + '<span>' + say(w.text) + '</span></span>').join('') +
     urged.map(u => '<span class="opt-said">' + speaker(u.seat, { size: 28 }) + '<span><q>' + say(u.text) + '</q><span class="opt-by">' + esc(u.name) + '</span></span></span>').join('') +
@@ -254,7 +260,8 @@ function option(op, pick, many) {
 function decisionFoot(d, pick) {
   const op = d.options.find(x => x.id === pick);
   const right = !op ? btn({ kind: 'primary', label: 'Choose an answer', why: 'Choose an answer first.', u: 'nudge' })
-    : btn({ kind: 'primary', label: d.seal || (d.kind === 'oath' || d.id === 'crown_weight' ? 'Swear it' : 'Seal this choice'), u: 'seal', why: op.off || null });
+    : op.lend ? btn({ kind: 'primary', label: 'Borrow ' + op.lend.n + ' and seal', u: 'seal:borrow' })
+      : btn({ kind: 'primary', label: d.seal || (d.kind === 'oath' || d.id === 'crown_weight' ? 'Swear it' : 'Seal this choice'), u: 'seal', why: op.off || null });
   return foot({ left: d.urgent ? '' : btn({ kind: 'quiet', label: 'Later', u: 'later' }), note: d.urgent && !op ? 'This cannot wait.' : '', right });
 }
 // d: an entry of courtInfo(S). o: { pick: option id or null, count: '1 of 2', charge }
@@ -309,18 +316,29 @@ export function settle(root) {
     const items = Array.from(list.children);
     items.forEach(c => { c.hidden = false; });
     if (!list.offsetParent || !items.length) continue;
-    const max = Number(list.dataset.rows), top = items[0].offsetTop, tall = items[0].offsetHeight + 6;
-    const over = c => Math.round((c.offsetTop - top) / tall) >= max;
-    if (!items.some(over)) continue;
+    const most = Number(list.dataset.rows), of = list.dataset.of, top = items[0].offsetTop, tall = items[0].offsetHeight + 6;
+    const over = (c, max) => Math.round((c.offsetTop - top) / tall) >= max;
+    if (!items.some(c => over(c, most))) continue;
     const rest = document.createElement('span');
     rest.className = 'chip-rest';
-    list.appendChild(rest);
-    let gone = 0;
-    for (let i = items.length - 1; i > 0; i--) {
-      if (!over(rest) && gone) break;
-      items[i].hidden = true;
-      rest.textContent = '+' + (++gone) + ' more';
-    }
+    // The last goes first. The very first stays, and so does what changes the realm itself (a war, a battle, an oath, a chance): sooner than
+    // hide that, the list takes one line more.
+    const big = c => c.dataset.big !== undefined, last = items.slice(1).reverse(), small = last.filter(c => !big(c)), first = items.slice(1).find(big) || null;
+    const cut = (l, max, before) => {                                   // before: where the count stands, the end if nothing is said
+      items.forEach(c => { c.hidden = false; });
+      rest.hidden = true;
+      list.insertBefore(rest, before || null);
+      const fits = () => !items.concat(rest).some(c => !c.hidden && over(c, max));
+      if (fits()) return true;
+      rest.hidden = false;
+      return l.some((c, i) => {
+        c.hidden = true;
+        rest.textContent = of ? (i + 1) + ' more ' + of + (i ? 's' : '') : 'and ' + (i + 1) + ' more';
+        return fits();
+      });
+    };
+    if (!cut(small, most) && !cut(small, most + 1) && !(first && cut(small, most + 1, first))) cut(small.concat(last.filter(big)), most + 1);
+    if (rest.hidden) rest.remove();
   }
   const cards = root.classList && root.classList.contains('stagecard') ? [root] : root.querySelectorAll('.stagecard');
   for (const card of cards) {

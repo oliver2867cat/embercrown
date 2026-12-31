@@ -6,7 +6,18 @@ const HOUSES = ['varkald', 'merrow', 'dravane', 'hollin', 'sarn', 'lanternford',
 export function kindOf(c) {
   const t = String(c.text), i = c.icon === 'honor' ? 'honour' : c.icon, moved = /[+\-\u2212]\s?\d/.test(t);
   if (/^Readiness/.test(t)) return 'ready';
+  if (i === 'exchange') return 'exchange';
+  if (/^The rebels go home/.test(t)) return 'home';
+  if (/^No Ember comes in/.test(t)) return 'dry';
+  if (/^No Ember comes of it/.test(t)) return 'full';
+  if (/^The Hearth of .* goes out/.test(t)) return 'cold';
+  if (/ Ember a season/.test(t)) return 'glow';
+  if (/ room for Ember/.test(t)) return 'bowl';
+  if (/ (taxes|rations), .*seasons$|: \d+ seasons$/.test(t)) return 'bound';
+  if (/^Garrison /.test(t)) return 'garrison';
+  if (/^You are as ready/.test(t)) return null;
   if (/debt/i.test(t)) return 'debt';
+  if (/ gold a season/.test(t)) return 'income';
   if (/bank asks/.test(t)) return 'interest';
   if (i === 'oath' || i === 'oaths') return /kept/.test(t) ? 'kept' : /broken/.test(t) ? 'broken' : 'oath';
   if (/^Pact/.test(t)) return 'pact';
@@ -15,14 +26,25 @@ export function kindOf(c) {
   if (/holds? (its|their) land from you/.test(t)) return 'vassal';
   if (/^War with/.test(t)) return 'war';
   if (/^A battle/.test(t)) return 'battle';
+  if (/ holds out a season /.test(t)) return 'hold';
+  if (/^The siege ends, and they go/.test(t)) return 'gone';
+  if (/^Your siege of .* ends$/.test(t)) return 'lifted';
+  if (/^They lose one man/.test(t)) return 'fewer';
+  if (/harvest is halved$/.test(t)) return 'seed';
+  if (/ keeps the mist out | holds better, but /.test(t)) return 'lamps';
   if (/ people in /.test(t)) return moved ? 'people' : null;
   if (i === 'army') return /joins? you/.test(t) ? 'company' : null;
   if (i === 'envoys') return moved ? 'all' : null;
   if (HOUSES.indexOf(i) >= 0) return moved ? 'house' : null;
   if (i === 'fort' || i === 'walls') return moved ? 'walls' : null;
-  return ['commons', 'lords', 'keepers', 'honour', 'dread', 'gold', 'grain', 'mat', 'ember', 'manpower', 'unrest', 'loyalty', 'dice', 'whispers'].indexOf(i) >= 0 ? i : null;
+  if (i === 'dice' || i === 'whispers') return i;
+  // the picture alone says nothing: only a sign that goes up or down by a number is what its picture shows
+  return (moved || (/ rises?$/.test(t) && ['commons', 'lords', 'keepers'].indexOf(i) >= 0)) && ['commons', 'lords', 'keepers', 'honour', 'dread', 'gold', 'grain', 'mat', 'ember', 'manpower', 'unrest', 'loyalty'].indexOf(i) >= 0 ? i : null;
 }
-const FAMILY = { varkald: 'Baron Ulric\u2019s family', merrow: 'Lady Ysolde\u2019s family', dravane: 'Queen Seraphine\u2019s family', hollin: 'Thane Rowan\u2019s people', sarn: 'The Luminary\u2019s people', lanternford: 'The people of Lanternford', stonekin: 'The miners in the mountains', fens: 'The people of the marsh' };
+// What changes the realm itself, and not only a figure in it. Such a sign is never among those that are only counted (settle() in dom.js).
+const BIG = ['war', 'battle', 'broken', 'kept', 'oath', 'dice', 'ally', 'vassal', 'pact', 'peace', 'income', 'interest', 'bound', 'dry', 'cold', 'seed', 'home', 'hold', 'gone', 'lifted', 'lamps'];
+export const big = c => BIG.indexOf(kindOf(c)) >= 0;
+const FAMILY = { varkald: 'Baron Ulric\u2019s family', merrow: 'Lady Ysolde\u2019s family, who own the bank,', dravane: 'Queen Seraphine\u2019s family', hollin: 'Thane Rowan\u2019s people', sarn: 'The Luminary\u2019s people', lanternford: 'The people of Lanternford', stonekin: 'The miners in the mountains', fens: 'The people of the marsh' };
 const both = (a, b) => (up => (up ? a : b));
 const MEANS = {
   commons: both('Ordinary people like you better.', 'Ordinary people like you less.'),
@@ -31,9 +53,19 @@ const MEANS = {
   honour: both('More people believe your word.', 'Fewer people believe your word.'),
   dread: both('More people are afraid of you. Your towns keep quieter, and your neighbours like you less.', 'Fewer people are afraid of you.'),
   gold: both('Into your treasury.', 'Out of your treasury, now.'),
+  income: both('Every season, into your treasury.', 'Every season, out of your treasury.'),
   grain: both('Food for your people.', 'Food out of your stores.'),
   mat: both('Timber, stone and iron, to build with.', 'Timber, stone and iron, used up.'),
   ember: both('Magic from the fire, yours to spend.', 'Magic from the fire, spent now.'),
+  glow: both('Every season, magic from the fire, yours to spend.', 'Every season, magic from the fire that is used up.'),
+  bowl: () => 'Your fire can hold more magic before any of it is lost.',
+  full: () => 'Your fire holds as much magic as it can. Spend some first, or lose what this would bring.',
+  dry: () => 'You can spend what you have, but no new magic comes to you until then.',
+  cold: () => 'It gives no magic any more, to you or to anybody.',
+  exchange: () => 'There you can sell what you have too much of, and buy what you need.',
+  bound: () => 'These two laws are fixed at the gentlest, and you may not change them until then.',
+  home: () => 'They put down their weapons, and the roads are free again.',
+  garrison: () => 'Whoever attacks this place meets a harder fight.',
   manpower: both('More people who could become soldiers.', 'Fewer people left who could become soldiers.'),
   unrest: both('People there are closer to revolt.', 'People there are calmer.'),
   people: both('More people live there: more hands, and more mouths.', 'Fewer people live there now.'),
@@ -54,6 +86,12 @@ const MEANS = {
   war: () => 'Their armies may march on you, and yours on them.',
   battle: () => 'You can command it yourself, or leave it to your captains.',
   company: () => 'A company is about a hundred soldiers.',
+  hold: (up, c) => (/less$/.test(c.text) ? 'The gates open sooner, unless you drive them off first.' : 'A season more to raise men, to drive them off, or to make peace.'),
+  gone: () => 'You are still at war with them. They may come again.',
+  lifted: () => 'Your army there breaks camp and comes home. The town stays theirs.',
+  seed: () => 'There is nothing to sow in spring, so the autumn brings half the bread.',
+  fewer: () => 'There are fewer of them now, so they are easier to beat.',
+  lamps: (up, c) => (/keeps/.test(c.text) ? 'It will try again in the season after.' : 'It will come in all the same, and have to be fought.'),
   dice: () => 'The chance that it works.',
   whispers: () => 'Something new about the night your father died.',
 };
@@ -62,11 +100,15 @@ export const means = c => { const k = kindOf(c); return k && MEANS[k] ? MEANS[k]
 
 let seen = {}, veiled = false;                    // seen: kind -> how many sealed answers have carried it
 export const useSigns = (counts, hide) => { seen = counts || {}; veiled = !!hide; };
-export const plainly = c => { const k = kindOf(c); return k && (seen[k] || 0) < ENOUGH ? means(c) : ''; };
+// a sign with a reason of its own always says it; of a battle one is also told, the first few times, who may lead it
+export const explain = c => (c.why ? c.why + (kindOf(c) === 'battle' && plainly(c) ? ' ' + plainly(c) : '') : plainly(c));
+// who a house is has to be learned for each of them
+const keyOf = c => (kindOf(c) === 'house' ? 'house.' + c.icon : kindOf(c));
+export const plainly = c => { const k = keyOf(c); return k && (seen[k] || 0) < ENOUGH ? means(c) : ''; };
 // the counts after one more answer with these signs
 export function met(list) {
   const out = Object.assign({}, seen);
-  for (const k of new Set((list || []).map(kindOf).filter(Boolean))) out[k] = Math.min(ENOUGH, (out[k] || 0) + 1);
+  for (const k of new Set((list || []).map(keyOf).filter(Boolean))) out[k] = Math.min(ENOUGH, (out[k] || 0) + 1);
   return out;
 }
 // settings.blind: somebody who would rather be surprised sees only what has to be paid on the spot, and what would be promised.

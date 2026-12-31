@@ -24,7 +24,7 @@ decision({
   ],
 });
 decision({
-  id: 'camp_school', kind: 'chain', title: 'Page sixteen', scene: 'village', speaker: 'petitioner', speakerName: 'Kerra Voss, for the camp',
+  id: 'camp_school', kind: 'chain', small: true, title: 'Page sixteen', scene: 'village', speaker: 'petitioner', speakerName: 'Kerra Voss, for the camp',
   text: (S, c) => `"Lazy!" says Kerra Voss. She hasn't brought a paper with her. ` + (c.k === 'no' ? `The camp's children go to school in Cinderfell, roll or no roll. ` : `The camp's children have started school in Cinderfell. `) +
     `On page sixteen it says that Eskarne's fire went out because the people were lazy. Her grandson Milo, who's six, tore the page out and ate it. There are parents fighting in the yard. "My husband held that gate for two nights," she says. "Lazy!"`,
   options: [
@@ -79,7 +79,7 @@ decision({
   ],
 });
 decision({
-  id: 'river_back', kind: 'chain', title: 'Are we invading?', scene: 'dawn', speaker: 'petitioner', speakerName: 'Captain Nicol Mere, of Dravane',
+  id: 'river_back', kind: 'chain', small: true, title: 'Are we invading?', scene: 'dawn', speaker: 'petitioner', speakerName: 'Captain Nicol Mere, of Dravane',
   text: (S, c) => `The river has moved again. This time it has gone round behind a Dravane customs house, with twenty soldiers in it, asleep. Their captain has walked to your gate in his nightshirt to ask if he's invading you. He has read up what you decided about Otterby. ` +
     (c.k === 'go' ? `"The river's the border," he says. "You were quite firm."` : c.k === 'stones' ? `"The stones are the border," he says. "Only we've lost the stones."` : `"You put it back, that time," he says. "We haven't any spades."`),
   options: [
@@ -116,7 +116,7 @@ decision({
   ],
 });
 decision({
-  id: 'beacon_false', kind: 'chain', title: 'All the bells', scene: 'dawn', speaker: 'petitioner', speakerName: 'Nesta Loy, of Lastlight', setup: S => (owns(S, 'lastlight') ? {} : null),
+  id: 'beacon_false', kind: 'chain', small: true, title: 'All the bells', scene: 'dawn', speaker: 'petitioner', speakerName: 'Nesta Loy, of Lastlight', setup: S => (owns(S, 'lastlight') ? {} : null),
   text: `The beacon went up at midnight, and every bell in the March rang. Two thousand people stood on the walls till dawn in their nightshirts, holding billhooks. Nothing came. Lionel had fallen down the beacon stair and broken his hip, and Nesta Loy couldn't lift him. "What was I meant to do?" she says. "Shout?" It's a hanging matter. It says so on the door.`,
   options: [
     { id: 'law', label: 'Rules are rules', hint: 'She can keep her neck. She can\'t keep the post.',
@@ -152,7 +152,7 @@ decision({
   ],
 });
 decision({
-  id: 'patrol_farm', kind: 'chain', title: 'What was in the loft', scene: 'ashes', speaker: 'marshal',
+  id: 'patrol_farm', kind: 'chain', small: true, title: 'What was in the loft', scene: 'ashes', speaker: 'marshal',
   text: `There was a farm up there, with two old people on it, and a winter's hams. The old people are under the snow in the yard. Noll Kemp is on the doorstep, outside, facing the way the others came. There was a girl in the loft, Lindy, who is ten. She counted five of them. She has asked who's going to do the cow.`,
   options: [
     { id: 'hang', label: 'Hang the five', hint: 'Every company will be made to watch.',
@@ -168,7 +168,7 @@ decision({
   ],
 });
 decision({
-  id: 'patrol_mother', kind: 'chain', title: 'What it\'s for', scene: 'hall', speaker: 'petitioner', speakerName: 'Nan Kemp, of Tanners\' Row',
+  id: 'patrol_mother', kind: 'chain', small: true, title: 'What it\'s for', scene: 'hall', speaker: 'petitioner', speakerName: 'Nan Kemp, of Tanners\' Row',
   text: `Nan Kemp's son is the one who fell behind. She counts out a purse on to your table: a soldier's whole pay, for three quarters. One of the five has been bringing it to her door, the youngest, Kit. He puts it on the sill and runs. "I'm not a fool," says Nan Kemp. "What's he paying me for?"`,
   options: [
     { id: 'say', label: 'Say you didn\'t ask', hint: 'It is the truth, and it is yours.',
@@ -265,7 +265,7 @@ decision({
   ],
 });
 decision({
-  id: 'cousin_dinner', kind: 'chain', title: 'It sounded lovely', scene: 'feast', speaker: 'petitioner', speakerName: 'Your cousin Godric',
+  id: 'cousin_dinner', kind: 'chain', small: true, title: 'It sounded lovely', scene: 'feast', speaker: 'petitioner', speakerName: 'Your cousin Godric',
   text: (S, c) => (c.k === 'tower' ? `Once a month you go up and have dinner with your cousin Godric, in the tower. ` : c.k === 'seat' ? `Your cousin Godric always sits by you at dinner. ` : `Your cousin Godric has come to dinner, and brought the duck. `) +
     `Over the pudding he goes pink. "They've asked me again," he says. "Lord Cade and the other two. If I'd like your crown. They've fixed a date. I told them it sounded lovely. I can't say no to people." He has written the date on his cuff, so as not to miss it.`,
   options: [
@@ -283,7 +283,7 @@ decision({
   ],
 });
 decision({
-  id: 'cousin_crown', kind: 'chain', title: 'It won\'t come off', scene: 'dawn', speaker: 'petitioner', speakerName: 'Your cousin Godric',
+  id: 'cousin_crown', kind: 'chain', small: true, title: 'It won\'t come off', scene: 'dawn', speaker: 'petitioner', speakerName: 'Your cousin Godric',
   text: S => (chose(S, 'cousin_claim') === 'tower' ? `Three lords stole your cousin Godric out of the tower last night, and crowned him in a barn. He's back. ` : `Three lords crowned your cousin Godric last night, in a barn. He has walked over to tell you. `) +
     `He's still wearing it, because it won't come off over his ears. "By then they'd all sworn to obey me," says Godric. "So I told them to obey you." They're in the yard, in the rain. He has told them to say sorry.`,
   options: [
@@ -320,7 +320,7 @@ decision({
   ],
 });
 decision({
-  id: 'nurse_brother', kind: 'chain', title: 'Just the once, or everybody', scene: 'hall', speaker: 'petitioner', speakerName: 'Nicholas Moss',
+  id: 'nurse_brother', kind: 'chain', small: true, title: 'Just the once, or everybody', scene: 'hall', speaker: 'petitioner', speakerName: 'Nicholas Moss',
   text: `Last night, in Tanners' Row, Lew Moss's brother killed Luke Kettle. He had waited for him since you let him go. "I haven't got a defence," says Nicholas Moss. "I've got a question. The pardon. Was that just the once, or is it everybody?" Mab Kettle has come as well, in black. This time she does want something. She wants you to let him off.`,
   options: [
     { id: 'pardon', label: 'Pardon him too', hint: 'It will be all over town by supper.',
@@ -337,7 +337,7 @@ decision({
   ],
 });
 decision({
-  id: 'nurse_minds', kind: 'chain', title: 'What they call her', scene: 'village', speaker: 'petitioner', speakerName: 'Nicholas Moss',
+  id: 'nurse_minds', kind: 'chain', small: true, title: 'What they call her', scene: 'village', speaker: 'petitioner', speakerName: 'Nicholas Moss',
   text: `Lew Moss left three small boys, and a widow, Keziah, who works all day at the dye vats. His brother has just found out who has been minding the boys. "It's Mab Kettle," says Nicholas Moss. He can hardly get it out. "Her son killed him, and they call her Gran. You tell her to stop, or I'll go round there and tell her."`,
   options: [
     { id: 'on', label: 'She can go on', hint: 'He will go round there.',
@@ -374,7 +374,7 @@ decision({
   ],
 });
 decision({
-  id: 'fools_husband', kind: 'chain', title: 'What the door was for', scene: 'hall', speaker: 'petitioner', speakerName: 'Marl Kinch, a horse dealer',
+  id: 'fools_husband', kind: 'chain', small: true, title: 'What the door was for', scene: 'hall', speaker: 'petitioner', speakerName: 'Marl Kinch, a horse dealer',
   text: (S, c) => `Marl Kinch is a pleasant man with a good coat. He has come for his wife, and he has the marriage lines with him. There's no hurry, he says, she can finish her supper. ` +
     (c.k === 'answer' ? `Now you know why Midge always stood where she could see the door. ` : `Midge has gone in behind the dresser, and it isn't a joke. `) + `The law's on his side. She isn't being anyone. You hadn't known that she had a face.`,
   options: [
@@ -412,7 +412,7 @@ decision({
 });
 const noBaron = S => flag(S, 'ulric_dead') || flag(S, 'ulric_jailed');
 decision({
-  id: 'three_hams', kind: 'chain', title: 'A professional question', scene: 'kitchen', speaker: 'petitioner', speakerName: 'Mungo Lisle, pies', setup: S => (status(S, 'varkald') && status(S, 'merrow') ? {} : null),
+  id: 'three_hams', kind: 'chain', small: true, title: 'A professional question', scene: 'kitchen', speaker: 'petitioner', speakerName: 'Mungo Lisle, pies', setup: S => (status(S, 'varkald') && status(S, 'merrow') ? {} : null),
   text: S => `Mungo Lisle has run all the way from his pie shop. On Monday a gentleman asked him what you can put in a ham that no one would taste. "So I told him," says Mungo. "He asked so nicely. It was only just now, in the bath." Three hams have come for you since Monday: from Lord Farrant, Lady Ysolde and ${noBaron(S) ? 'Runa Varkald' : 'Baron Ulric'}.`,
   options: [
     { id: 'burn', label: 'Burn all three', hint: 'And three letters to say how good they were.',
@@ -450,7 +450,7 @@ decision({
   ],
 });
 decision({
-  id: 'kitty_letter', kind: 'chain', title: 'I like the porridge', scene: 'window', speaker: 'none',
+  id: 'kitty_letter', kind: 'chain', small: true, title: 'I like the porridge', scene: 'window', speaker: 'none',
   text: `Thirty letters from Dawnspire, one from each orphan, in a beautiful hand. "I am well. I am warm. We rise at five and are useful. I like the porridge. Thank you for sending me." {whisperer} has put them side by side. They're the same letter, to the comma. One of them has a corner missing. You hold it up to the window. Those are teeth.`,
   options: [
     { id: 'fetch', label: 'Fetch Kitty home', hint: 'The other twenty-nine will watch the cart go.',
@@ -476,7 +476,7 @@ decision({
       effects: [{ grain: 18, scale: true }, { commons: 8 }, { lords: -11 }],
       advocate: 'marshal', advice: { marshal: 'I can hold that gate or open it. My lads have mothers in that crowd.' },
       outcome: `Moll Kite goes in first, yelling, and comes out quiet. There's one row of sacks, all along the front. Behind that there are planks, painted yellow. Lord Garrick has come down off the wall. "I do have a chart," he says.` },
-    { id: 'buy', label: 'Buy it, on the bank', hint: 'The Heron Bank is never shut.', agenda: 'merrow',
+    { id: 'buy', label: 'Buy it, on the bank', hint: 'The Merrow Bank is never shut.', agenda: 'merrow',
       effects: [{ grain: 24, scale: true }, { debt: 70 }, { lords: 6 }, { rel: 4, house: 'merrow' }], hidden: [{ later: 'garrick_boards', in: 1 }],
       advice: { chancellor: 'The bank will lend by return. No lord robbed, and everyone fed by Friday.' },
       outcome: `He's delighted. It bears out the chart, he says. But he won't let your carters into the barns. He carries out every sack himself, all night, in his good coat, a man of sixty, and he shuts the door behind him each time.` },
@@ -487,7 +487,7 @@ decision({
   ],
 });
 decision({
-  id: 'garrick_boards', kind: 'chain', title: 'Painted yellow', scene: 'crypt', speaker: 'petitioner', speakerName: 'Lord Garrick, by the back stairs',
+  id: 'garrick_boards', kind: 'chain', small: true, title: 'Painted yellow', scene: 'crypt', speaker: 'petitioner', speakerName: 'Lord Garrick, by the back stairs',
   text: `Lord Garrick has come up the back way with a candle. The barns weren't full. There was one row of sacks, along the front. The rest is boards, and he painted them himself. He has had nothing for two years. "They all think that I'm a monster," he says. "They mustn't find out I'm not." The bank would come. So would the sympathy.`,
   options: [
     { id: 'keep', label: 'Keep his secret', hint: 'He will need someone to shout at him in public.',
@@ -510,7 +510,7 @@ decision({
   text: `You're half a mile under the hill behind {p}, with a candle on your hat. Kester Rudd wanted you to see it. It's silver, as wide as his arm, going straight back into the rock. The men are on shares, and they're all grinning. Then he takes your hand and lays it flat on the prop. "That's her talking," says Kester. The prop is humming.`,
   options: [
     { id: 'dig', label: 'Dig', hint: 'Better than even. The men want to.',
-      effects: [{ commons: 2 }, { do: 'roll', odds: 0.6, win: 'vein_silver', lose: 'vein_fall', in: 1 }],
+      effects: [{ commons: 2 }, { do: 'roll', odds: 0.6, win: 'vein_silver', lose: 'vein_fall', in: 1, why: 'If the roof holds, there is silver. If it doesn\'t, there are men under it.' }],
       outcome: `They cheer, but quietly, with their caps off, so as not to annoy her. On the way up Kester shows you his boy Nye, who's fourteen and has the lightest pick.` },
     { id: 'shore', label: 'Shore it up first', hint: 'Half a wood, and no shares until it is done.',
       effects: [{ mat: -22, scale: true }, { commons: -3 }, { grant: 'mine', p: 'ctx' }],
@@ -526,7 +526,7 @@ decision({
   ],
 });
 decision({
-  id: 'vein_silver', kind: 'chain', title: 'Ninety feet further', scene: 'window', speaker: 'petitioner', speakerName: 'Kester Rudd, a foreman',
+  id: 'vein_silver', kind: 'chain', small: true, title: 'Ninety feet further', scene: 'window', speaker: 'petitioner', speakerName: 'Kester Rudd, a foreman',
   text: `It held. There's silver all over your table, black, and heavier than it looks. Kester Rudd has bought a hat. His men have bought hats. They've also bought a cow each, on credit, against the next ninety feet. The prop has stopped humming, he says. He tells you that twice. He says that he doesn't like it when she goes quiet.`,
   options: [
     { id: 'stop', label: 'Stop there', hint: 'Someone will have to give back the cows.',
@@ -534,12 +534,12 @@ decision({
       advocate: 'chancellor', advice: { chancellor: 'We have won once. I should like us to be people who only did it once.' },
       outcome: `Nothing falls down. That's the trouble. The prop holds, and every pay day some man works out on the wall what he'd have had. Kester tells them that she'd have come down. He can't prove it. He has had to sell the hat.` },
     { id: 'again', label: 'Ninety feet, then', hint: 'Worse than even, now.',
-      effects: [{ gold: 110, scale: true }, { commons: 4 }, { do: 'roll', odds: 0.4, win: 'vein_out', lose: 'vein_fall', in: 1 }],
+      effects: [{ gold: 110, scale: true }, { commons: 4 }, { do: 'roll', odds: 0.4, win: 'vein_out', lose: 'vein_fall', in: 1, why: 'If the roof holds, they come up rich. If it doesn\'t, there are men under it.' }],
       outcome: `Kester takes his hat off and leaves it on your table. He says that he'll be back for it. "I'm not being funny," he says. "It cost eight pence."` },
   ],
 });
 decision({
-  id: 'vein_out', kind: 'chain', title: 'Home all day', scene: 'village', speaker: 'petitioner', speakerName: 'Lettice Rudd, the foreman\'s wife',
+  id: 'vein_out', kind: 'chain', small: true, title: 'Home all day', scene: 'village', speaker: 'petitioner', speakerName: 'Lettice Rudd, the foreman\'s wife',
   text: `"Put him back down!" says Lettice Rudd. She has a fur collar on, and a cow outside. The silver's finished. They got to the end of it, no one died, and the whole gallery's rich, so now they're at home. "He's moved my dresser," she says. "Twice! He's up at five, sitting there in the bloody hat. Find them a hole, or I'll dig one."`,
   options: [
     { id: 'hole', label: 'Find them a hole', hint: 'There is nothing in the next hill but hill.',
@@ -555,7 +555,7 @@ decision({
   ],
 });
 decision({
-  id: 'vein_fall', kind: 'chain', title: 'Knocking', scene: 'ruin', speaker: 'petitioner', speakerName: 'Kester Rudd, a foreman',
+  id: 'vein_fall', kind: 'chain', small: true, title: 'Knocking', scene: 'ruin', speaker: 'petitioner', speakerName: 'Kester Rudd, a foreman',
   text: `It came down on the early shift. There are seven of them behind it, and they're knocking. One of the seven is Kester Rudd's boy, Nye. The roof on this side is still dropping in handfuls. Twenty men have picked up their shovels. Kester is in front of them with his arms out. "You're the only one they'll listen to," he says. "Tell them no."`,
   options: [
     { id: 'dig', label: 'Let them dig', hint: 'Twenty in, for seven.',
@@ -590,7 +590,7 @@ decision({
   ],
 });
 decision({
-  id: 'count_short', kind: 'chain', title: 'One page', scene: 'waste', speaker: 'petitioner', speakerName: 'Nicodemus Lamb, a clerk', setup: S => (owns(S, 'lastlight') ? {} : null),
+  id: 'count_short', kind: 'chain', small: true, title: 'One page', scene: 'waste', speaker: 'petitioner', speakerName: 'Nicodemus Lamb, a clerk', setup: S => (owns(S, 'lastlight') ? {} : null),
   text: S => `Nicodemus Lamb is back, with one page. By the christenings there should be three hundred and twelve people on the hill farms above {p}. He has been round twice, and he makes it two hundred and fifty-six. "The beds had been slept in," he says. "They'd left the dogs." He has lost his place. ` +
     (revealed(S) ? `You could tell him where they are.` : `He'd be glad to be told that he can't add.`),
   options: [

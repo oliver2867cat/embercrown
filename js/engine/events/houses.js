@@ -1,10 +1,10 @@
 // The powers on the map, as people. Kind 'house': about every third season the court draws one whose `when` is true.
 // Invented names begin with O or R. After the last line of dashes: six cards that any of several houses may bring, each in its own voice.
 import { decision, wall } from '../events.js';
-import { HOUSE, isMany } from '../data/houses.js';
+import { HOUSE, isMany, standsIn } from '../data/houses.js';
 import { chose, flag, home, owns, rel, revealed, status, winter } from '../data/storylib.js';
 
-const calm = (S, h) => !!status(S, h) && status(S, h) !== 'war';
+const calm = (S, h) => !!status(S, h) && status(S, h) !== 'war' && !(h === 'sarn' && standsIn(S, h));          // nobody at Dawnspire has presents for whoever holds the Luminary
 const loose = (S, h) => ['peace', 'truce'].indexOf(status(S, h)) >= 0;
 const between = (S, a, b) => S.t >= a && S.t <= b;
 const owed = S => (S.debt && S.debt.owed) || 0;
@@ -237,7 +237,7 @@ decision({
 
 // ---------------------------------------------------------------------------------------- Hollin: sixty oaks
 decision({
-  id: 'hollin_stumps', kind: 'house', act: [1, 2], title: 'One of sixty', scene: 'field', speaker: 'petitioner', speakerName: 'A man of Thane Rowan\'s',
+  id: 'hollin_stumps', kind: 'house', act: [1, 2], title: 'One of sixty', scene: 'farm', speaker: 'petitioner', speakerName: 'A man of Thane Rowan\'s',
   when: S => between(S, 4, 25) && calm(S, 'hollin'),
   text: `It has taken ten oxen. There's one oak stump on the cart, roots and all, as wide as your bed, and no letter. Lord Orme has felled sixty like it for his new hall. The man from Hollin shows you the rings. They've put brass pins in, to help. That one's your grandfather. That's your first king. It's about half way to the middle.`,
   options: [
@@ -328,7 +328,7 @@ decision({
 
 // ---------------------------------------------------------------------------------------- Sarn: two thousand on foot
 decision({
-  id: 'sarn_pilgrims', kind: 'house', act: [1, 2], title: 'The verse about bread', scene: 'field', speaker: 'petitioner', speakerName: 'Rosamund Oake, at the front',
+  id: 'sarn_pilgrims', kind: 'house', act: [1, 2], title: 'The verse about bread', scene: 'dawn', speaker: 'petitioner', speakerName: 'Rosamund Oake, at the front',
   when: S => between(S, 4, 16) && !revealed(S) && calm(S, 'sarn') && owns(S, 'harrowdale'), setup: () => ({ p: 'harrowdale' }),
   text: `You can hear them by breakfast, and by noon you can smell them. It's two thousand people, on foot, singing, on their way to be healed at Dawnspire. They brought food for a week. That was three weeks ago. "We won't be any trouble," says Rosamund Oake, who is at the front, with a goat. Behind her they've got to the verse about bread.`,
   options: [
@@ -440,7 +440,7 @@ decision({
 // ---------------------------------------------------------------------------------------- Lanternford: the vote
 const speech = S => S.honor >= 50;
 const deeds = S => (S.dread >= 40 || S.honor < 35 ? 0 : S.honor >= 55 || (S.estates && S.estates.commons >= 60) ? 2 : 1);
-const vote = (odds, on) => ({ do: 'roll', odds, win: 'vote_carried', lose: 'vote_lost', if: on });
+const vote = (odds, on) => ({ do: 'roll', odds, win: 'vote_carried', lose: 'vote_lost', if: on, why: 'If it is carried, Lanternford is on your side from now on. If it is lost, they stay at home, and there is no harm done.' });
 decision({
   id: 'lantern_vote', kind: 'house', act: [2], title: 'One question each', scene: 'village', speaker: 'lanternford',
   when: S => S.t >= 14 && loose(S, 'lanternford') && rel(S, 'lanternford') > -30,
@@ -672,7 +672,7 @@ voices({
     } },
   merrow: {
     title: 'He can\'t stop', by: 'Rowley Orr, a clerk',
-    text: `Rowley Orr was a clerk at the Heron Bank for eighteen years. He has walked here in his indoor coat. He knows what everybody owes, and he can't stop. He says it in his sleep, he tells you, and now he can't see a face without the figure. He knows yours. Is there any work here where nothing has to be added up?`,
+    text: `Rowley Orr was a clerk at the Merrow Bank for eighteen years. He has walked here in his indoor coat. He knows what everybody owes, and he can't stop. He says it in his sleep, he tells you, and now he can't see a face without the figure. He knows yours. Is there any work here where nothing has to be added up?`,
     a: {
       keep: { label: 'Send him to the gardener', hint: 'It\'s beans. How could it hurt?', line: 'He wants earth under his nails. Look at them. They\'re like paper.', effects: [{ grain: 8 }, { commons: 2 }],
         outcome: `He's happy. You find him between the rows in the evenings, with his lips moving, touching each plant on the head. There are eleven hundred and six. One has been owing since May. He's giving it until Friday.` },
@@ -862,7 +862,7 @@ voices({
         outcome: `The envoy from Lanternford is long-sighted, and proud of it. He reads it off to the whole table, loudly, to the end, before he hears what it says. By midsummer that room has a window. You've been sent the bill for it.` },
       tell: { label: 'Write to Speaker Tarn', hint: 'She will want to do something about it.', line: 'She won\'t know. One should never assume that they know.', effects: [{ rel: 5, house: 'ctx' }, { honor: 3 }, { commons: -2 }],
         outcome: `She's appalled. She has a committee sitting on it by the same night. They report in the autumn, in two volumes, handsomely stitched and bound. It has sixty names in the back, for the binding.` },
-      keep: { label: 'Order a hundred more', hint: 'At a penny a day they are a bargain.', line: 'It\'s a remarkable price. I had wondered how they did it.', effects: [{ gold: 40, scale: true }, { rel: 5, house: 'ctx' }, { honor: -6 }, { commons: -3 }],
+      keep: { label: 'Order a hundred more', hint: 'They cost next to nothing. Pilgrims will pay double for one.', line: 'It\'s a remarkable price. I had wondered how they did it.', effects: [{ gold: 40, scale: true }, { rel: 5, house: 'ctx' }, { honor: -6 }, { commons: -3 }],
         outcome: `They're beautiful, and they sell for twice the money. You go along the hems. It isn't the same thing in the red thread, this time. It's your name, and under that, what you paid.` },
     } },
 });

@@ -6,6 +6,7 @@
 //   aggr, greed, pride, trust, fear   temper, 0 to 100
 //   from     the first season in which they may ask for tribute, or come for a province (the first year teaches, then they press);
 //            null: they never make war on you of their own accord      raids   they come to rob, never to stay
+import { standsIn } from './houses.js';
 export const POWER = {
   varkald: { host: 6, grow: 0.5, most: 10, back: 1, value: 14, trade: 6, rel: -30, aggr: 80, greed: 70, pride: 50, trust: 20, fear: 70, burn: 0, from: 5 },
   merrow: { host: 6, grow: 0.5, most: 11, back: 1, value: 15, trade: 14, rel: 0, aggr: 30, greed: 90, pride: 40, trust: 60, fear: 40, burn: 2, from: 7 },
@@ -84,10 +85,11 @@ export const WISH = { gift: 'They have had bad luck. A gift now would count doub
 
 // ---------------------------------------------------------------------------------------- how it sounds in the report
 // Tokens as in the cards: {h} the house, {leader} its leader now, {p} a province. {x} is another house, {n} a number.
+export const sayAs = (S, h, T) => (T[h + 'Heir'] && standsIn(S, h) ? T[h + 'Heir'] : T[h]);        // what a house says for itself, or whoever stands in for its head
 export const SAY = {
   demand: {
     varkald: '{leader} wants {n} gold a season for your own road, and is counting your spears while you think.', merrow: 'House Merrow proposes a fee of {n} gold a season. The clerk who brought it had been measuring your gate.',
-    dravane: '{leader} asks you for {n} gold a season. She does not explain.', sarn: 'The Luminary suggests a tithe of {n} gold a season. His Lantern Host suggests it too.',
+    dravane: '{leader} asks you for {n} gold a season. She does not explain.', sarn: 'The Luminary suggests a tithe of {n} gold a season. His Lantern Host suggests it too.', sarnHeir: '{leader} suggests a tithe of {n} gold a season. The Lantern Host suggests it too.',
     lanternford: 'Lanternford has voted you a road levy of {n} gold a season. It carried by one.', stonekin: 'The Stonekin say that you owe them {n} gold a season. They have not said what for.', fens: 'Cutter Maud offers not to rob you, for {n} gold a season.',
   },
   yields: '{h} has counted your spears again, and thought better of it.',
@@ -118,9 +120,10 @@ export const SAY = {
   home: '{host} has given up on {p} and gone home.',
   ask: {
     varkald: '{leader} is tired of this war, and would take a truce if somebody offered one.', merrow: 'House Merrow has worked out what the war costs. An envoy would find the door open.', dravane: '{leader} has let it be known that an envoy would not be turned away.',
-    sarn: 'The Luminary is praying for peace, quite loudly. Send an envoy.', lanternford: 'Lanternford has tabled a motion to stop the war. It needs a seconder.', stonekin: 'The Stonekin have put their axes down. They have not said anything about it.', fens: 'Cutter Maud says she is only fighting out of politeness now. She would take a truce.', hollin: 'House Hollin would sooner stop. An envoy would be heard.',
+    sarn: 'The Luminary is praying for peace, quite loudly. Send an envoy.', sarnHeir: '{leader} would talk about a truce, and about the Luminary. She asks if he is eating. Send an envoy.', lanternford: 'Lanternford has tabled a motion to stop the war. It needs a seconder.', stonekin: 'The Stonekin have put their axes down. They have not said anything about it.', fens: 'Cutter Maud says she is only fighting out of politeness now. She would take a truce.', hollin: 'House Hollin would sooner stop. An envoy would be heard.',
   },
   fades: 'Nobody has fought {h} for so long that the war has simply stopped.',
+  fadesLast: 'With the north as it is, {h} has let the war with you drop. Nobody has signed anything.',
   lapse: { truce: 'The truce with {h} is over.', pact: 'Your pact with {h} has run out.' },
   soon: { truce: 'The truce with {h} runs out at the end of this season.', pact: 'Your pact with {h} runs out at the end of this season.' },
   tributeEnds: '{h} has paid you the last of the tribute.',
@@ -132,8 +135,8 @@ export const SAY = {
   robbed: 'The Drowned Fens have robbed {p} this autumn. {x} is furious.',
   robbedHome: 'The Drowned Fens have robbed {p} this autumn, and left a note.',
   frontBegins: 'Queen Seraphine is marching on Sarn. Both sides say that it will be short.',
-  frontEnds: 'Queen Seraphine and the Luminary have stopped fighting. Neither will say who won.',
-  frontHolds: ['The Black Host and the Lantern Host are still facing each other across a wet field.', 'Queen Seraphine has buried another company in the south. So has the Luminary.', 'Sarn is holding, and singing about it.'],
+  frontEnds: 'Queen Seraphine and Sarn have stopped fighting. Neither will say who won.',
+  frontHolds: ['The Black Host and the Lantern Host are still facing each other across a wet field.', 'Queen Seraphine has buried another company in the south. So has Sarn.', 'Sarn is holding, and singing about it.'],
   feudEnds: '{h} and {x} have stopped fighting. Nobody has apologized.',
   joins: '{h} has joined your war against {x}.',
   aidHome: 'The company that {h} lent you has gone home.',

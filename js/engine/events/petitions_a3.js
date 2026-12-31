@@ -1,6 +1,7 @@
 // Court petitions, third pack: invented names begin with A, B or C.
 import { decision, wall } from '../events.js';
 import { chose, flag, owns, status, winter } from '../data/storylib.js';
+import { standsIn } from '../data/houses.js';
 
 const harrow = S => owns(S, 'harrowdale');
 const inHarrow = () => ({ p: 'harrowdale' });
@@ -26,7 +27,7 @@ decision({
   ],
 });
 decision({
-  id: 'bell_flood', kind: 'chain', title: 'They heard it', scene: 'waste', speaker: 'petitioner', speakerName: 'Connie, who rang the bell',
+  id: 'bell_flood', kind: 'chain', small: true, title: 'They heard it', scene: 'waste', speaker: 'petitioner', speakerName: 'Connie, who rang the bell',
   text: (S, c) => { const by = c.k === 'carried' ? 'Coldbeck' : 'Askew', to = c.k === 'carried' ? 'Askew' : 'Coldbeck';
     return `The river came up at two in the morning. ${by} saw it, and Connie rang the bell until her hands bled. ${to} heard every stroke. That bell had been rung at them, for spite, every night since you gave it away. So they did what they always do, and put their pillows over their heads. Twenty-three drowned. Connie wants to be punished.`; },
   options: [
@@ -64,7 +65,7 @@ decision({
   ],
 });
 decision({
-  id: 'judge_garden', kind: 'chain', title: 'Round the back', scene: 'field', speaker: 'chancellor',
+  id: 'judge_garden', kind: 'chain', small: true, title: 'Round the back', scene: 'farm', speaker: 'chancellor',
   text: S => `There's a queue at old Ambrose's back gate. He sits ` + (winter(S) ? `in his shed` : `among his beans`) + ` and charges both sides. He has no power whatever. They do as he says. Your court is empty. The new judge, Constance, has never taken a penny, or finished a case. She sleeps on it. She slept on a stolen cow until it died, and gave the hide to the thief.`,
   options: [
     { id: 'shut', label: 'Lock his garden gate', hint: 'Two hundred cases go back to Constance.',
@@ -79,7 +80,7 @@ decision({
   ],
 });
 decision({
-  id: 'judge_fee', kind: 'chain', title: 'Whose idea was it?', scene: 'hall', speaker: 'petitioner', speakerName: 'Lord Denholm',
+  id: 'judge_fee', kind: 'chain', small: true, title: 'Whose idea was it?', scene: 'hall', speaker: 'petitioner', speakerName: 'Lord Denholm',
   text: `Lord Denholm has brought you a marrow. He owns eighty-three kitchen gardens now. He claimed them in your court, one after another, without a scrap of evidence. He didn't need any. Both sides have to pay the price on the door before the judge will hear a word. The gardens couldn't, so they lost. "It's a marvellous system," says Lord Denholm. "Whose idea was it?"`,
   options: [
     { id: 'pay', label: 'Pay their side yourself', hint: 'Out of one of your pockets, into the other.',
@@ -114,7 +115,7 @@ decision({
   ],
 });
 decision({
-  id: 'stones_survey', kind: 'chain', title: 'Yours is on top', scene: 'council', speaker: 'petitioner', speakerName: 'Abigail, nearly twelve',
+  id: 'stones_survey', kind: 'chain', small: true, title: 'Yours is on top', scene: 'council', speaker: 'petitioner', speakerName: 'Abigail, nearly twelve',
   text: (S, c) => (c.k === 'lord' ? `You took Lord Farrant's word. Abigail has taken nobody's.` : `Abigail is back, with a handcart.`) + ` She has done the rest of Harrowdale: two hundred and six plans, with where the stones are now, and where they ought to be. They've all been shifting them, since before she was born. She wants to be your surveyor. She has worked out her wages. "Yours is on top," says Abigail. "It's the orchard."`,
   options: [
     { id: 'hire', label: 'Hire her. Start with yours', hint: 'Then two hundred and five other people.',
@@ -130,7 +131,7 @@ decision({
   ],
 });
 decision({
-  id: 'stones_bridge', kind: 'chain', title: 'She was being careful', scene: 'field', speaker: 'petitioner', speakerName: 'Abigail, Crown Surveyor',
+  id: 'stones_bridge', kind: 'chain', small: true, title: 'She was being careful', scene: 'dawn', speaker: 'petitioner', speakerName: 'Abigail, Crown Surveyor',
   setup: S => (status(S, 'varkald') && ['peace', 'pact', 'truce'].includes(status(S, 'varkald')) && !owns(S, 'tollgate') && !flag(S, 'ulric_dead') && !flag(S, 'ulric_jailed') ? {} : null),
   text: `Abigail has measured Harrow bridge. Baron Ulric takes his toll in the middle, where the two countries meet. It isn't the middle, she says. The river has shifted. The border runs behind his toll-house, and through the sergeant's bed. The Baron has heard. He has sent her a pony, a fat white one, and wonders if she might care to measure it again.`,
   options: [
@@ -167,7 +168,7 @@ decision({
   ],
 });
 decision({
-  id: 'hangman_trap', kind: 'chain', title: 'Six at a time', scene: 'council', speaker: 'petitioner', speakerName: 'Bennet Ash, fifteen',
+  id: 'hangman_trap', kind: 'chain', small: true, title: 'Six at a time', scene: 'council', speaker: 'petitioner', speakerName: 'Bennet Ash, fifteen',
   text: `Bennet has had an idea. The floor drops. He has made a small one, to show you, with a turnip. It's over before they know it, he says. His father's way could take eight minutes. It is kinder than anything this country has ever had. It also does six at a time. "We haven't got six," says Barnaby. "No," says Bennet. "Not yet."`,
   options: [
     { id: 'one', label: 'Build it for one', hint: 'It is kind. It is also the best in the North.',
@@ -183,7 +184,7 @@ decision({
   ],
 });
 decision({
-  id: 'hangman_first', kind: 'chain', title: 'A bed rope', scene: 'village', speaker: 'petitioner', speakerName: 'Barnaby Ash, once a hangman',
+  id: 'hangman_first', kind: 'chain', small: true, title: 'A bed rope', scene: 'village', speaker: 'petitioner', speakerName: 'Barnaby Ash, once a hangman',
   text: `A man has killed a girl of six, at Birch End. He doesn't deny it. You have no hangman, so the village is going to do it for itself, tonight, with a bed rope. Barnaby Ash got there first. He isn't stopping them. He's asking for some tallow. "They've tied it wrong," he tells you. "Like that, it takes half an hour."`,
   options: [
     { id: 'word', label: 'Fetch him out alive', hint: 'Bring spears. Her father is standing at the front.',
@@ -218,7 +219,7 @@ decision({
   ],
 });
 decision({
-  id: 'doors_boy', kind: 'chain', title: 'He did come', scene: 'hall', speaker: 'petitioner', speakerName: 'Benedict, thirteen',
+  id: 'doors_boy', kind: 'chain', small: true, title: 'He did come', scene: 'hall', speaker: 'petitioner', speakerName: 'Benedict, thirteen',
   text: `You know him. He was here on open day, holding his side, and there wasn't time. It was about his stepfather. The man is dead now, on the kitchen floor, and Benedict has walked here to say who did it. His sisters are with a neighbour. He has brought you the knife, in a cloth. "I did come and ask," he says.`,
   options: [
     { id: 'law', label: 'Send him to the judge', hint: S => (chose(S, 'hangmans_son') === 'end' ? 'There\'s no rope any more. There is still the judge.' : 'The judge will ask him all about it.'),
@@ -235,7 +236,7 @@ decision({
   ],
 });
 decision({
-  id: 'doors_wall', kind: 'chain', title: 'Page two', scene: 'ruin', speaker: 'petitioner', speakerName: 'The widow with the box',
+  id: 'doors_wall', kind: 'chain', small: true, title: 'Page two', scene: 'ruin', speaker: 'petitioner', speakerName: 'The widow with the box',
   text: `The east wall of the granary came down at breakfast. The yard is knee-deep in barley, with geese in it. The widow is here. She came on three open days, and couldn't get in. It was all in the box. Her husband was a mason, and he'd done drawings. She doesn't mention it. She takes out another sheet. "This is page two," she says.`,
   options: [
     { id: 'read', label: 'Read page two', hint: 'It will cost a wall. Perhaps several.',
@@ -270,7 +271,7 @@ decision({
   ],
 });
 decision({
-  id: 'hoard_dug', kind: 'chain', title: 'Mind your head', scene: 'wall', speaker: 'marshal',
+  id: 'hoard_dug', kind: 'chain', small: true, title: 'Mind your head', scene: 'wall', speaker: 'marshal',
   text: (S, c) => (c.k === 'keep' ? `It was Betony Carr's hat that did it.` : `A copper roof gets talked about.`) + ` All Harrowdale is digging. They've had up the road, and most of Lord Farrant's lawn. Now they have reached you. There's a hole at the foot of the south wall, and a lad called Clem, charging a penny. You go in, and you can stand up. You're under the keep. "They've propped it ever so well," says {marshal}.`,
   options: [
     { id: 'fill', label: 'Fill it in. Fine them', hint: 'A hundred men, for a week.',
@@ -309,7 +310,7 @@ decision({
   ],
 });
 decision({
-  id: 'plate_dinner', kind: 'chain', title: 'A lemon in his beak', scene: 'feast', speaker: 'merrow', speakerName: 'Lady Ysolde',
+  id: 'plate_dinner', kind: 'chain', small: true, title: 'A lemon in his beak', scene: 'feast', speaker: 'merrow', speakerName: 'Lady Ysolde',
   when: S => !!status(S, 'merrow') && status(S, 'merrow') !== 'war',
   text: `Lady Ysolde has asked you all to dinner at Heron's Quay. It's sole. Half way across your plate, under the sauce, you meet a scratch that you know. You did it with a fork, when you were six. The swan is in the middle of the table, with a lemon in his beak. "Aren't they pretty?" says Lady Ysolde. "One picks these things up."`,
   options: [
@@ -329,7 +330,7 @@ decision({
 decision({
   id: 'lord_in_debt', kind: 'petition', act: [1, 2], title: 'It\'s on the list', scene: 'council', speaker: 'petitioner', speakerName: 'Lord Farrant, shouting',
   when: S => S.t >= 3 && harrow(S) && status(S, 'merrow') !== 'war', setup: inHarrow,
-  text: `Lord Farrant has been shouting since breakfast. His grandfather took that valley with an axe. No clerk is going to take it with a pencil. Miss Bray, of the Heron Bank, waits for him to breathe. He owes them for a hundred hounds, a lake, and a ruin, built new. They'll take the valley. "And the axe," she says. "It's on the list."`,
+  text: `Lord Farrant has been shouting since breakfast. His grandfather took that valley with an axe. No clerk is going to take it with a pencil. Miss Bray, of the Merrow Bank, waits for him to breathe. He owes them for a hundred hounds, a lake, and a ruin, built new. They'll take the valley. "And the axe," she says. "It's on the list."`,
   options: [
     { id: 'let', label: 'Let the bank have it', hint: 'Two hundred farms, with a heron over the door.', agenda: 'merrow',
       effects: [{ debt: -60 }, { rel: 8, house: 'merrow' }, { lords: -9 }], hidden: [{ later: 'bank_valley', in: 4 }],
@@ -346,7 +347,7 @@ decision({
   ],
 });
 decision({
-  id: 'bank_valley', kind: 'chain', title: 'Three hundred crosses', scene: 'council', speaker: 'none',
+  id: 'bank_valley', kind: 'chain', small: true, title: 'Three hundred crosses', scene: 'council', speaker: 'none',
   text: `The bank has had Lord Farrant's valley for a year. It has halved the rents, mended the roofs, and put in a school. On Fridays Miss Bray goes round on a donkey, and asks if there is anything. Now there's a letter from the next valley along, with three hundred crosses on it, and one signature. They'd like to be sold as well, please.`,
   options: [
     { id: 'sell', label: 'Sell them', hint: 'It is what they want. It is also half of Harrowdale.', agenda: 'merrow',
@@ -365,7 +366,7 @@ decision({
 
 // ---------------------------------------------------------------------------------------- the fool
 decision({
-  id: 'mock_ruler', kind: 'petition', act: [1, 2], title: 'King until midnight', scene: 'field', speaker: 'petitioner', speakerName: 'Lord Denholm, dripping', weight: 3,
+  id: 'mock_ruler', kind: 'petition', act: [1, 2], title: 'King until midnight', scene: 'farm', speaker: 'petitioner', speakerName: 'Lord Denholm, dripping', weight: 3,
   when: S => S.t % 4 === 2 && harrow(S), setup: inHarrow,
   text: `At harvest the village crowns a fool, until midnight. This year's is Cobb, who digs ditches. They gave him a turnip to wear, and a drink, and he made a law. Whoever orders a ditch must stand in it first: one hour, up to the waist, in whatever weather there is. Three villages are obeying it already. Lord Denholm ordered a ditch on Monday.`,
   options: [
@@ -383,7 +384,7 @@ decision({
   ],
 });
 decision({
-  id: 'mock_king', kind: 'chain', title: 'Could you throw me out?', scene: 'village', speaker: 'petitioner', speakerName: 'King Cobb',
+  id: 'mock_king', kind: 'chain', small: true, title: 'Could you throw me out?', scene: 'village', speaker: 'petitioner', speakerName: 'King Cobb',
   text: `It's spring, and Cobb is still king. He gave the crown back at midnight, and in the morning they brought it round again, with a man who had lost a goose. Cobb found the goose. Now they come every day. He has a chair. "I don't know anything," he tells you. "I just ask them what happened. Could you come and throw me out?"`,
   options: [
     { id: 'throw', label: 'Throw him out, with drums', hint: 'It will have to look real.',
@@ -420,7 +421,7 @@ decision({
   ],
 });
 decision({
-  id: 'eel_moat', kind: 'chain', title: 'Nice and deep', scene: 'wall', speaker: 'petitioner', speakerName: 'The grandmother',
+  id: 'eel_moat', kind: 'chain', small: true, title: 'Nice and deep', scene: 'wall', speaker: 'petitioner', speakerName: 'The grandmother',
   text: S => `The water had to go somewhere. It has gone into your moat. The eels went with the water, and the families have come after the eels. There are thirty boats down there, ` + (winter(S) ? `frozen in, with smoke coming out of them` : `with stovepipes, and a cradle slung from the drawbridge chain`) + `. The grandmother has bitten a sentry, who had asked her to state her business. "Nice and deep," she tells you.`,
   options: [
     { id: 'rent', label: 'Charge them rent, in eels', hint: 'The garrison eats what the moat sends up.',
@@ -457,7 +458,7 @@ decision({
   ],
 });
 decision({
-  id: 'grain_barges', kind: 'chain', title: 'Round the second bend', scene: 'harbour', speaker: 'petitioner', speakerName: 'Captain Blythe, of Merrow', setup: inHarrow,
+  id: 'grain_barges', kind: 'chain', small: true, title: 'Round the second bend', scene: 'harbour', speaker: 'petitioner', speakerName: 'Captain Blythe, of Merrow', setup: inHarrow,
   text: `Spring, and bread is three times what it was. Captain Blythe has barley to sell. It's good barley. It ought to be, says {chancellor}, who has found your own seal on the sacks. It never went to sea. The barges have been tied up round the second bend since October, under a tarpaulin, with a man to keep the rats off.`,
   options: [
     { id: 'buy', label: 'Buy it back', hint: 'It has had a lovely winter.',
@@ -494,7 +495,7 @@ decision({
   ],
 });
 decision({
-  id: 'insured_count', kind: 'chain', title: 'Less two sacks', scene: 'field', speaker: 'petitioner', speakerName: 'Aurelia Cope, with a cold',
+  id: 'insured_count', kind: 'chain', small: true, title: 'Less two sacks', scene: 'farm', speaker: 'petitioner', speakerName: 'Aurelia Cope, with a cold',
   text: `Harrowdale's barley has failed. It has failed by a third, less two sacks. Aurelia Cope has counted it herself. She has had a cold since August, from standing in your fields with a rattle. But for those two sacks, she'd owe you the large sum. She has just stepped out for some air. "Ten minutes, I should think," says {chancellor}, to the wall.`,
   options: [
     { id: 'leave', label: 'Two sacks. Bad luck', hint: 'They stay exactly where they are.',
@@ -530,7 +531,7 @@ decision({
   ],
 });
 decision({
-  id: 'twins_wall', kind: 'chain', title: 'It is his side', scene: 'window', speaker: 'petitioner', speakerName: 'Adam, on his own',
+  id: 'twins_wall', kind: 'chain', small: true, title: 'It is his side', scene: 'window', speaker: 'petitioner', speakerName: 'Adam, on his own',
   text: (S, c) => `Adam has come by himself. It's a good wall, he has nothing against it. There's a brick out, near the stove. He doesn't know who did that. He sits there in the evenings, and Caleb sits on the other side, and they talk. They had got ` + (c.k === 'lock' ? `back to Annie` : `as far as the wedding`) + `. "He hasn't answered since Thursday," says Adam. "I can't go round. It's his side."`,
   options: [
     { id: 'go', label: 'Go round with him', hint: 'You have two envoys waiting, and a lord.',
@@ -569,7 +570,7 @@ decision({
   ],
 });
 decision({
-  id: 'witness_books', kind: 'chain', title: 'By the window opposite', scene: 'council', speaker: 'whisperer',
+  id: 'witness_books', kind: 'chain', small: true, title: 'By the window opposite', scene: 'council', speaker: 'whisperer',
   text: (S, c) => (c.k === 'keepers' ? `The Keepers praised one book in chapel, and it got about.` : `You paid for one book, and it got about.`) + ` Now there are seven hundred, in sacks, on the council table: every window in Cinderfell, by the window opposite. {whisperer} has read a sackful. It's mostly supper. Avice Moon is in there as well. The man across the street has put down, to the minute, whenever she writes something down.`,
   options: [
     { id: 'burn', label: 'Burn them in the square', hint: 'It will take all night, and they\'ll all come.',
@@ -599,14 +600,14 @@ decision({
     { id: 'whip', label: 'Whip him, for the word', hint: 'There is a law about words.',
       effects: [{ keepers: 7 }, { dread: 4 }, { honor: -5 }, { commons: -2 }],
       outcome: `He counts them, out loud. At twelve the constable loses his place, and Clegg tells him to start again. There isn't a soul in that crowd who can stand him. One after another they have put their hats back on.` },
-    { id: 'send', label: 'Send him to Dawnspire', hint: 'A month, at the Luminary\'s own table.', agenda: 'sarn', req: S => (status(S, 'sarn') ? null : 'There is no table at Dawnspire any more.'),
+    { id: 'send', label: 'Send him to Dawnspire', hint: 'A month, at the Luminary\'s own table.', agenda: 'sarn', req: S => (!status(S, 'sarn') ? 'There is no table at Dawnspire any more.' : standsIn(S, 'sarn') ? 'The Luminary isn\'t at Dawnspire. He is here.' : null),
       effects: [{ keepers: 7 }, { rel: 7, house: 'sarn' }, { commons: -4 }],
       advice: { whisperer: 'No whip, and no song about it. Just a month of people being kind.' },
       outcome: `He comes home in white. He's the same man, the other way up. In his first week he reports his neighbours, his mother, both of the Keepers who arrested him, and a mule.` },
   ],
 });
 decision({
-  id: 'carter_hats', kind: 'chain', title: 'On a cushion', scene: 'hall', speaker: 'petitioner', speakerName: 'Clegg, bareheaded',
+  id: 'carter_hats', kind: 'chain', small: true, title: 'On a cushion', scene: 'hall', speaker: 'petitioner', speakerName: 'Clegg, bareheaded',
   text: `There are two hundred of them, and they call themselves the Hats. They meet on market days, covered, to hear the sayings of Clegg, of which there are six. Last week a man took his off, to scratch, and they threw him in the pond. It was Clegg. "They've kept it," he says. "They've got it on a cushion. I want them banned."`,
   options: [
     { id: 'ban', label: 'Ban the Hats', hint: 'It\'s the only thing they haven\'t got.',

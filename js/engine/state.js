@@ -11,7 +11,7 @@ export const DEFAULT_OPTS = { name: DEFAULT_NAMES.sovereign, style: 'sovereign',
 
 // names are shown everywhere and stored in the save: keep them short and free of markup and token braces
 export function cleanName(s, fallback) {
-  const out = String(typeof s === 'string' || typeof s === 'number' ? s : '').replace(/[{}<>\\`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16).trim();
+  const out = String(typeof s === 'string' || typeof s === 'number' ? s : '').replace(/[{}<>\\`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16).replace(/[\uD800-\uDBFF]$/, '').trim();          // never half of a character
   return out || fallback;
 }
 

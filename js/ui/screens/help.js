@@ -5,6 +5,7 @@ import { E, ask } from '../../engine-entry.js';
 import { btn, foot, row, rows, section, para, seal, say, esc, icon, chip, meter, moreChip } from '../dom.js';
 import { newsList } from './cards.js';
 import { threatRows } from './seasonend.js';
+import { beatsHtml } from '../battle/beats.js';
 import { rulerName } from './title.js';
 
 const open = k => !(ask('locked', {}, S || {})[k]);
@@ -18,7 +19,8 @@ const TOPICS = [
   ['council', 'The council', 'Four people sit at your table. Each sees to a part of the realm for as long as they serve you well enough, and each will tell you what they would do. They like to be heard.\nThey do not agree, they are not always right, and they are not all fond of each other.', () => ''],
   ['whispers', 'The Whisper Ledger', 'The ledger keeps what is said about one night, line by line, under the name of whoever it concerns. It does not say what is true. That is for you.\nOnce a season you may have somebody looked into. When you are sure, you may accuse them, and then you had better be right.', () => '', () => !!ask('ledgerInfo', null, S)],
   ['map', 'The map', 'Each town and its land is a province. The burning lines are your borders. Tap a province to see who holds it, how its people feel, and what may be built there.\nUnrest above 50 is trouble and above 75 is close to revolt. Food, light taxes, a garrison and time all bring it down.', () => ''],
-  ['host', 'Armies and battles', 'An army is made of companies. Fill its ranks where you have barracks, then send it across the map one province at a time.\nA battle has three lanes. Foot stand in front and bows behind. Set spears stop a charge, a charge breaks bows, and a line that is struck from the side does not stand for long.', () => '', () => open('host')],
+  ['host', 'Armies and battles', 'An army is made of companies. Fill its ranks where you have barracks, then send it across the map one province at a time.\nA battle has three lanes. Foot soldiers stand in front and archers behind. Spears that hold their ground stop a charge, horsemen ride down archers, and a line that is struck from the side does not stand for long. A wall counts for whoever stands on it, until it breaks.\nIf the battles go too fast for you, the menu can stop the clock at every warning.', () => show(beatsHtml()), () => open('host')],
+  ['threat', 'When somebody comes for your land', 'They are seen a season before. The map shows an arrow, and the news says how many are coming, who stands there, and what would turn them back: more companies, higher walls, a gift, or peace.\nIf they come all the same, and the town has no walls, your army there fights them. You can take command yourself, or leave it to your captains.\nWalls hold them off for a season or more: that is a siege. If your army is shut in, tap the town, then Break out, and it fights them before the gate. An army of yours from outside can beat them, too. Cinderfell is the one place that you must not lose.', () => ''],
   ['envoys', 'Envoys', 'The other houses remember how you have treated them. An envoy can carry a gift, a truce, a pact or a demand, and the odds are written down before you send anybody.\nA friend at your border is worth more than a wall.', () => '', () => open('envoys')],
   ['hearth', 'The Hearth', 'The fire under your hall gives a little Ember every season. The Hearthwarden can ask things of it: a better harvest, a quiet realm, a sight of far places. Each asks for Ember, and Ember is slow to come.', () => '', () => open('hearth')],
   ['saving', 'Saving', 'Your reign is saved on this phone after everything you do, so you can put it down in the middle of a sentence. No connection is needed.\nThe menu can also give you a save code: your whole reign as a piece of text. Keep it somewhere safe, or paste it into another phone to carry on there.', () => ''],
@@ -42,7 +44,7 @@ sheet({
   id: 'season', size: 'full', help: 'season', title: () => E.seasonName(S.t), sub: () => 'Year ' + E.yearOf(S.t) + ' of the reign of ' + rulerName(S.opts),
   render() {
     const now = E.seasonOf(S.t), R = U.lastReport && U.lastReport.t === S.t ? U.lastReport : null, K = ask('rankInfo', null, S), need = K && (K.needs || [])[0], soon = ask('finishing', [], S);
-    const bad = threatRows(4);
+    const bad = threatRows();
     return '<div class="yearwheel" role="img" aria-label="' + E.seasonName(S.t) + '">' + WHEN.map((w, i) => '<span class="' + (i === now ? 'on' : i < now ? 'gone' : '') + '">' + icon(w, { size: 24 }) + '<i>' + E.seasonName(i) + '</i></span>').join('') + '</div><p class="lead centre">' + WEATHER[now] + '</p>' +
       (bad.length ? section('What threatens you', '<div class="before threats">' + rows(bad) + '</div>') : '') +
       section('The news at dawn', R && R.lines.length ? newsList(R.lines) : '<p class="quiet-line">Nothing worth waking you for.</p>') +
@@ -57,7 +59,7 @@ sheet({
 // A lesson is one line beside the thing it speaks of. It covers nothing it speaks of, blocks nothing, and never lies over a
 // card (a battle is the exception: that is where its lessons are). Places are marked with data-lesson; what has a command of
 // its own is found by that.
-const HOME = { top: '#top', season: '.season-btn', 'battle:line': '#battle .bs-block.mine', 'battle:go': '#battle .bs > .foot', 'battle:lanes': '#battle .bt-lanes', 'battle:orders': '#battle .bt-orders:not(.powers)', 'battle:warning': '#battle .bt-ticker.warn' };
+const HOME = { top: '#top', season: '.season-btn', 'battle:line': '#battle .bs-block.mine', 'battle:go': '#battle .bs > .foot', 'battle:lanes': '#battle .bt-lanes', 'battle:orders': '#battle .bt-orders.base', 'battle:warning': '#battle .bt-ticker.warn' };
 let teaching = null, box = null, ring = null, waited = 0;
 function find(at) {
   const safe = at.replace(/["\\]/g, ''), el = document.querySelector('[data-lesson="' + safe + '"]') || document.querySelector(HOME[at] || '#stage [data-u="' + safe + '"]');
@@ -89,16 +91,17 @@ function lay() {
   box.hidden = ring.hidden = out;
   if (out) return;
   const stage = document.getElementById('stage').getBoundingClientRect(), e = el.getBoundingClientRect(), pad = el.closest('#nav, #top') ? 0 : 4, r = { left: Math.max(stage.left + 2, e.left - pad), top: e.top - pad, right: Math.min(stage.right - 2, e.right + pad), bottom: e.bottom + pad }, nav = el.closest('#nav') ? document.getElementById('nav').getBoundingClientRect() : null;
-  const above = r.top - stage.top > stage.height * 0.45, edge = above ? (nav ? nav.top : r.top) : r.bottom, x = Math.max(28, Math.min(stage.width - 28, (r.left + r.right) / 2 - stage.left));
+  const up = teaching.at === 'battle:line';                 // this one speaks of the line and the odds: it lies over the picture, where neither is
+  const above = !up && r.top - stage.top > stage.height * 0.45, edge = above ? (nav ? nav.top : r.top) : r.bottom, x = Math.max(28, Math.min(stage.width - 28, (r.left + r.right) / 2 - stage.left));
   Object.assign(ring.style, { left: r.left - stage.left + 'px', top: r.top - stage.top + 'px', width: r.right - r.left + 'px', height: r.bottom - r.top + 'px' });
-  box.classList.toggle('above', above);
-  box.style.top = above ? 'auto' : Math.max(8, Math.min(edge - stage.top + 12, stage.height - box.offsetHeight - 8)) + 'px';
+  box.classList.toggle('above', above); box.classList.toggle('apart', up);
+  box.style.top = up ? '10px' : above ? 'auto' : Math.max(8, Math.min(edge - stage.top + 12, stage.height - box.offsetHeight - 8)) + 'px';
   box.style.bottom = above ? stage.bottom - edge + 12 + 'px' : 'auto';
   box.style.setProperty('--x', x - 12 + 'px');
 }
 function teach(v) {
   const panel = document.querySelector('#screen .mp');
-  const free = S && !S.over && settings.lessons && !U.sheets.length && (v.card ? v.card === 'battle' : !(panel && panel.offsetHeight)) && !document.querySelector('.curtain') && document.getElementById('dialog').hidden;
+  const free = S && !S.over && settings.lessons && !U.sheets.length && !(U.tab === 'realm' && U.realm && U.realm.law) && (v.card ? v.card === 'battle' : !(panel && panel.offsetHeight)) && !document.querySelector('.curtain') && document.getElementById('dialog').hidden;
   const next = !free ? null : ask('lessons', [], S).filter(l => { const el = find(l.at); return el && (inView(el) || !brought.has(l.id)); })[0];
   if (!next) { put(); if (S && document.querySelector('.curtain') && !waited) waited = setTimeout(() => { waited = 0; render(); }, 1700); return; }
   if (!teaching || teaching.id !== next.id) {

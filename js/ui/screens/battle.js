@@ -8,7 +8,7 @@ import * as fx from '../fx.js';
 import { decisionCard, choose, seal } from '../dom.js';
 import { createView } from '../battleview.js';
 import { freeArt } from '../battle/host.js';
-import { battleInfo, lineFor, lineRank, finished, orders, lineup, learned, about, seen, step, TICK } from '../battle/link.js';
+import { battleInfo, lineFor, lineRank, finished, orders, lineup, learned, taught as inWords, about, seen, step, TICK } from '../battle/link.js';
 import { hudHtml, grip, paint } from '../battle/hud.js';
 import { setupHtml, setupBody, oddsLine, moved, afterHtml, newsHtml } from '../battle/pages.js';
 
@@ -132,7 +132,7 @@ function tick() {
   const B = S.battle;
   R.info = battleInfo(B);
   R.view.step(B, R.info, r.ev);
-  for (const e of r.ev) { const t = e.k === 'telegraph' ? null : lineFor(B, e); if (t) say(t, lineRank[e.k] || 1); }
+  for (const e of r.ev) { const t = e.k === 'telegraph' ? null : inWords(B, lineFor(B, e)); if (t) say(t, lineRank[e.k] || 1); }
   sounds(r.ev);
   const w = R.info.warning;
   if (w && w.id !== R.warned) { R.warned = w.id; if (early(B) && w.answers.length) { R.paused = R.waits = true; R.note = 'They wait while you think. Give an order, and it goes on.'; keep(); render(); } else if (settings.battlePause && R.info.sides[0].led) { R.paused = true; R.note = 'Paused for a warning. Answer it, then go on.'; keep(); } else if (ask('lessons', [], S).some(l => l.id === 'warning')) render(); }

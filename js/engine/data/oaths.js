@@ -4,12 +4,14 @@
 //   about    what it asks, in plain words, for the one who is about to swear it
 //   term     seasons until it is judged; 'reckoning' = judged by its scene in the last act; 'end' = held to the end of the reign
 //   at       instead of term: the season index it is judged in
-//   mark(S)  a number noted when the oath is sworn, kept on the oath as o.mark and handed back to check
+//   mark(S, ctx)  what is noted when the oath is sworn (a number, a town), kept on the oath as o.mark and handed back to check;
+//            ctx is that of the card on which it was sworn
 //   check(S, o) -> { state: 'open' | 'kept' | 'broken', progress: 0..1, note }
 //            'broken' takes effect the moment it is true. 'kept' takes effect at once only if early: true, otherwise
 //            it means "would be kept if it were judged today". An open oath that is not kept when it is judged is broken.
 //   due      the decision raised when it is judged (the scene settles it with keepOath or breakOath)
 import { oath } from '../oaths.js';
+import { PROVINCES } from './provinces.js';
 
 const held = S => Object.keys(S.prov || {}).filter(id => S.prov[id].owner === 'player');
 const spent = S => (S.stats && S.stats.emberSpent) || 0;
@@ -47,7 +49,7 @@ oath({
   check: S => {
     const h = held(S), toll = h.indexOf('tollgate') >= 0, lost = ['harrowdale', 'lastlight'].filter(p => h.indexOf(p) < 0), ok = h.length >= 6 && toll && !lost.length;
     return { state: ok ? 'kept' : 'open', progress: clamp01((Math.min(6, h.length) + (toll ? 1 : 0) - lost.length) / 7),
-      note: 'Provinces of your own: ' + h.length + ' of 6. ' + (lost.length ? { harrowdale: 'Harrowdale', lastlight: 'Lastlight' }[lost[0]] + ' is lost, and it was yours to hold.' : 'Tollgate ' + (toll ? 'is yours.' : 'is not yours yet.')) +
+      note: 'Provinces of your own: ' + h.length + (h.length < 6 ? ' of 6. ' : '. It takes six. ') + (lost.length ? { harrowdale: 'Harrowdale', lastlight: 'Lastlight' }[lost[0]] + ' is lost, and it was yours to hold.' : 'Tollgate ' + (toll ? 'is yours.' : 'is not yours yet.')) +
         (h.length < 6 && Object.keys(S.houses || {}).some(x => S.houses[x].status === 'vassal') ? ' A vassal\'s land is his own, and isn\'t counted.' : '') };
   },
   kept: [{ lords: 12 }, { honor: 8 }, { manpower: 4 }], broken: [{ lords: -14 }, { honor: -10 }],
@@ -73,6 +75,21 @@ oath({
     return owed <= 0 ? { state: 'kept', progress: 1, note: 'Nothing owed.' } : { state: 'open', progress: clamp01(1 - owed / was), note: owed + ' gold still owed.' };
   },
   kept: [{ rel: 20, house: 'merrow' }, { honor: 8 }, { lords: 5 }], broken: [{ rel: -20, house: 'merrow' }, { honor: -8 }, { debt: 100 }],
+});
+// sworn in a letter to a town of yours that is under siege (events/inside.js); mark: which town
+const enemy = (S, o) => o === 'rebels' || o === 'grey' || !!(S.houses && S.houses[o] && S.houses[o].status === 'war');
+const ringed = (S, p) => (S.armies || []).some(a => a.siege && a.siege.p === p && a.owner !== 'player' && enemy(S, a.owner));
+oath({
+  id: 'relief', to: 'commons', title: 'We are coming', text: 'Hold on. We are coming.',
+  about: 'You must drive the besiegers off before the gates open, or make peace with them.',
+  term: 'end', early: true,
+  mark: (S, c) => (c && c.p && ringed(S, c.p) ? c.p : held(S).filter(p => p !== 'cinderfell' && ringed(S, p))[0] || null),
+  check: (S, o) => {
+    const x = S.prov && S.prov[o.mark], name = PROVINCES[o.mark] ? PROVINCES[o.mark].name : 'The town';
+    if (!x || x.owner !== 'player') return { state: 'broken', progress: 0, note: name + ' waited for you.' };
+    return ringed(S, o.mark) ? { state: 'open', progress: 0.5, note: name + ' is still holding out.' } : { state: 'kept', progress: 1, note: 'The siege of ' + name + ' is over.' };
+  },
+  kept: [{ commons: 6 }, { honor: 6 }], broken: [{ commons: -8 }, { honor: -12 }],
 });
 oath({
   id: 'cold_year', to: 'hollin', title: 'A year without the fire', text: 'I will draw no Ember until the winter after this one.',

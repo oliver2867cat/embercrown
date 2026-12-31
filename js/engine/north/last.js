@@ -10,7 +10,7 @@
 // was. men is how many soldiers you had when it began, first.lost how many of them the first wave cost.
 import { on, custom, emit, raise, say, tell, chron, clamp } from '../core.js';
 import { SEAT } from '../data/provinces.js';
-import { HOST, READY, SAY } from '../data/north.js';
+import { COUNT, HOST, READY, SAY } from '../data/north.js';
 import { HOLLOWED_MV } from '../data/units.js';
 import { garrisonMV, mine } from '../ledger.js';
 import { STAND } from '../data/combat.js';
@@ -55,16 +55,31 @@ custom('host_delay', {
     nearing(S, ev);
   },
 });
+// What an answer brings, and where: { k, n }. Points in the cards count half, and never nothing. When a line is full, one point goes
+// to the line that needs it most, so that no answer is given for nothing while anything is still to be had. told: what the effects
+// of the same answer have promised before this one.
+export function brings(S, e, told) {
+  const n = Math.sign(e.n) * Math.max(1, Math.round(Math.abs(e.n) * COUNT.worth)), before = (told && (told.ready = told.ready || {})) || {};
+  if (!S.grey) return { k: e.k, n };
+  if (n < 0) { before[e.k] = (before[e.k] || 0) + n; return { k: e.k, n }; }
+  const more = Object.assign({}, S.grey.ready);
+  for (const k of Object.keys(before)) more[k] = (more[k] || 0) + before[k];           // what it takes makes room, just as when it is carried out
+  const L = readyLines(Object.assign({}, S, { grey: Object.assign({}, S.grey, { ready: more }) })), own = L.find(l => l.k === e.k), next = L.slice().sort((a, b) => b.room - a.room)[0];
+  const to = own.room > 0 ? { k: e.k, n: Math.min(own.room, n) } : next.room > 0 ? { k: next.k, n: 1 } : { k: e.k, n: 0 };
+  before[to.k] = (before[to.k] || 0) + to.n;
+  return to;
+}
 custom('ready', {
   valid: e => (!Object.prototype.hasOwnProperty.call(READY, e.k) ? 'ready: k must be walls, grain, host, folk or allies' : Number.isInteger(e.n) && e.n ? null : 'ready needs a whole number'),
-  describe(S, e) {
-    const R = READY[e.k], l = S.grey && e.n > 0 ? readyLines(S).filter(x => x.k === e.k)[0] : null, room = l ? (l.room === undefined ? l.max - l.have : l.room) : 99;
-    return room <= 0 ? { text: 'Readiness, ' + R.chip + ': full already', tone: 'neutral', icon: R.icon } : { text: 'Readiness, ' + R.chip + ' ' + (e.n > 0 ? '+' + Math.min(room, e.n) : '-' + Math.abs(e.n)), tone: e.n > 0 ? 'good' : 'bad', icon: R.icon };
+  describe(S, e, ctx, told) {
+    const to = brings(S, e, told), R = READY[to.k];
+    return to.n ? { text: 'Readiness, ' + R.chip + ' ' + (to.n > 0 ? '+' : '-') + Math.abs(to.n), tone: to.n > 0 ? 'good' : 'bad', icon: R.icon } : { text: 'You are as ready as you can be', tone: 'neutral', icon: R.icon };
   },
   apply(S, e) {
     const G = S.grey, open = G && G.day && !G.day.result, was = open ? readySum(S) : 0;
     if (!G) return;
-    G.ready[e.k] = (G.ready[e.k] || 0) + e.n;
+    const to = brings(S, e);
+    G.ready[to.k] = (G.ready[to.k] || 0) + to.n;
     if (open) G.day.ready = clamp(G.day.ready + readySum(S) - was, 0, 100);          // on the last evening everything still counts
   },
 });

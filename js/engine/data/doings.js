@@ -6,6 +6,11 @@
 //   power             companies more        gold, mat, grain   a present to you
 //   feud              { with, for }: the two are at war for so many seasons; no land changes hands
 //   when(S, x, st)    x the house's record, st(h) the status of any house. Only houses at peace with you or better are asked.
+// ... and under it, small: whether there is anything to be done about it
+export const TODO = {
+  gift: 'A gift to them counts double for a year. You can send one under Envoys.', friend: 'A pact with them comes easier for a year. You can ask for one under Envoys.',
+  feud: 'They are fighting each other, not you. There is nothing you must do.', power: 'Their army is one company stronger now. There is nothing you must do.',
+};
 const GIFT = 4, FRIEND = 4;
 const calm = x => x.rel > -40, fond = x => x.rel >= 20;
 export const DOINGS = [

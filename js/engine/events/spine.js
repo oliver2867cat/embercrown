@@ -280,13 +280,15 @@ decision({
       outcome: `You take two. She takes one. The last nut is yours. "I gave you that," says Liora, furious. You are halfway up the stairs before you work out that in all your lives she has never once let you win.` },
   ],
 });
+const FEW = { 1: 'one small stone', 2: 'two small stones', 3: 'three small stones', 4: 'four small stones', 5: 'five small stones', 6: 'six small stones' };
 decision({
-  id: 'fire_tally', alone: true, kind: 'story', title: 'A cloth of stones', scene: 'hearth', speaker: 'ashwalker', order: 0, urgent: true,
+  id: 'fire_tally', alone: true, kind: 'story', title: S => (emberSpent(S) > 1 ? 'A cloth of stones' : emberSpent(S) ? 'One small stone' : 'An empty cloth'), scene: 'hearth', speaker: 'ashwalker', order: 0, urgent: true,
   trigger: S => !revealed(S) && S.t >= 14 && (
     (!!flag(S, 'solmere_read') && S.t > seen(S, 'solmere_gate')) || (!!flag(S, 'guessed') && S.t > seen(S, 'quiet_village')) ||
     (!!chose(S, 'quiet_village') && S.t >= 17) || S.t >= 20),
   text: S => (emberSpent(S) > 0
-    ? `The hermit has not been near the Hearth since the night he came. Tonight he is at the door of it, with his face turned away, holding out a cloth full of small stones. One for every Ember you have drawn, he says. He has counted them twice. He would like you to hold it, please. It is heavy.`
+    ? `The hermit has not been near the Hearth since the night he came. Tonight he is at the door of it, with his face turned away, holding out ` + (FEW[emberSpent(S)] ? `a cloth with ${FEW[emberSpent(S)]} in it. ` + (emberSpent(S) > 1 ? `One for every Ember you have drawn, he says.` : `It's for the Ember that you've drawn, he says.`) + ` He would like you to hold it, please. It is much heavier than it looks.`
+      : `a cloth full of small stones. One for every Ember you have drawn, he says. He has counted them twice. He would like you to hold it, please. It is heavy.`)
     : `The hermit has not been near the Hearth since the night he came. Tonight he is at the door of it, with his face turned away, holding out an empty cloth. There would be a stone in it, he says, for every Ember you had drawn. "There was nothing in it for him, either, at the end. I wanted somebody to see it empty."`),
   options: [
     { id: 'take', label: 'Take it from him', hint: 'He has carried it a long way.',
@@ -422,8 +424,8 @@ decision({
   ],
 });
 decision({
-  id: 'letter_text', kind: 'chain', title: 'In your father\'s hand', scene: 'crypt', speaker: 'none', order: 5, urgent: true,
-  text: `I knew for eight years. I was careful.\nIf either of you wonders, it was the barley. I blessed it, and it found her. That is all it was.\nI offered to burn it out. She said, then somebody else gets it. No. It stops with me.\nOn the tenth night the slab was on the floor.\nKeep the lamp lit. She knows the window.`,
+  id: 'letter_text', kind: 'chain', title: 'In your father\'s hand', scene: 'crypt', speaker: 'none', order: 5, urgent: true, long: true,
+  text: `I had known for eight years what it does. I was careful.\nThen there was the barley. If either of you wonders, it was that. I blessed it, and it found her. That is all it was.\nI offered to burn it out. She said, then somebody else gets it. No. It stops with me.\nOn the tenth night the slab was on the floor.\nKeep the lamp lit. She knows the window.`,
   options: [
     { id: 'hall', label: 'Read it in the hall', hint: 'Everyone called him the Cold.',
       effects: [{ commons: 8 }, { honor: 5 }, { keepers: -5 }], hidden: [{ flag: 'father_cleared' }],

@@ -66,3 +66,10 @@ export const WEAR = {
   lanternford: '#b7adec', stonekin: '#7a97b6', fens: '#c794b7', grey: '#b5b0a6', none: '#a89a80',
 };
 export const wearOf = owner => WEAR[owner] || WEAR.none;
+// The light along the edge of every man, by whose he is: in the thick of a melee it is all that tells yours from theirs. Yours is
+// gold, and nobody else's is; whoever wears something close to gold is lit cold.
+const EDGE = {
+  player: [255, 190, 96], varkald: [255, 88, 66], merrow: [96, 224, 220], dravane: [255, 98, 152], hollin: [160, 226, 104], sarn: [226, 234, 255],
+  lanternford: [192, 176, 255], stonekin: [138, 188, 246], fens: [230, 158, 214], grey: [170, 204, 244], none: [214, 222, 236],
+};
+export const edgeOf = owner => EDGE[owner] || EDGE.none;

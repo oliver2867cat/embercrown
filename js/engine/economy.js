@@ -9,11 +9,12 @@ import { LAW, LAW_STANDS } from './data/laws.js';
 import { WORK } from './data/works.js';
 import { difficulty, START } from './data/difficulty.js';
 import {
-  r2, up, down, heldIds, mine, lvl, lawOf, done, reckon, ledger, popCap, unrestTarget, unrestStep, has, bankRate, creditLimit,
+  cold, r2, up, down, heldIds, mine, lvl, lawOf, done, reckon, ledger, popCap, unrestTarget, unrestStep, has, bankRate, creditLimit,
   bankStands, exchangeTerms, status,
 } from './ledger.js';
 import { canBuild, canFortify, buildPrice, wallPrice, nameOf, withLevel, seasonsText, lacking, crewInfo } from './provinces-info.js';
 import { spendEmber, finishWork } from './works.js';
+import { shutIn } from './data/storylib.js';
 
 export { ledger, caps, grainForecast, sizeFactor } from './ledger.js';
 export { provinceInfo, canBuild, canFortify } from './provinces-info.js';
@@ -108,7 +109,7 @@ export function lawInfo(S) {
       const R = v === S.laws[k] ? now : ledger(Object.assign({}, S, { laws: Object.assign({}, S.laws, { [k]: v }) }));
       const gold = R.gold.net - now.gold.net, grain = R.grain.net - now.grain.net;
       chip(gold, sign(gold) + ' gold this season', gold > 0, 'gold'); chip(grain, sign(grain) + ' grain this season', grain > 0, 'grain');
-      if (k === 'levy' && v !== S.laws.levy) chip(1, r.id === 'volunteers' ? 'Fewer men' : r.id === 'levy' ? 'More men' : 'Many more men', r.id !== 'volunteers', 'manpower');
+      if (k === 'levy' && v !== S.laws.levy) chip(1, v < S.laws.levy ? (S.laws.levy - v > 1 ? 'Far fewer men' : 'Fewer men') : r.id === 'levy' ? 'More men' : 'Many more men', v > S.laws.levy, 'manpower');
       chip(r.commons, 'Commons ' + sign(r.commons || 0) + ' in time', r.commons > 0, 'commons'); chip(r.lords, 'Lords ' + sign(r.lords || 0) + ' in time', r.lords > 0, 'lords');
       chip(r.unrest, 'Unrest ' + sign(r.unrest) + ' everywhere in time', r.unrest < 0, 'unrest');
       if (r.leave) chip(1, r.leave > 0.02 ? 'One in ten leaves every year' : 'People leave', false, 'people');
@@ -141,13 +142,21 @@ function loanOff(S, k, n) {
 action('loan', {
   check: (S, a) => loanOff(S, a.k, a.n),
   run(S, a, ev) {
-    const n = a.k === 'take' ? a.n : -a.n;
-    S.res.gold += n; S.debt.owed += n;
-    say(ev, a.k === 'take' ? 'The bank counts out ' + a.n + ' gold.' : S.debt.owed ? 'You pay back ' + a.n + ' gold.' : 'The debt is paid. All of it.', a.k === 'take' ? 'neutral' : 'good');
+    if (a.k === 'take') { borrow(S, a.n, ev); return; }
+    S.res.gold -= a.n; S.debt.owed -= a.n;
+    say(ev, S.debt.owed ? 'You pay back ' + a.n + ' gold.' : 'The debt is paid. All of it.', 'good');
     cue(ev, 'coin');
-    if (a.k === 'repay' && !S.debt.owed) chron(S, 'The debt to the Merrow Bank was paid in full.', 'event');
+    if (!S.debt.owed) chron(S, 'The debt to the Merrow Bank was paid in full.', 'event');
   },
 });
+export function borrow(S, n, ev) { S.res.gold += n; S.debt.owed += n; say(ev, 'The bank counts out ' + n + ' gold.', 'neutral'); cue(ev, 'coin'); }
+// What the bank would count out, in fifties, so that this much gold can be paid now, and what it would ask a season for all that is owed
+// then, in per cent: { n, rate }. null where nothing is missing, or where it would not lend that much.
+export function lendFor(S, gold, honour) {
+  const n = Math.ceil((gold - S.res.gold) / DEBT.step) * DEBT.step;
+  if (n <= 0 || loanOff(S, 'take', n)) return null;
+  return { n, rate: Math.round(bankRate(Object.assign({}, S, { honor: clamp(S.honor + (honour || 0), 0, 100), debt: Object.assign({}, S.debt, { owed: S.debt.owed + n }) })) * 1000) / 10 };
+}
 // three times in a reign (seasons 12, 19 and 26) the bank asks for half of what is owed, in fifties
 export const bankCallDue = S => S.debt.owed > 0 && bankStands(S) && S.t >= DEBT.callFirst && S.t < DEBT.callFirst + DEBT.callMost * DEBT.callEvery && (S.t - DEBT.callFirst) % DEBT.callEvery === 0;
 export const bankCallAmount = S => Math.min(S.debt.owed, Math.ceil(S.debt.owed * DEBT.callShare / DEBT.step) * DEBT.step);
@@ -179,8 +188,19 @@ custom('bank', {
     if (e.k === 'pay') say(ev, 'The money was not there. The bank has raised its price.', 'bad');
   },
 });
+// { do: 'seed' }: the seed corn is gone. What was to be sown in the next spring is not there, and that autumn brings half (yieldOf in ledger.js).
+custom('seed', {
+  describe: S => ({ text: (seasonOf(S.t) ? 'Next' : 'This') + ' year\'s harvest is halved', tone: 'bad', icon: 'grain' }),
+  apply(S) { S.flags.seedless = S.t + (4 - S.t % 4) % 4 + 2; },
+});
 // { do: 'hold', k: 'laws' | 'ember', for }: the price of peace with an estate. laws: Light taxes and Generous rations, fixed.
 // ember: the Keepers send none.
+// Wool that was sold before it had grown: what it would have brought in goes to the bank until then.
+custom('wool', {
+  valid: e => (Number.isInteger(e.n) && e.n > 0 && Number.isInteger(e.for) && e.for > 0 ? null : 'wool: needs n (gold a season) and for (seasons)'),
+  describe: (S, e) => ({ text: '-' + e.n + ' gold a season for ' + e.for + ' seasons', tone: 'bad', icon: 'gold' }),
+  apply(S, e) { S.wool = { until: S.t + e.for, n: e.n }; },
+});
 custom('hold', {
   valid: e => ((e.k === 'laws' || e.k === 'ember') && Number.isInteger(e.for) && e.for > 0 ? null : 'hold: needs k (laws or ember) and for (seasons)'),
   describe: (S, e) => ({ text: e.k === 'laws' ? 'Light taxes, Generous rations: ' + e.for + ' seasons' : 'No Ember comes in for ' + e.for + ' seasons', tone: 'bad', icon: e.k === 'laws' ? 'commons' : 'ember' }),
@@ -240,15 +260,19 @@ export function exchangeInfo(S) {
 step(100, 'construct', (S, ev) => {
   if (seasonOf(S.t) === 2) {
     S.harvest = r2(ECON.harvest[0] + rand(S) * (ECON.harvest[1] - ECON.harvest[0]));
-    if (S.harvest >= 1.07) tell(ev, 'The harvest came in heavy.', 'good', 'grain');
+    // Where the fire has been over the fields the year is never a thin one; and where the barley came up short and was left so, never a heavy one.
+    const short = S.seenEv && S.seenEv.thin_harvest === S.t ? S.chose.thin_harvest : null;
+    if (short === 'bless' || heldIds(S).some(id => S.prov[id].bless)) S.harvest = Math.max(1, S.harvest); else if (short) S.harvest = Math.min(1, S.harvest);
+    if (S.flags.seedless === S.t) tell(ev, 'Half the fields lay bare this year. There had been nothing to sow.', 'bad', 'grain');
+    else if (S.harvest * cold(S.t) >= 1.07 && !(S.hungry > 0) && !shutIn(S)) tell(ev, 'The harvest came in heavy.', 'good', 'grain');
     else if (S.harvest <= 0.93) tell(ev, 'The harvest was thin.', 'bad', 'grain');
   } else S.harvest = 1;
   for (const id of heldIds(S)) {
     const p = S.prov[id], w = p.build;
     if (!w || --w.left > 0) continue;
     p.build = null;
-    if (w.fort) { p.fort = Math.min(WALLS.length, p.fort + 1); tell(ev, 'The walls of ' + nameOf(id) + ' are finished.', 'good', 'fort'); }
-    else { p.b[w.b] = lvl(p, w.b) + 1; tell(ev, withLevel(w.b, p.b[w.b]) + ' finished in ' + nameOf(id) + '.', 'good', BUILDING[w.b].icon); }
+    if (w.fort) { p.fort = Math.min(WALLS.length, p.fort + 1); tell(ev, 'The walls of ' + nameOf(id) + ' are finished.', 'good', 'fort', id); }
+    else { p.b[w.b] = lvl(p, w.b) + 1; tell(ev, withLevel(w.b, p.b[w.b]) + ' finished in ' + nameOf(id) + '.', 'good', BUILDING[w.b].icon, id); }
   }
   const c = S.works && S.works.cur;
   if (c && --c.left <= 0) finishWork(S, c.id, ev);
@@ -266,6 +290,7 @@ step(200, 'economy', (S, ev) => {
   for (const k of ['gold', 'grain', 'mat', 'ember']) S.res[k] = R[k].have;
   S.books = { gold: R.gold, grain: R.grain, mat: R.mat, ember: R.ember };                  // step 950 puts these in the dawn report
 
+  if (R.bought) S.stats.dearBread = (S.stats.dearBread || 0) + 1;                          // they know what it costs by now: see dangers() in season.js
   S.hungry = r2(R.short); if (R.short > 0 && !S.hungry) S.hungry = 0.01;
   if (R.short > 0) hunger(S, R.short, D, ev);
   else S.famine = Math.max(0, S.famine - 1);

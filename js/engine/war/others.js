@@ -1,13 +1,13 @@
 // War that the player does not order: rival armies on the march, attacks out of nowhere, rebels, and battles between others,
 // which are settled at once by the table of systems.md 10.5.
 import { custom, on, clamp } from '../core.js';
-import { adjacent, isProvince } from '../data/provinces.js';
+import { SEAT, adjacent, isProvince } from '../data/provinces.js';
 import { verb } from '../data/houses.js';
 import { garrisonMV, mine } from '../ledger.js';
 import { WAR_NUM } from '../data/war.js';
 import { armiesAt, armiesOf, armyById, armyMV, besiegers, dropArmy, fallBack, foesAt, goHome, hostile, hurt, laySiege, newArmy, open, sweepEmpty, syncPower } from './armies.js';
 import { cap1, foeName, placeOf } from './intel.js';
-import { conquer, news } from './conquest.js';
+import { conquer, inSeason, news } from './conquest.js';
 import { prunePending, queueDefence } from './fight.js';
 
 // attacker's value over defender's -> who wins and the share each side loses
@@ -49,6 +49,9 @@ export function press(S, a, p, ev, mode) {
   return 'taken';
 }
 
+// They lie before a place of yours. Of Cinderfell the season's warning tells, by name and with how long there is (ai-war.js): not twice
+export const beset = (S, h, p, ev) => { if (p !== SEAT || !inSeason(S)) news(S, ev, cap1(foeName(S, h)) + verb(h, ' has', ' have') + ' laid siege to ' + placeOf(p) + '.', 'bad', 'fort'); };
+
 // A rival's army moves one province. If that enters the player's land or meets the player's army, it waits for the player's
 // answer; anything between others is settled at once. mode: 'siege' or 'assault' to insist, else the army does what its strength
 // allows. Returns false (it could not) | 'moved' | 'queued' | 'siege' | 'won' | 'lost' | 'taken'.
@@ -65,7 +68,7 @@ export function march(S, id, to, ev, mode) {
     const wall = S.prov[to].fort, def = garrisonMV(S, to) + yours.reduce((n, x) => n + armyMV(S, x), 0);
     if (mode === 'siege' ? wall : mode !== 'assault' && wall && armyMV(S, a) < WAR_NUM.assault * def) {
       laySiege(S, a, to);
-      news(S, ev, cap1(foeName(S, a.owner)) + verb(a.owner, ' has', ' have') + ' laid siege to ' + placeOf(to) + '.', 'bad', 'fort');
+      beset(S, a.owner, to, ev);
       return 'siege';
     }
     queueDefence(S, a, to);

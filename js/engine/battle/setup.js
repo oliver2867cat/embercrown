@@ -45,6 +45,7 @@ export function createBattle(cfg) {
       ai: c.ai ? { intent: null, next: K.FORM - 10, hold: [0, 0, 0], n: 0, past: [], only: c.aiOnly || null } : null,
     };
     if (cmd.kept) S.cmd.kept = true;
+    if (cmd.prize) S.cmd.prize = true;
     B.sides.push(S);
   }
   for (let s = 0; s < 2; s++) {
@@ -118,6 +119,11 @@ function place(B, s, us, slots, hold) {
   (slots.reserve || []).forEach((i, q) => { const u = us[i]; u.lane = -1; u.row = 2; u.q = q; setDepth(u, G.RESERVE); });
 }
 
+// What a preset comes to with the companies there are: { line, none: without any horse, one: with a single company of it }
+export function planLine(F, types) {
+  const n = types.filter((t) => TYPES[t].cls === 'cav').length;
+  return (n === 0 && F.none) || (n === 1 && F.one) || F.line;
+}
 // Formation presets: take the list of unit types, return slot indexes. Pure and deterministic.
 export function formation(name, types) {
   const idx = types.map((_, i) => i);

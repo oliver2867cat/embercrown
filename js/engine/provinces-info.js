@@ -8,7 +8,7 @@ import { WORK } from './data/works.js';
 import { UNIT } from './data/units.js';
 import { WARDSTONE, EMBER } from './data/miracles.js';
 import { ownerName } from './data/houses.js';
-import { anyBest, blest, done, lvl, mine, yieldOf, popCap, unrestTarget, unrestWhy, unrestStep, garrisonOf, matCap, has, order, integ, companiesAt } from './ledger.js';
+import { anyBest, blest, done, lvl, mine, yieldOf, popCap, unrestTarget, unrestWhy, unrestStep, garrisonOf, matCap, has, order, integ, companiesAt, exchangeTerms } from './ledger.js';
 
 export const seasonsText = n => (n <= 1 ? 'one season' : n + ' seasons');
 export const nameOf = id => (PROVINCES[id] ? PROVINCES[id].name : '');
@@ -72,7 +72,7 @@ function gain(S, id, b, L) {
   const A = yieldOf(S, id, base), B = yieldOf(S, id, next), d = (t, k) => t[L] - t[L - 1], out = [];
   const add = (n, text, icon) => { if (n > 0) out.push({ text: '+' + round1(n) + text, tone: 'good', icon }); };
   const whole = x => Math.round(x);
-  if (b === 'farm') { add(whole(B.fieldsYear - A.fieldsYear), ' grain a year', 'grain'); }
+  if (b === 'farm') { add(whole(B.fieldsYear - A.fieldsYear), L > 1 ? ' more grain a year' : ' grain a year', 'grain'); }
   if (b === 'workyard' || b === 'mine') add(whole(B.yards + B.ore - A.yards - A.ore), ' materials a season', 'mat');
   if (b === 'market' || b === 'port' || b === 'mine') add(whole(B.gold - A.gold), ' gold a season', 'gold');
   if (b === 'port') add(whole(B.fish - A.fish), ' grain every season', 'grain');
@@ -92,7 +92,7 @@ function gain(S, id, b, L) {
   if (opens) out.push({ text: opens[0], tone: 'good', icon: opens[1] });
   const room = { farm: 3, market: 2, port: 2 }[b];
   if (room) out.push({ text: 'Room for ' + room + ',000 more people', tone: 'good', icon: 'people' });
-  if (b === 'market' && L === 1) out.push({ text: 'Opens the Exchange', tone: 'good', icon: 'gold' });
+  if ((b === 'market' || b === 'port') && L === 1 && !exchangeTerms(S).open) out.push({ text: 'Opens the Exchange', tone: 'good', icon: 'exchange' });
   return out;
 }
 // What a building brings back, in seasons, counted from the day the work begins. Infinity if it makes nothing that can be sold.

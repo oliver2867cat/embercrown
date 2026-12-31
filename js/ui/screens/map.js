@@ -65,15 +65,16 @@ function provincePanel(id) {
     if (yours && I.mist) list.push({ text: cap(I.mist.word || 'the mist is near'), icon: 'fog', tone: I.mist.step >= 3 ? 'bad' : 'warn' });
     else if (f && f.front) list.push({ text: f.word || 'The Grey is near', icon: 'warning', tone: f.soon ? 'bad' : 'warn' });
   }
-  const line = besieger ? '<p class="mp-line' + (besieger.owner === 'player' ? '' : ' bad') + '">' + icon('siege', { size: 18 }) + '<span>' + esc(besieger.owner === 'player' ? 'Your army lies before its walls.' : cap(houseName(S, besieger.owner)) + ' ' + (/s$|kin$/.test(houseName(S, besieger.owner)) ? 'have laid' : 'has laid') + ' siege to it.') + '</span></p>'
+  const ring = besieger && yours ? list2(ask('dangers', [], S)).find(d => d && d.p === id && d.k === 'siege' && d.brief) : null;
+  const line = besieger ? '<p class="mp-line' + (ring ? ' threat' : '') + (besieger.owner === 'player' ? '' : ' bad') + '">' + icon('siege', { size: 18 }) + '<span>' + esc(besieger.owner === 'player' ? 'Your army lies before its walls.' : cap(houseName(S, besieger.owner)) + ' ' + (/s$|kin$/.test(houseName(S, besieger.owner)) ? 'have laid' : 'has laid') + ' siege to it.') + (ring ? '<small>' + esc(ring.brief) + '</small>' : '') + '</span></p>'
     : I.mist && I.mist.step >= 2 && I.mist.text ? '<p class="mp-line' + (I.mist.step >= 3 ? ' bad' : '') + '">' + icon('fog', { size: 18 }) + '<span>' + esc(I.mist.text) + '</span></p>'
     : I.crew ? '<p class="mp-line">' + icon('build', { size: 18 }) + '<span>' + esc(I.crew.text) + '</span></p>' : '';
-  const trouble = dead || besieger ? null : list2(ask('dangers', [], S)).find(d => d && d.p === id && !(I.mist && /mist|fall|grey/.test(d.k || '')));
+  const trouble = dead || besieger ? [] : list2(ask('dangers', [], S)).filter(d => d && d.p === id && !(I.mist && /mist|fall|grey/.test(d.k || ''))).slice(0, 2);
   // the way out of a place that cannot be held
   const leave = yours && I.leave ? '<button type="button" class="mp-army"' + tap(I.leave.off ? { why: I.leave.off } : { u: 'confirm:giveup:' + id }) + '>' + icon(I.leave.off ? 'lock' : 'manpower', { size: 22 }) + '<span class="mp-army-text"><b>' + esc(I.leave.label) + '</b><span>' + esc(I.leave.off || 'Its people come south with you.') + '</span></span>' + icon('chevron-right', { size: 18, cls: 'row-go' }) + '</button>' : '';
   if (yours) {
     const out = besieger && has('sheet', 'attack') ? here.find(a => a.owner === 'player' && !a.moved && !a.siege) : null;
-    if (out) acts.push(btn({ kind: 'primary', label: 'Break the siege', u: 'sheet:attack:' + out.id + ':' + id }), btn({ label: 'Details', u: 'sheet:province:' + id }));
+    if (out) acts.push(btn({ kind: 'primary', label: 'Break out', icon: 'attack', u: 'sheet:attack:' + out.id + ':' + id }), btn({ label: 'Details', u: 'sheet:province:' + id }));
     else {                                          // the red one is what can be done here today
       const room = !!I.slots && I.slots.used < I.slots.total && !I.crew;
       acts.push(btn({ kind: room ? undefined : 'primary', label: 'Details', u: 'sheet:province:' + id }), btn({ kind: room ? 'primary' : undefined, label: 'Build', icon: 'build', u: has('sheet', 'build') ? 'sheet:build:' + id : 'sheet:province:' + id }));
@@ -86,11 +87,11 @@ function provincePanel(id) {
     if (!r) acts.push(btn({ label: dead ? 'What is known' : 'Province', u: 'sheet:province:' + id }));
   }
   return '<div class="mp-head">' + iconBtn({ icon: 'chevron-left', label: 'Previous province', u: 'step:-1' }) + '<div class="mp-names"><h2>' + esc(D.name) + '</h2><p>' + (dead ? 'The Grey \u00B7 dead land' : esc(holder) + ' \u00B7 ' + TERRAIN[D.terrain] + (seat ? (yours && id === 'cinderfell' ? ' \u00B7 your seat' : !yours && root && root.clientWidth < 380 ? '' : ' \u00B7 a seat') : '')) + '</p></div>' +
-    iconBtn({ icon: 'chevron-right', label: 'Next province', u: 'step:1' }) + iconBtn({ icon: 'close', label: 'Put it away', u: 'select:none' }) + '</div>' + chips(list, { rows: 2 }) + line + (trouble ? '<p class="mp-line' + (trouble.bad || trouble.fatal ? ' bad' : '') + '">' + icon('warning', { size: 18 }) + '<span>' + esc(trouble.text) + '</span></p>' : '') + here.slice(0, 3).map(armyRow).join('') + leave + '<div class="mp-acts n' + acts.length + '">' + acts.join('') + '</div>';
+    iconBtn({ icon: 'chevron-right', label: 'Next province', u: 'step:1' }) + iconBtn({ icon: 'close', label: 'Put it away', u: 'select:none' }) + '</div>' + chips(list, { rows: 2 }) + line + trouble.map(d => '<p class="mp-line threat' + (d.bad || d.fatal ? ' bad' : '') + '">' + icon('warning', { size: 18 }) + '<span>' + esc(d.text) + (d.brief ? '<small>' + esc(d.brief) + '</small>' : '') + '</span></p>').join('') + here.slice(0, 3).map(armyRow).join('') + leave + '<div class="mp-acts n' + acts.length + '">' + acts.join('') + '</div>';
 }
 
 // an army shut in by a siege has one way out, and it is through its own gate
-const lift = (a, m) => (m.kind !== 'march' && m.p === a.at && S.prov[m.p].owner === 'player' ? 'Break the siege of ' + placeName(m.p) : null);
+const lift = (a, m) => (m.kind !== 'march' && m.p === a.at && S.prov[m.p].owner === 'player' ? 'Break out of ' + placeName(m.p) : null);
 // What a march will mean, in one line
 function roadTo(a, m) {
   if (m.line) return m.line;
@@ -104,7 +105,7 @@ function armyPanel(a, moves, to) {
     esc(yours ? count(a.units.length) + ' at ' + at : cap(houseName(S, a.owner)) + ' \u00B7 at ' + at) + '</p></div>' + iconBtn({ icon: 'close', label: 'Put it away', u: 'select:prov:' + a.at }) + '</div>';
   if (!yours) {
     const known = S.houses && S.houses[a.owner], r = enemyOf(S, a.owner) && has('sheet', 'attack') ? reacher({ id: a.at }) : null;
-    return head + '<p class="mp-line">' + icon('spy', { size: 18 }) + '<span>' + esc(strength(a)) + '.</span></p>' + '<div class="mp-acts n' + (r ? 2 : 1) + '">' + (r ? btn({ kind: 'primary', label: lift(r.a, r.m) ? 'Break the siege' : 'Attack', icon: 'attack', u: 'sheet:attack:' + r.a.id + ':' + a.at }) : '') + btn({ label: known ? cap(houseName(S, a.owner)) : placeName(a.at), u: known ? 'sheet:house:' + a.owner : 'select:prov:' + a.at }) + '</div>';
+    return head + '<p class="mp-line">' + icon('spy', { size: 18 }) + '<span>' + esc(strength(a)) + '.</span></p>' + '<div class="mp-acts n' + (r ? 2 : 1) + '">' + (r ? btn({ kind: 'primary', label: lift(r.a, r.m) ? 'Break out' : 'Attack', icon: 'attack', u: 'sheet:attack:' + r.a.id + ':' + a.at }) : '') + btn({ label: known ? cap(houseName(S, a.owner)) : placeName(a.at), u: known ? 'sheet:house:' + a.owner : 'select:prov:' + a.at }) + '</div>';
   }
   if (z) {
     // it can leave by the table too: a place picked there is offered in the place of lifting the siege
@@ -117,7 +118,7 @@ function armyPanel(a, moves, to) {
   if (a.moved || !moves.length) return head + '<p class="mp-line">' + icon(a.moved ? 'hourglass' : 'info', { size: 18 }) + '<span>' + esc(a.moved ? 'This army has marched this season.' : I.off || 'There is nowhere it can march from here this season.') + '</span></p>' + (open ? '<div class="mp-acts n1">' + open + '</div>' : '');
   const can = moves.filter(m => !m.off), pick = moves.find(m => m.p === to) || (can.length === 1 && lift(a, can[0]) ? can[0] : null), rows = moves.map(m => {
     const o = S.prov[m.p].owner, on = m === pick;
-    return '<button type="button" class="mp-dest ' + m.kind + (on ? ' on' : '') + '"' + (on ? ' aria-current="true"' : '') + tap(m.off ? { why: m.off } : { u: 'dest:' + m.p }) + '><span>' + esc(placeName(m.p)) + '</span><em>' + esc(lift(a, m) ? 'break the siege' : m.kind === 'mist' && !m.off ? 'the mist' : o === 'player' ? 'yours' : o === 'grey' ? 'the Grey' : cap(houseName(S, o).replace(/^House /, ''))) + '</em>' + icon(m.off ? 'lock' : m.kind === 'march' ? 'march' : m.kind === 'mist' ? 'fog' : 'attack', { size: 18, cls: 'row-go' }) + '</button>';
+    return '<button type="button" class="mp-dest ' + m.kind + (on ? ' on' : '') + '"' + (on ? ' aria-current="true"' : '') + tap(m.off ? { why: m.off } : { u: 'dest:' + m.p }) + '><span>' + esc(placeName(m.p)) + '</span><em>' + esc(lift(a, m) ? 'break out' : m.kind === 'mist' && !m.off ? 'the mist' : o === 'player' ? 'yours' : o === 'grey' ? 'the Grey' : cap(houseName(S, o).replace(/^House /, ''))) + '</em>' + icon(m.off ? 'lock' : m.kind === 'march' ? 'march' : m.kind === 'mist' ? 'fog' : 'attack', { size: 18, cls: 'row-go' }) + '</button>';
   }).join('');
   const fight = pick && pick.kind !== 'march';
   const act = !pick ? '<p class="mp-line">' + icon('march', { size: 18 }) + '<span>Tap a lit place on the map, or one of these.</span></p>'

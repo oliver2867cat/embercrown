@@ -1,7 +1,7 @@
 // The north thread: the people who walk, the cook who feeds one, the village at supper, and what everybody does once they know.
 // Finished cards, like spine.js. Spoilers throughout. See docs/spec/story.md, sections 2, 3, 5 and 6.
 import { decision, wall } from '../events.js';
-import { home, bond, chose, seen, winter, revealed, emberLog, lastDraw, deed, flag, rel, status, who, lampLit } from '../data/storylib.js';
+import { home, bond, chose, seen, winter, revealed, emberLog, lastDraw, deed, flag, rel, status, who, lampLit, shutIn } from '../data/storylib.js';
 
 // a ruler people have learned to be careful of
 const hard = S => S.dread >= 35 || !!flag(S, 'hanged_at_ford') || !!flag(S, 'walkers_shot') || !!flag(S, 'ulric_dead') || chose(S, 'feast_lost') === 'hang';
@@ -77,7 +77,7 @@ decision({
   text: `One of the lads from Lastlight has asked to see you. He has been practising in the yard. It is about the eleven. "We covered their faces because I knew one, {grace}. He's from my village. We'd buried him in the spring. I knew him by his ears." He turns his hat round. He would like to know what it was they shot.`,
   options: [
     { id: 'dig', label: 'Open the grave', hint: 'His mother will have to be told.',
-      effects: [{ unrest: 5, p: 'harrowdale', if: S => S.prov.harrowdale.owner === 'player' }, { gold: -10 }], hidden: [{ flag: 'grave_opened' }],
+      effects: [{ unrest: 5, p: 'harrowdale', if: S => S.prov.harrowdale.owner === 'player', why: 'His village is in Harrowdale. They will all be there.' }, { gold: -10, why: 'For the diggers.' }], hidden: [{ flag: 'grave_opened' }],
       outcome: `They open it at noon with half the village there. The lid has been pushed up from underneath. In the coffin there is a clean shirt, folded, and nothing else. His mother asks if she can have the shirt.` },
     { id: 'unsure', label: 'Say you do not know', hint: 'He will have to go back up there.',
       effects: [{ honor: 4 }, { commons: -2 }], hidden: [{ flag: 'told_lad_truth' }],
@@ -146,7 +146,7 @@ decision({
 });
 decision({
   id: 'your_watch', kind: 'story', title: 'Midwinter', scene: 'snow', speaker: 'petitioner', speakerName: 'The sergeant of the watch', order: 20,
-  trigger: S => !!flag(S, 'stood_watch') && winter(S) && S.t > seen(S, 'no_one_came'),
+  trigger: S => !!flag(S, 'stood_watch') && winter(S) && S.t > seen(S, 'no_one_came') && !shutIn(S),
   text: S => `Nothing, all night. In the morning there are footprints on the last hill. One pair, small, bare. They come from the north as far as the top, where you can see the keep` +
     (flag(S, 'lamp_gate') ? ` and its gate lamp` : flag(S, 'lamp') ? ` and one lit window` : ``) + `. They stop there, side by side, trodden deep, and go back. The sergeant is not surprised. "Most winters," he says. "Never the same night."`,
   options: [
@@ -160,7 +160,7 @@ decision({
 });
 decision({
   id: 'about_the_lamp', kind: 'story', title: 'About the lamp', scene: 'window', speaker: 'petitioner', speakerName: 'Old Pask, lampman', order: 18,
-  trigger: S => winter(S) && S.t >= 13 && S.t <= 23 && !revealed(S) && !!chose(S, 'north_lamp'),
+  trigger: S => winter(S) && S.t >= 13 && S.t <= 23 && !revealed(S) && !!chose(S, 'north_lamp') && !shutIn(S),
   text: S => (flag(S, 'lamp')
     ? `Old Pask has come about the lamp. When he goes up to light it, there is a woman on the last hill, standing in the snow. He thought that you ought to know. "She doesn't want anything," says Pask. "She waits until I've got it lit, and then she goes." He turns his hat round. "I've got into the way of waving."`
     : flag(S, 'lamp_gate')
@@ -205,7 +205,8 @@ decision({
       : l ? `is for the day you ${deed(l)}.`
         : ({ send: `is for the day of the Jubilee, when thirty of yours walked home.`, ring: `is for the day of the Jubilee. You can remember how clear the bells were.`,
           quiet: `is for the day of the Jubilee, when they rang every bell in the north but yours.` }[chose(S, 'jubilee')] || `is for the day of the Luminary's Jubilee, when Sarn healed a thousand, and all the bells rang.`);
-    return `Skelby is the last village up a long valley. It had been quiet for weeks before anybody thought to wonder. It is colder indoors than out. Fourteen people at four tables, bowls full, cheeks red, hard as stones. The hermit is burying them, and could use a hand. There are nineteen bowls. There is a notch in the doorpost for each day of the cold. The last one ` + day;
+    const since = S.t - (flag(S, 'liora_fire') ? 3 : l ? l.t : 11), quiet = since <= 2 ? 'for weeks' : since <= 4 ? 'for the best part of a year' : 'for years';
+    return `Skelby is the last village up a long valley. It had been quiet ${quiet} before anybody thought to wonder. It is colder indoors than out. Fourteen people at four tables, bowls full, cheeks red, hard as stones. The hermit is burying them, and could use a hand. There are nineteen bowls. There is a notch in the doorpost for each day of the cold. The last one ` + day;
   },
   options: [
     { id: 'dig', label: 'Dig', hint: 'The ground is like iron.',
@@ -234,7 +235,7 @@ decision({
     { id: 'cold', label: 'Say it was the cold', hint: 'It was.',
       effects: [], hidden: [{ flag: 'said_cold' }],
       outcome: `"Just the cold?" "Just the cold," you say. You had not known that one could tell a lie by telling the truth. She takes your plate. "You haven't touched it," she says.` },
-    { id: 'drawer', label: 'Put it with the others', hint: 'It is only a spoon.',
+    { id: 'drawer', label: 'Put it in the drawer', hint: 'With the other spoons. It is only a spoon.',
       effects: [], hidden: [{ flag: 'spoon' }],
       outcome: `You open the drawer, and drop it in, and shut it. You won't ever know, after that, which one it is. You think about it at breakfast. You will think about it at every breakfast, for years.` },
   ],
@@ -281,8 +282,8 @@ decision({
   id: 'who_knows', kind: 'story', title: 'You are being nice', scene: 'hall', speaker: S => (asks(S) ? 'liora' : 'chancellor'), order: 6, urgent: true,
   trigger: S => revealed(S) && !!chose(S, 'what_now') && S.t > seen(S, 'what_now') && (chose(S, 'what_now') !== 'feed' || !home(S) || !!chose(S, 'her_bag')),
   text: S => (asks(S)
-    ? `You have told nobody${S.flags.letter_read ? ` what the list means. It has been a season` : `. It has been a whole season`} and you have sat through ninety dinners. ${S.liora && S.liora.role === 'envoy' ? `Liora is home from the Quay for a week, and it has taken her one evening.` : `Now Liora is in the doorway with her arms folded.`} "You're being nice to people," she says. "${who(S, 'warden') === 'thessaly' ? `Thessaly` : `Cook`} keeps crying in cupboards. The hermit has started saying good morning to you as if you were ill. What is it?"`
-    : `You have told nobody${S.flags.letter_read ? ` what the list means. It has been a season` : `. It has been a whole season`} and you have sat through ninety dinners. {chancellor} has begun leaving a chair free beside you, in case you should want to say something, and tonight sits down in it. "You have been thanking the servants, {grace}," says {chancellor}. "All of them. By name. What is it?"`),
+    ? `You have told nobody${S.flags.letter_read ? ` what the list means. It has been a season` : ` who didn't know. It has been a whole season`} and you have sat through ninety dinners. ${S.liora && S.liora.role === 'envoy' ? `Liora is home from the Quay for a week, and it has taken her one evening.` : `Now Liora is in the doorway with her arms folded.`} "You're being nice to people," she says. "${who(S, 'warden') === 'thessaly' ? `Thessaly` : `Cook`} keeps crying in cupboards. The hermit has started saying good morning to you as if you were ill. What is it?"`
+    : `You have told nobody${S.flags.letter_read ? ` what the list means. It has been a season` : ` who didn't know. It has been a whole season`} and you have sat through ninety dinners. {chancellor} has begun leaving a chair free beside you, in case you should want to say something, and tonight sits down in it. "You have been thanking the servants, {grace}," says {chancellor}. "All of them. By name. What is it?"`),
   options: [
     { id: 'realm', label: 'Tell the realm', hint: 'All of it. Aloud, from the steps.',
       effects: [{ honor: 10 }, { commons: -8 }, { keepers: -12 }, { rel: -20, house: 'sarn' }, { rel: 12, house: 'hollin' }], hidden: [{ flag: 'told_realm' }, { later: 'the_steps', in: 0 }],
@@ -332,7 +333,7 @@ decision({
 decision({
   id: 'liora_learns', kind: 'story', title: 'What were their names', scene: 'hall', speaker: 'liora', order: 5, urgent: true,
   trigger: S => revealed(S) && home(S) && !!flag(S, 'liora_fire') && !!chose(S, 'who_knows') && S.t > seen(S, 'who_knows'),
-  text: S => `She knows. ${who(S, 'warden') === 'thessaly' ? `Thessaly` : `Cook`} told her, or the hermit did, or she can count. You can see it from the far end of the hall. She walks the whole length of it, between the tables, with everybody watching, and stops in front of you, and asks quite quietly what their names were.`,
+  text: S => (flag(S, 'told_realm') ? `She stood behind you on the steps when you told them all, and she hasn't said a word since. Now she has counted back. ` : `She knows. ${who(S, 'warden') === 'thessaly' ? `Thessaly` : `Cook`} told her, or the hermit did, or she can count. `) + `You can see it from the far end of the hall. She walks the whole length of it, between the tables, with everybody watching, and stops in front of you, and asks quite quietly what their names were.`,
   options: [
     { id: 'names', label: 'Read them to her', hint: 'The hermit has them, on a list.',
       effects: [{ honor: 5 }], hidden: [{ flag: 'named_them' }, { inc: 'bond' }],
@@ -397,7 +398,7 @@ decision({
       outcome: `She is bad at it for a month and then she is frightening at it. People get better slowly, and complain the whole way. She says it is the loveliest noise she has ever heard.` },
     { id: 'keep', label: 'Keep the door for me', hint: 'Let nobody feed it. Not even me.',
       effects: [{ loyalty: 15, seat: 'warden' }, { keepers: -4 }], hidden: [{ flag: 'thessaly_keeps' }],
-      outcome: `She has a chair moved to the top of the stair and sits in it with a stick across her knees. It is a small stick. In all that year there is only one person she has to turn back, and it is you.` },
+      outcome: `She has a chair moved to the top of the stair and sits in it with a stick across her knees. It is a small stick. In all that first month there is only one person she has to turn back, and it is you.` },
     { id: 'stair', label: 'Let her go down', hint: 'She says she\'d like to have paid for one.',
       effects: [{ honor: -4 }], hidden: [{ flag: 'thessaly_burned' }, { do: 'seat_falls', seat: 'warden', fate: 'dead' }],
       outcome: `She kisses you on the forehead, hard, like a seal on a letter, and leaves her shoes on the top step. For a whole season after that nobody north of the river dies of the cold. Not one.` },
@@ -424,7 +425,8 @@ decision({
 
 decision({
   id: 'cut_page', kind: 'story', title: 'It says a king', scene: 'crypt', speaker: 'petitioner', speakerName: 'Brother Ansel', order: 15, patient: 25,
-  trigger: S => revealed(S) && !!chose(S, 'what_now') && S.t >= seen(S, 'what_now') + 3,
+  // he speaks of the longest night, and may go out into it; and nobody asks for the warden's keys after that (new_warden in council.js)
+  trigger: S => revealed(S) && winter(S) && !!chose(S, 'what_now') && S.t >= seen(S, 'what_now') + 3 && (!!who(S, 'warden') || !!chose(S, 'new_warden')),
   text: `Brother Ansel has found the page that was cut from the oldest book, sewn into a hymnal. "On the longest night the king gives away his coat," he reads, "and his shoes, and goes out, and the fire is fed, and it takes no one else." He has already unlaced his own. "It says a king," says Ansel. "I don't see that it need be."`,
   options: [
     { id: 'faces', label: 'Have him lace them up', hint: 'He is about the age that they were.',
@@ -435,7 +437,7 @@ decision({
       outcome: `"Saint Oriel. The first Luminary. It's his knife mark. We've got the knife, {grace}, in a gold box. I dust it." Ansel has one shoe back on. "He lived to be ninety," he says, and stops with the other in his hand.` },
     { id: 'let', label: 'Let him go', hint: 'It would be only one. And he has offered.',
       effects: [{ commons: 6 }, { honor: -7 }], hidden: [{ flag: 'knows_bargain' }, { flag: 'ansel_went' }, { do: 'seat_falls', seat: 'warden', fate: 'dead', if: S => who(S, 'warden') === 'ansel' }],
-      outcome: `On the longest night he gives his coat to the porter, and thanks him for taking it, and goes out by the north gate. In the spring you send for the parish books, and add up everybody whom the cold took. It is one.` },
+      outcome: `On the longest night he gives his coat to the porter, and thanks him for taking it, and goes out by the north gate. Afterwards you send for the parish books, and add up everybody whom the cold took that night. It is one.` },
     { id: 'burn', label: 'Burn the page', hint: 'Nobody need know that there is a choice.',
       effects: [{ keepers: 3 }, { dread: 3 }], hidden: [{ flag: 'knows_bargain' }, { flag: 'burned_page' }],
       outcome: `It goes up like a leaf. "I know it by heart, {grace}," says Ansel. "I'm sorry. I read things twice." He laces up his shoes. He makes a proper double bow, as you would for a journey.` },

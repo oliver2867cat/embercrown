@@ -43,7 +43,7 @@ function countLine(a, size) {
   const n = placesOf(a), x = a.units.length - n, more = x ? ', and ' + x + ' more who need no place' : '';
   return n > size ? n + ' companies' + more + '. Your title allows ' + size + ', so nobody can join until ' + (n - size === 1 ? 'two leave.' : 'some leave.') : n + ' of ' + size + ' companies' + more;
 }
-const captain = (S, a) => { const c = leaderOfArmy(S, a); return { name: c.name, skill: c.skill, traits: c.traits.map(t => ({ id: t, text: TRAITS[t] || '' })) }; };
+const captain = (S, a) => { const c = leaderOfArmy(S, a); return { name: c.name, instead: c.instead || null, left: c.left || 0, skill: c.skill, traits: c.traits.map(t => ({ id: t, text: TRAITS[t] || '' })) }; };
 function stateLine(S, a) {
   if (a.siege) { const n = siegeLeft(S, a); return 'Besieging ' + placeOf(a.siege.p) + '. About ' + seasons(n) + ' more.'; }
   const held = besiegers(S, a.at).filter(x => hostile(S, x.owner, a.owner))[0];
@@ -194,11 +194,13 @@ export function defenceInfo(S, i) {
 // ---------------------------------------------------------------------------------------- after it
 function summary(S) {
   const B = S.battle, f = S.fight || {}, r = finished(B), us = f.me || B.sides[0].is, them = us === 'att' ? 'def' : 'att', won = r.winner === us, where = f.place || placeOf(f.at || SEAT), chips = [];
+  // somebody else was at the same gate: his attack is off the table now, and nobody would know why
+  const beside = !won && f.kind === 'defend' && f.gar === 'me' && f.how !== 'raid' && f.at !== SEAT ? (S.pendingBattles || []).filter(b => b.id !== f.pend && b.at === f.at).map(b => armyById(S, b.attacker)).filter(Boolean)[0] : null;
   const who = foeName(S, f.foe || 'rebels'), up = r.units[us].filter(u => u.tierUp && u.src !== null);
   for (const u of up.slice(0, 3)) chips.push(chip(companyName(u.type) + ' are now ' + (GRADES[u.xp] || GRADES[1]), 'good', 'army'));
   if (r.ember[us]) chips.push(chip(r.ember[us] + ' Ember spent', 'neutral', 'ember'));
   const text = f.kind === 'stand' ? (won ? 'Nobody has got over the wall. Nobody out there is leaving, either.' : 'The gate is down, and they are coming in. They are not hurrying.') : won ? (f.takes ? placeOf(f.at) + ' is yours to deal with.' : f.gates ? 'The field is yours. The walls are not, yet.' : 'The field at ' + where + ' is yours.')
-    : f.kind === 'defend' && f.gar === 'me' && f.how !== 'raid' ? placeOf(f.at) + ' cannot be held against ' + who + '.' : f.story ? 'The day belongs to ' + who + '.' : 'Your army must fall back.';
+    : f.kind === 'defend' && f.gar === 'me' && f.how !== 'raid' ? placeOf(f.at) + ' cannot be held against ' + who + '.' + (beside ? ' ' + cap1(foeName(S, beside.owner)) + ' came for it as well, found another flag over the gate, and turned round.' : '') : f.story ? 'The day belongs to ' + who + '.' : 'Your army must fall back.';
   return {
     kind: 'battle', won, title: r.title, sub: where, text, line: r.line, why: r.why || null, turns: r.turns || [], scene: won ? 'field' : 'burning', chips: chips.concat((B.about && B.about.spoils) || []), losses: lossesOf(r),
     units: r.units[us].map(u => ({ type: u.type, name: companyName(u.type), men: u.start, left: u.disband ? 0 : u.men, lost: !!u.disband, militia: u.src === null })), foe: { name: cap1(who), men: Math.round(r.losses[them].start), fell: Math.round(r.losses[them].start - r.losses[them].end) }, options: [],
@@ -224,6 +226,6 @@ export function aftermathInfo(S) {
   });
   return {
     kind: 'conquest', p, title: placeOf(p) + ' is yours', sub: 'Taken from ' + from, scene: only.length === 1 ? 'ruin' : 'burning', options,
-    text: fmt(S, { p }, placeLine(S, A.from === 'grey' && only.length > 1 ? 'cleared' : 'taken', { p, from: A.from })) || 'The gates stand open. The town is waiting to learn what kind of ruler you are.',
+    text: fmt(S, { p }, (A.from === 'grey' && only.length > 1 && placeLine(S, 'cleared', { p, from: A.from })) || placeLine(S, 'taken', { p, from: A.from })) || 'The gates stand open. The town is waiting to learn what kind of ruler you are.',
   };
 }

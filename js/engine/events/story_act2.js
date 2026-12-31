@@ -2,6 +2,7 @@
 // The turn itself (the tally, the rake, the tomb) is in spine.js; the north is in north.js. Spoilers throughout.
 import { decision, wall } from '../events.js';
 import { home, bond, flag, who, chose, marketFull, seen, status, revealed, winter, owns } from '../data/storylib.js';
+import { standsIn } from '../data/houses.js';
 
 const thessaly = S => who(S, 'warden') === 'thessaly';
 const there = (S, h) => !!status(S, h);                          // the house still exists
@@ -83,7 +84,7 @@ decision({
 });
 decision({
   id: 'two_heralds', kind: 'story', title: 'After you', scene: 'hall', speaker: 'herald', speakerName: 'Two heralds', order: 26, long: true,
-  trigger: S => S.t >= 16 && S.t <= 20 && there(S, 'dravane') && there(S, 'sarn') && ['war', 'ally'].indexOf(status(S, 'dravane')) < 0 && status(S, 'sarn') !== 'war',
+  trigger: S => S.t >= 16 && S.t <= 20 && there(S, 'dravane') && there(S, 'sarn') && ['war', 'ally'].indexOf(status(S, 'dravane')) < 0 && status(S, 'sarn') !== 'war' && !standsIn(S, 'sarn'),
   text: `Two heralds have come to your door at the same moment, one in black and one in white, with the same nose. The Queen is marching on Sarn. Each of them says, loudly, that there is only one decent side. Afterwards the one in black is waiting for you on the stair. "Don't send them anybody," he whispers. "Please. He's in the front rank." His brother is behind the next pillar, waiting his turn.`,
   options: [
     { id: 'black', label: 'Stand with the Queen', hint: 'She will win. She will remember who said so.',
@@ -95,7 +96,7 @@ decision({
       advice: { whisperer: 'He has never lost anything he prayed for. I should stand near that.' },
       outcome: `The one in white thanks you in the proper form, and forgets how it ends. His brother has gone out to see to both their horses. That night, late, something goes over the roof. It takes a long time to go over.` },
     { id: 'window', label: 'Sell oats to both', hint: 'Neither will win. Neither will thank you.',
-      effects: [{ gold: 45, scale: true }, { honor: -2 }, { rel: -6, house: 'dravane' }, { rel: -6, house: 'sarn' }], hidden: [{ flag: 'sided', v: 'neither' }],
+      effects: [{ grain: -14, scale: true }, { gold: 60, scale: true }, { honor: -2 }, { rel: -6, house: 'dravane' }, { rel: -6, house: 'sarn' }], hidden: [{ flag: 'sided', v: 'neither' }],
       outcome: `Twelve hundred sacks to one of them, and twelve hundred to the other, at the same price. You watch them load the carts, side by side, in the yard. They are being careful not to ask each other anything.` },
   ],
 });
@@ -215,7 +216,7 @@ decision({
 decision({
   id: 'ulric_no_toll', kind: 'story', title: 'Fourpence', scene: 'field', speaker: 'varkald', order: 25,
   trigger: S => S.t >= 24 && S.t <= 27 && ['war', null].indexOf(status(S, 'varkald')) < 0 && !flag(S, 'ulric_dead') && !flag(S, 'ulric_jailed'),
-  text: `Baron Ulric has come himself, without a horn, and has left his horse outside. "There's nobody on my bridge," he says. "Not going north. Going south, two thousand, since harvest. With beds. I say 'fourpence,' and they look at me." He sits down without being asked. "I took the bar down," says the Baron. "My grandfather never once took the bar down."`,
+  text: S => `Baron Ulric has come himself, without a horn, and has left his horse outside. "There's nobody on my bridge,` + (owns(S, 'tollgate') ? ` the one you left me,` : (S.prov.tollgate || { owner: 'varkald' }).owner !== 'varkald' ? ` the one I still have,` : ``) + `" he says. "Not going north. Going south, two thousand, since harvest. With beds. I say 'fourpence,' and they look at me." He sits down. "I took the bar down," says the Baron. "My grandfather never once took the bar down."`,
   options: [
     { id: 'run', label: 'Give him the road', hint: 'All of it. He knows how to stop a cart.',
       effects: [{ rel: 14, house: 'varkald' }, { commons: 6 }, { grain: -10 }, { do: 'ready', k: 'folk', n: 5 }], hidden: [],
@@ -296,25 +297,63 @@ decision({
       outcome: `She hangs her own door on it. It doesn't fit. There is a gap at the top that you can see the lamplight through from a mile away, and she says to leave it.` },
   ],
 });
+// Four crowns, one after another (js/engine/season.js raises this when the land you hold makes you more): each has its own page.
+const CROWNS = {
+  1: {
+    title: 'For trying on',
+    text: `The crownsmith has added a band to it. It is the old crown, really, with an extra storey. "Crown of the March," he says. "I've not made one of those since your grandfather." He holds up a glass. It is heavier than it was, by about a loaf of bread. Outside they have started ringing things.`,
+    street: ['Go out into the street', 'They have been waiting for hours.', [{ commons: 7 }, { gold: -30, scale: true }],
+      `Somebody gives you a baby to hold, and somebody else gives you a sausage. For about an hour you are nobody in particular, in a hat.`],
+    lords: ['Dine the lords', 'They will want to know what it means for them.', [{ lords: 7 }, { gold: -30, scale: true }],
+      `Seven courses. Each of them finds a moment to tell you that he had always said so. By the fish you have begun to keep count.`],
+    plain: ['Pass it round the hall', 'They all wonder what it weighs.', [{ commons: 4 }, { lords: -2 }],
+      `It goes from hand to hand down the tables, and out through the kitchen, and it's an hour before it comes back, by another door. There is a thumbprint on it, in butter. Everyone agrees that it's heavier than you would think.`],
+    box: ['Put it in the box', 'You can always get it out again.', [{ honor: 4 }, { gold: 20, scale: true }],
+      `You wear the old one down to breakfast. Nobody says a word. Around the middle of the morning you notice that everyone is standing up straight.`],
+  },
+  2: {
+    title: 'A finger too large',
+    text: `The crownsmith has had to send away for the gold. "Crown of the North," he says, and has to stop and blow his nose. He has made it a finger too large. "They always grow into it," says the crownsmith. There are people out in the street with lanterns. You can hear them being told to wait.`,
+    street: ['Go down with a lantern', 'They have been told to wait. They are waiting.', [{ commons: 7 }, { gold: -30, scale: true }],
+      `You walk with them as far as the river, and back again. It slips down over your ears at every step. By the time you get to the bridge all the children are doing it, with their hats.`],
+    lords: ['Have the lords walk behind', 'In order of rank. They would have to settle it.', [{ lords: 7 }, { gold: -30, scale: true }],
+      `It takes them a whole morning to settle who is to be third. Lord Garrick has hired a better cloak than his own, and nobody has told him about the ticket. They hold their heads very still, all of them, as if they had it on.`],
+    plain: ['Let a child try it', 'The smallest one in the street.', [{ commons: 4 }, { lords: -2 }],
+      `It goes straight down over her head, and sits on her shoulders. She says, from inside, that it's dark. That gets a cheer. She'll be telling people about it when she is ninety.`],
+    box: ['Send the gold back', 'And wear the old one, with a ribbon.', [{ honor: 4 }, { gold: 20, scale: true }],
+      `He takes it away, and he comes back with a bag of money and a ribbon. It's blue. He has hemmed it himself. He would be obliged, he says, if you didn't mention that to the guild.`],
+  },
+  3: {
+    title: 'He used to talk',
+    text: `It takes two of them to carry it in now. The crownsmith has padded the inside, because the last ruler to wear one this size had headaches. "The Great Crown," he says. He used to talk to you while he measured. Today he does it all without once looking you in the eye.`,
+    street: ['Go out on the balcony', 'It is too heavy for the stairs.', [{ commons: 7 }, { gold: -30, scale: true }],
+      `They have put wine in the fountain. You can see everybody from up there, and you can't make out one face. They cheer when you lift your hand. You do it again, to see. They cheer again.`],
+    lords: ['Have the lords kneel', 'They have been practising, by the look of it.', [{ lords: 4 }, { dread: 4 }],
+      `They go down in a row, quite smoothly. No one has told them when they can get up, and you were thinking about something else. Lord Farrant's knee is the first to give. Afterwards they tell it as if it had been a battle.`],
+    plain: ['Ask after his wife', 'He used to talk.', [{ honor: 4 }, { commons: 2 }],
+      `It takes him a while to begin, and then it takes an hour. She is on her feet again. She'd like to know if you are eating. When he has gone, you find that you've had it on the whole time, and had forgotten.`],
+    box: ['Take the padding out', 'You would like to know what it weighs.', [{ honor: 3 }, { lords: -2 }],
+      `You wear it for one evening just as it is. By the soup you understand about the headaches. You have the padding put back. But you make them weigh it first, and write the number down, for whoever has it next.`],
+  },
+  4: {
+    title: 'Shaped like fire',
+    text: `There hasn't been one of these for a hundred years, and he has had to work from a drawing. It is mostly gold, and it is shaped like fire. "The Auric Crown," whispers the crownsmith. He gets down on his knees to put it on you, which doesn't work, and has to get up again. It is warm. He swears that he hasn't had it near the forge.`,
+    street: ['Show it to them', 'Some of them have walked for a week.', [{ commons: 7 }, { gold: -30, scale: true }],
+      `They go quiet when they see it. An old man takes off his hat, and then his wife's. They had all been told about it, all their lives, and had thought of something smaller. It's some time before anyone remembers to cheer.`],
+    lords: ['Write to the other crowns', 'To whoever still has one.', [{ lords: 7 }, { gold: -30, scale: true }],
+      `It goes out on the good paper. The answers are back sooner than you'd have thought that a horse could do it. They are delighted for you. Each of them has asked you the same question, in the last line, in different words.`],
+    plain: ['Ask to see the drawing', 'He got it out of an old book.', [{ honor: 3 }, { keepers: 3 }],
+      `There's the crown, and it is very like. Under it somebody has drawn the last one who wore it, from the back, standing in front of a great light. There isn't any face. "I supposed that they'd run out of time," says the crownsmith.`],
+    box: ['Put it in the cupboard', 'It is warm.', [{ honor: 4 }],
+      `You put it behind your winter boots, and shut the door. In the middle of the night you get up, and lay your hand on the outside of the cupboard. Then you go back to bed. You don't tell anyone.`],
+  },
+};
+const crown = c => CROWNS[c && c.n] || CROWNS[1], worn = (id, i) => (S, c) => crown(c)[id][i];
+const each = id => [].concat(...Object.keys(CROWNS).map(n => CROWNS[n][id][2].map(e => Object.assign({}, e, { if: (S, c) => crown(c) === CROWNS[n] }))));
 decision({
-  id: 'new_crown', kind: 'story', title: 'For trying on', scene: 'hall', speaker: 'petitioner', speakerName: 'The crownsmith', fired: 'engine', urgent: true, once: false, cooldown: 0, order: 5,
-  text: (S, c) => ({
-    1: `The crownsmith has added a band to it. It is the old crown, really, with an extra storey. "Crown of the March," he says. "I've not made one of those since your grandfather." He holds up a glass. It is heavier than it was, by about a loaf of bread. Outside they have started ringing things.`,
-    2: `The crownsmith has had to send away for the gold. "Crown of the North," he says, and has to stop and blow his nose. He has made it a finger too large. "They always grow into it," says the crownsmith. There are people out in the street with lanterns. You can hear them being told to wait.`,
-    3: `It takes two of them to carry it in now. The crownsmith has padded the inside, because the last ruler to wear one this size had headaches. "The Great Crown," he says. He used to talk to you while he measured. Today he does it all without once looking you in the eye.`,
-    4: `There hasn't been one of these for a hundred years, and he has had to work from a drawing. It is mostly gold, and it is shaped like fire. "The Auric Crown," whispers the crownsmith. He gets down on his knees to put it on you, which doesn't work, and has to get up again. It is warm. He swears that he hasn't had it near the forge.`,
-  }[c.n] || `The crownsmith has added a band to it. It is heavier than it was, by about a loaf of bread.`),
-  options: [
-    { id: 'street', label: 'Go out into the street', hint: 'They have been waiting for hours.',
-      effects: [{ commons: 7 }, { gold: -30, scale: true }], hidden: [],
-      outcome: `Somebody gives you a baby to hold, and somebody else gives you a sausage. For about an hour you are nobody in particular, in a hat.` },
-    { id: 'lords', label: 'Dine the lords', hint: 'They will want to know what it means for them.',
-      effects: [{ lords: 7 }, { gold: -30, scale: true }], hidden: [],
-      outcome: `Seven courses. Each of them finds a moment to tell you that he had always said so. By the fish you have begun to keep count.` },
-    { id: 'box', label: 'Put it in the box', hint: 'You can always get it out again.',
-      effects: [{ honor: 4 }, { gold: 20, scale: true }], hidden: [],
-      outcome: `You wear the old one down to breakfast. Nobody says a word. Around the middle of the morning you notice that everyone is standing up straight.` },
-  ],
+  id: 'new_crown', kind: 'story', title: (S, c) => crown(c).title, scene: 'hall', speaker: 'petitioner', speakerName: 'The crownsmith', fired: 'engine', urgent: true, once: false, cooldown: 0, order: 5,
+  text: (S, c) => crown(c).text,
+  options: ['street', 'lords', 'plain', 'box'].map(id => ({ id, label: worn(id, 0), hint: worn(id, 1), effects: each(id), hidden: [], outcome: worn(id, 3) })),
 });
 
 // ------------------------------------------------------------------- the house behind the Feast moves again
@@ -333,6 +372,9 @@ decision({
     { id: 'hang', label: 'Hang him over the gate', hint: 'Facing south.',
       effects: [{ dread: 7 }, { rel: -8, house: 'ctx' }, { lords: 3 }], hidden: [{ flag: 'small_cap' }],
       outcome: `At midwinter there is a parcel, with the compliments of the season, and no name. It is a cap, in blue wool. It would fit a boy of about seven.` },
+    { id: 'dead', label: 'Be dead until Friday', hint: 'He goes home, and tells them that it\'s done.',
+      effects: [{ commons: -4 }, { lords: -3 }, { honor: 3 }], hidden: [{ flag: 'pantry_man' }],
+      outcome: `He goes south with your ring in a handkerchief. You lie in the pantry for three days, and hear what people say about you. Some of it's handsome. On the Friday he's at the kitchen door, with the ring, and the boy on his shoulders.` },
   ],
 });
 decision({
@@ -426,7 +468,7 @@ decision({
 // The queue on the stair: what it is to know, and to be asked anyway.
 const shown = S => !!(flag(S, 'liora_nursed') || flag(S, 'liora_bark') || flag(S, 'warm_house') || flag(S, 'buckle_warm') || chose(S, 'road_people'));
 decision({
-  id: 'the_stair', kind: 'story', title: 'They have brought blankets', scene: 'hearth', speaker: 'none', order: 14,
+  id: 'the_stair', kind: 'story', title: S => (flag(S, 'told_realm') ? 'One man on the stair' : 'They have brought blankets'), scene: 'hearth', speaker: 'none', order: 14,
   trigger: S => revealed(S) && !!chose(S, 'who_knows') && S.t > seen(S, 'who_knows') && S.t <= 27,
   text: S => (flag(S, 'told_realm')
     ? `There used to be a queue on the Hearth stair in the mornings. You told them where it comes from, and they stopped. Today there is one man. He has a boy of four or so over his shoulder, asleep, with very red cheeks. He knows what he is asking for. He can't look at you.`
@@ -453,7 +495,7 @@ decision({
 });
 decision({
   id: 'jubilee_2', kind: 'story', title: 'Ten thousand', scene: 'shrine', speaker: 'petitioner', speakerName: 'A Keeper from Dawnspire', order: 13, urgent: true,
-  trigger: S => winter(S) && S.t >= 22 && S.t <= 27 && revealed(S) && !!chose(S, 'jubilee') && ['war', 'vassal'].indexOf(status(S, 'sarn') || 'war') < 0,
+  trigger: S => winter(S) && S.t >= 22 && S.t <= 27 && revealed(S) && !!chose(S, 'jubilee') && ['war', 'vassal'].indexOf(status(S, 'sarn') || 'war') < 0 && !standsIn(S, 'sarn'),
   text: S => `First snow, and the Luminary's letter has come round again. It is to be ten thousand this year. He has kept you a hundred places. You know where he gets it, now. ` + (flag(S, 'told_realm') ? `So do they. ` : ``) +
     (chose(S, 'jubilee') === 'send' ? `The thirty whom you sent the last time have come up to the keep in their good coats. They would like to help with the carrying.`
       : `There are people in the yard again. One of them was here the last time, when they were all sent home. She is worse. She has washed her face.`),

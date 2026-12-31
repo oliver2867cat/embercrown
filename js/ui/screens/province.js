@@ -50,6 +50,7 @@ sheet({
   },
   foot(s, u, a) {
     const I = ask('provinceInfo', null, S, a[0]), other = I && !I.yours && I.owner !== 'grey' && S.houses && S.houses[I.owner] && has('sheet', 'house');
+    if (I && I.yours && !I.crew && I.slots.total > I.slots.used) return foot({ left: btn({ label: 'Close', u: 'back' }), right: btn({ kind: 'primary', label: 'Build here', u: 'sheet:build:' + I.id }) });
     return foot({ left: other ? btn({ label: 'Close', u: 'back' }) : '', right: other ? btn({ label: 'Open ' + I.ownerName, u: 'sheet:house:' + I.owner }) : btn({ label: 'Close', wide: true, u: 'back' }) });
   },
 });

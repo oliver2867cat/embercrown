@@ -2,7 +2,7 @@
 // a crowd. Every man walks to his own place in the ranks at his own pace, so a line bends when it turns, bunches when it
 // charges, steps up over its fallen and comes apart when it breaks, without any of that being written down anywhere.
 import { bakeMen, POSE, HOUR_LIGHT, isHorse } from './men.js';
-import { wearOf, clamp, lerp, dice } from './paint.js';
+import { wearOf, edgeOf, clamp, lerp, dice } from './paint.js';
 import { wallShape } from './ground.js';
 
 // How each kind stands. f: files apart, d: ranks apart (in units of a man, who is 27 tall), r: ranks, each: men to a figure, j: unevenness
@@ -13,6 +13,8 @@ const DRILL = {
   sellswords: { r: 2, f: 15, d: 15, each: 9.0, j: 1.8 }, drifters: { r: 3, f: 18, d: 14, each: 11.1, j: 9 }, ashbound: { r: 2, f: 14.4, d: 15, each: 9.0 }, hushed: { r: 1, f: 16, d: 14, each: 9.3, j: 2.4 },
 };
 const BOWS = { archers: 1, rangers: 1 };
+// Nobody rides along a wall, or up one: horsemen who have fought at one stay on foot from then on, and look like these
+const AFOOT = { riders: 'spears', knights: 'menatarms' };
 export const MAX_FIGURES = 18;
 export const figures = (type, men) => (men <= 0 ? 0 : clamp(Math.ceil(men / (DRILL[type] || DRILL.spears).each), Math.min(3, Math.ceil(men)), MAX_FIGURES));
 
@@ -90,16 +92,16 @@ export class Host {
   drop() { for (const w of this.wanted) ART.delete(w.key); for (const [k, a] of ART) if (!a.S) ART.delete(k); this.wanted = []; }
   // The company that is wanted soonest: the front, then those behind it, then the reserve, then those who are not here yet.
   next() {
-    const rank = w => this.list.reduce((n, c) => (c.side === w.side && (c.type === w.type || (w.type === 'engine' && c.type === 'siege')) ? Math.min(n, c.row) : n), 3);
+    const rank = w => this.list.reduce((n, c) => (c.side === w.side && ((c.look || c.type) === w.type || (w.type === 'engine' && c.type === 'siege')) ? Math.min(n, c.row) : n), 3);
     let best = 0;
     this.wanted.forEach((w, i) => { if (rank(w) < rank(this.wanted[best])) best = i; });
     return this.wanted.splice(best, 1)[0];
   }
   // Is somebody in the two front ranks still without a picture?
-  waiting() { return this.list.some(c => c.row < 2 && !c.gone && !(ART.get(this.key(c.type, c.side)) || {}).S); }
+  waiting() { return this.list.some(c => c.row < 2 && !c.gone && !(ART.get(this.key(c.look || c.type, c.side)) || {}).S); }
   *work() {
     while (this.wanted.length) {
-      const w = this.next(), S = yield* bakeMen(w.type, wearOf(this.owners[w.side]), w.side === 0, this.k, lampOf(this.light, w.side), this.plain);
+      const w = this.next(), S = yield* bakeMen(w.type, wearOf(this.owners[w.side]), w.side === 0, this.k, Object.assign({}, lampOf(this.light, w.side), { rand: edgeOf(this.owners[w.side]) }), this.plain);
       ART.set(w.key, { S: S.box ? S : boxes(S) }); this.onSheet(w.type, w.side);
       yield 0;
     }
@@ -117,7 +119,7 @@ export class Host {
       if (u.state === 'rout' && !c.broke) c.broke = this.t;
       if (u.state !== 'rout') c.broke = 0;
       while (c.men.length < c.want && (c.fresh || snap || u.men > c.men.length * 12)) { c.men.push(this.recruit(c)); c.ranks = Math.max(c.ranks, c.men.length); }
-      if (snap || c.fresh) { c.ranks = Math.max(1, c.men.length); this.sheet(u.type, u.side); if (u.type === 'siege') this.sheet('engine', u.side); this.place(c, 0, true); c.fresh = false; }
+      if (snap || c.fresh) { c.ranks = Math.max(1, c.men.length); this.place(c, 0, true, undefined, info); this.sheet(c.look, u.side); if (u.type === 'siege') this.sheet('engine', u.side); c.fresh = false; }
     }
     for (const c of this.list) if (!seen.has(c.id) && !c.gone) { c.gone = this.t || 0.001; if (c.state !== 'rout') c.want = 0; }
   }
@@ -150,10 +152,11 @@ export class Host {
   // Walks every man of a company toward his place and chooses how he holds himself.
   place(c, dt, snap, alpha, info) {
     const V = this.V, u = c.u, t = this.t, y = snap ? c.y1 : lerp(c.y0, c.y1, alpha === undefined ? 1 : alpha), back = c.side === 0 ? 1 : -1;
-    const run = c.state === 'charge' || c.state === 'pursue', hold = c.state === 'hold', rout = c.state === 'rout', horse = isHorse(c.type), wav = c.state === 'waver', slow = c.type === 'drifters' || c.type === 'ashbound' || c.type === 'hushed';
+    const run = c.state === 'charge' || c.state === 'pursue', hold = c.state === 'hold', rout = c.state === 'rout', wav = c.state === 'waver', slow = c.type === 'drifters' || c.type === 'ashbound' || c.type === 'hushed';
     c.lx = snap ? this.laneX(u) : c.lx + (this.laneX(u) - c.lx) * Math.min(1, dt * 2.6);
     const wall = info && info.lanes[u.lane] && info.lanes[u.lane].wall, stands = !!wall && wall.stands, on = !rout && u.row === 0 && u.wall && stands && wall.side === c.side;
-    const shape = on ? 'walk' : u.row === 4 || u.row === 3 ? 'column' : 'line', S = slots(c.type, Math.max(1, c.ranks, c.men.length), shape);
+    c.look = AFOOT[c.type] && ((stands && u.row === 0 && !rout) || c.look === AFOOT[c.type]) ? AFOOT[c.type] : c.type;
+    const horse = isHorse(c.look), shape = on ? 'walk' : u.row === 4 || u.row === 3 ? 'column' : 'line', S = slots(c.look, Math.max(1, c.ranks, c.men.length), shape);
     const far = V.k(y), wait = u.row === 2 ? 0.78 : u.row === 1 ? 0.94 : 1, k = far * V.man * wait, n = c.men.length, ragged = u.row < 2 && !on ? 1 + 0.22 * (1 - (c.whole || 1)) : 1, tight = (run ? 0.88 : hold ? 0.92 : 1) * ragged * (n > 14 ? 0.96 : 1), lean = u.row < 2 && u.lane >= 0 ? this.lean[u.lane] * 9 * k : 0;
     const sy = V.y(y), cx = V.x(c.lx, y);
     let lead = (c.side === 0 ? 12 : 9) * k, W = null;
@@ -199,7 +202,7 @@ export class Host {
       if (walking && !this.calm) lift = Math.abs(Math.sin(beat * Math.PI)) * (horse ? 2.6 : slow ? 0.6 : 1.3) * k;
       m.k = k; m.lift = lift; m.jab = jab; m.out = rout && c.side === 1 && m.y < V.y(101);      // over the edge of the field, and gone
       m.col = pose; m.row = ((c.side === 0) === turned ? 3 : 0) + m.v;
-      m.im = this.sheet(m.engine ? 'engine' : c.type, c.side);
+      m.im = this.sheet(m.engine ? 'engine' : c.look, c.side);
       mx += m.x; my += m.y;
       m.z = on ? (c.side === 0 ? W.base + 1 + rank * 0.1 : W.base - 2 - rank * 0.1) : m.y;    // on a wall the order of drawing is the wall's
     }

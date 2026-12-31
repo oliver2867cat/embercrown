@@ -17,7 +17,7 @@ import { besieged, fallBack, goHome } from '../war/armies.js';
 import { prunePending, queueDefence } from '../war/fight.js';
 import { inSeason } from '../war/conquest.js';
 import { difficulty } from '../data/difficulty.js';
-import { assaultSize, coming, dead, due, front, gathers, mist, pressure, resistance, told } from './gloom.js';
+import { assaultSize, coming, dead, due, front, gathers, mist, pressure, remedy, resistance, told } from './gloom.js';
 
 export const words = (text, o) => text.replace(/\{(\w+)\}/g, (m, k) => (o[k] === undefined ? m : o[k]));
 const nameOf = p => PROVINCES[p].name;
@@ -78,7 +78,7 @@ on('dangers', (S, b) => {
   if (!S.grey) return;
   const first = !S.grey.regained && !S.grey.falls.some(f => f.from === 'player');
   for (const p of Object.keys(S.grey.due || {})) if (watched(S, p) && coming(S, p))
-    b.out.push({ id: 'mist_' + p, k: 'mist', p, t: S.t + 1, text: p === SEAT ? SAY.soonHall : words((S.grey.held || {})[p] === S.t ? SAY.still : SAY.soon, { p: nameOf(p) }) + (first ? SAY.never : ''), bad: true, fatal: p === SEAT, icon: 'fog' });
+    b.out.push({ id: 'mist_' + p, k: 'mist', p, t: S.t + 1, text: (p === SEAT ? SAY.soonHall : words((S.grey.held || {})[p] === S.t ? SAY.still : SAY.soon, { p: nameOf(p) })) + ' ' + remedy(S, p) + (first && p !== SEAT ? SAY.never : ''), bad: true, fatal: p === SEAT, icon: 'fog' });
 });
 function nextSeason(S, p) { S.t += 1; const y = due(S, p); S.t -= 1; return y ? 1 : 0; }
 
@@ -146,7 +146,7 @@ on('conquest', (S, c, ev) => {
   // they were asked to hold it, and there is a book
   if (p === 'lastlight' && c.from === 'player' && S.flags.stand === 'lastlight') raise(S, 'two_hundred', {}, true, ev);
   if (c.from !== 'player') {
-    news(S, ev, words(first ? SAY.fellFirst : SAY.fell, { p: nameOf(p) }), 'bad', 'fog');
+    news(S, ev, words(first ? SAY.fellFirst : SAY.fell, { p: nameOf(p) }), 'bad', 'fog', first ? SAY.notYours : null);
     chron(S, words(SAY.chronicle, { p: nameOf(p) }), 'omen');
     if (S.t >= NORTH.swallows) raise(S, 'grey_swallows', { p, h: c.from }, true, ev);
   }
@@ -187,7 +187,7 @@ export function leaveInfo(S, p) {
 on('provinceInfo', (S, x) => {
   if (!S.grey || S.prov[x.p].owner === 'grey') return;
   const p = x.p, m = mist(S, p), soon = m > 0 && mine(S, p) && coming(S, p);
-  if (m) x.I.mist = { step: m, word: MIST[m].word, text: soon && p === SEAT ? SAY.soonHall : words(soon ? SAY.soon : MIST[m].text, { p: nameOf(p) }), soon };
+  if (m) x.I.mist = { step: m, word: MIST[m].word, text: words(soon ? (p === SEAT ? SAY.soonHall : SAY.soon) : MIST[m].text, { p: nameOf(p) }) + (soon ? ' ' + remedy(S, p) : ''), soon };
   x.I.leave = leaveInfo(S, p);
 });
 action('abandon', {

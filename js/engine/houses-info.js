@@ -13,7 +13,7 @@ import { atFront, landsOf, living, restOf, restWhy, touches } from './houses.js'
 import { HOUSES } from './data/ids.js';
 
 const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
-const since = (S, t) => (t === null || t === undefined ? '' : ' since ' + SEASONS[seasonOf(t)].toLowerCase() + (yearOf(t) === yearOf(S.t) ? '' : ' of Year ' + yearOf(t)));
+const since = (S, t) => (t === null || t === undefined ? '' : ' since ' + SEASONS[seasonOf(t)].toLowerCase() + (yearOf(t) === yearOf(S.t) ? '' : ' of Year\u00A0' + yearOf(t)));
 const left = (S, x) => (x.until === null || x.until === undefined ? null : Math.max(0, x.until - S.t));
 
 export function standing(S, h) {

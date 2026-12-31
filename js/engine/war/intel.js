@@ -1,11 +1,12 @@
 // What is known of the other side, and how a fight would go. Pure: nothing here changes S.
 //
 // Numbers from here are honest: the odds are the ones a battle left to the captains is really fought at (decisions.md 3.3).
-// What may be wrong is the count of an army nobody has a clear view of, and then it is wrong for everybody alike.
+// What may be wrong is the count of an army nobody has a clear view of, and then it is wrong for everybody alike. Where a watchtower
+// has counted too, an honest marshal says the same number. SPOILER: a false one makes the army of his friends a third smaller.
 import { seasonOf } from '../core.js';
 import { hashSeed } from '../rng.js';
 import { autoBegin, autoGo, deployment, weatherFor } from '../battle.js';
-import { WAR, STAND, TERRAIN, TYPES, WEATHER } from '../data/combat.js';
+import { COMMANDERS, FORMS, WAR, STAND, TERRAIN, TYPES, WEATHER } from '../data/combat.js';
 import { holdAt, standGrim, sideValue } from '../battle/auto.js';
 import { HABIT, GROUND, GROUND_NAME, SKYLINE, SKY_NAME, WALLS } from '../data/battle-lines.js';
 import { PROVINCES, SEAT_OF, neighbours } from '../data/provinces.js';
@@ -41,17 +42,19 @@ export const chance = p => (p && typeof p === 'object' ? p : { odds: p, percent:
 //   terrain?, weather?, name?, easy? (the captains fight it: at standard, whatever the reign is played at) }
 // Kept in S.fight while it is fought. setupOf turns it into what js/engine/battle.js wants.
 export const troops = (S, ids) => ids.map(id => armyById(S, id)).filter(Boolean).reduce((l, a) => l.concat(fighters(S, a)), []);
+// your own companies in this fight. f.only: the ids of those there was room for
+export const taking = (S, f) => troops(S, f.armies).filter(u => !f.only || f.only.indexOf(u.id) >= 0);
 const bare = u => ({ id: u.id === undefined ? null : u.id, type: u.type, men: u.men, xp: u.xp || 0 });
 const homeEmber = (S, h) => { const p = S.prov[SEAT_OF[h]]; return p && (p.owner !== h || p.hearth === 'dark' || p.hearth === 'quenched') ? 0 : (WAR[h] && WAR[h].ember) || 0; };
 export function setupOf(S, f, seed) {
   const other = f.me === 'att' ? 'def' : 'att', owner = S.prov[f.at].owner, militia = f.gar ? garrisonUnits(S, f.at) : [];
-  const ours = troops(S, f.armies).concat(f.help || []), theirs = troops(S, f.foes).concat(f.extra || []), get = ids => ids.map(id => armyById(S, id)).filter(Boolean);
+  const ours = taking(S, f).concat(f.help || []), theirs = troops(S, f.foes).concat(f.extra || []), get = ids => ids.map(id => armyById(S, id)).filter(Boolean);
   const mineA = get(f.armies).filter(a => a.owner === 'player'), lead = bestLeader(S, mineA, 'player'), against = bestLeader(S, get(f.foes), f.foe);
   const side = (units, gar, home, own) => {
     const g = gar ? mv(militia) : 0, k = own || (g ? (g * WAR_NUM.folk[f.wall || 0] + mv(units)) / (g + mv(units)) : 1);
     return { units: units.concat(gar ? militia : []).map(bare), mor: home ? 10 : 0, atk: k, def: k };
   };
-  const me = Object.assign(side(ours, f.gar === 'me', owner === 'player' && ours.length > 0, f.heart), { owner: 'player', name: foeName(S, 'player'), cmd: f.lead || lead.cmd, spells: { ember: S.res ? S.res.ember : 0 } });
+  const me = Object.assign(side(ours, f.gar === 'me', owner === 'player' && ours.length > 0, f.heart), f.form ? { form: f.form } : {}, { owner: 'player', name: foeName(S, 'player'), cmd: f.lead || lead.cmd, spells: { ember: S.res ? S.res.ember : 0 } });
   const drake = drakeWith(S, f.foe, get(f.foes)) || (f.foe === 'dravane' && f.gar === 'foe' && f.at === 'drakespire');
   const foe = Object.assign(side(theirs, f.gar === 'foe', owner === f.foe && f.foes.length > 0, f.grim), { owner: f.foe, name: cap1(f.name || foeName(S, f.foe)), cmd: against.cmd, spells: { ember: homeEmber(S, f.foe), drake: drake ? WAR.dravane.drake : 0 } });
   if (f.kind === 'bridge' && S.stats && !S.stats.battlesWon && !S.stats.battlesLost) foe.only = FIRST_MOVES;
@@ -62,6 +65,7 @@ export function setupOf(S, f, seed) {
   };
 }
 // Why an attack looks no better than it does, in at most two reasons, and what would help most. Said only where the odds are not good.
+const skillOf = side => ((typeof side.cmd === 'string' ? COMMANDERS[side.cmd] : side.cmd) || {}).skill || 3;
 export function whyPoor(S, f, ring) {
   const x = setupOf(S, f, 1), me = x[f.me], foe = x[f.me === 'att' ? 'def' : 'att'], a = sideValue(me.units), b = sideValue(foe.units), r = a ? b / a : 9, T = TERRAIN[x.terrain] || {}, W = WEATHER[x.weather] || {};
   const part = c => (a ? sideValue(me.units.filter(u => TYPES[u.type].cls === c)) / a : 0), why = [], help = [], say = l => (l.length > 1 ? l[0] + ', and ' + l[1] : l[0]);
@@ -70,7 +74,7 @@ export function whyPoor(S, f, ring) {
   if (foe.spells && foe.spells.drake) why.push('their dragon will be there');
   if (part('cav') >= 0.34 && T.cavChg < 0.6) why.push('horsemen are little use on this ground');
   if (part('rng') >= 0.34 && (T.mis < 1 || W.mis < 1)) why.push('your archers cannot see far today');
-  if (foe.cmd - me.cmd >= 3) why.push('they have the better captain');
+  if (skillOf(foe) - skillOf(me) >= 2) why.push('they have the better captain');
   if (!why.length) why.push(foe.mor > 0 ? 'they fight on their own ground' : 'the two sides are about equal');
   if (r >= 1.08 || !x.walls) help.push('more companies');
   if (x.walls && !me.units.some(u => u.type === 'siege')) help.push('siege engines');
@@ -110,26 +114,49 @@ const enough = T => T.n >= TRIES || (T.n >= PLAIN && (T.won === 0 || T.won === T
 let atOnce = typeof document === 'undefined';
 export const thorough = on => { atOnce = !!on; };           // for a test of the sliced way
 const clock = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : 0);
-function tried(setup, me, slots, all) {
-  const base = JSON.stringify(setup), key = base + (slots ? JSON.stringify(slots) : '');
+// how long one call may go on: a function that says whether there is time for another step
+const patience = all => { const from = clock(); let steps = 0; return () => { const ok = all || atOnce || !steps || (clock() - from < SLICE && steps < 200); steps++; return ok; }; };
+// line: one of the four formations by name, or the places of a line laid out by hand
+function tried(setup, me, line, time, most) {
+  const base = JSON.stringify(setup), form = typeof line === 'string', key = base + (form ? line : JSON.stringify(line));
   let T = TRIED.get(key);
   if (!T) {
-    if (TRIED.size > 60) for (const k of Array.from(TRIED.keys()).slice(0, 30)) TRIED.delete(k);
-    T = { n: 0, won: 0, first: null, B: null }; TRIED.set(key, T);
+    if (TRIED.size > 90) for (const k of Array.from(TRIED.keys()).slice(0, 45)) TRIED.delete(k);
+    T = { n: 0, won: 0, ends: [], B: null }; TRIED.set(key, T);
   }
-  const from = clock();
   // the same seeds for every line-up of one battle, so that what changes in the answer is the line-up and not the luck
-  for (let steps = 0; !enough(T) && (all || atOnce || !steps || (clock() - from < SLICE && steps < 200)); steps++) {
-    if (!T.B) T.B = autoBegin(Object.assign({}, setup, { seed: 1 + hashSeed(base + T.n) % 4294967294 }), slots, me);
+  while (!enough(T) && T.n < (most || TRIES) && time()) {
+    if (!T.B) T.B = autoBegin(Object.assign({}, setup, { seed: 1 + hashSeed(base + T.n) % 4294967294 }, form ? { [me]: Object.assign({}, setup[me], { form: line }) } : {}), form ? null : line, me);
     const w = autoGo(T.B, STEP);
-    if (w) { T.n++; if (w === me) T.won++; T.B = null; }
+    if (w) { T.n++; if (w === me) T.won++; T.ends.push(T.B.res.resolve[0] - T.B.res.resolve[1]); T.B = null; }
   }
   return T;
 }
-function answer(S, f, T) {
+// How the first n battles ended: how much more heart was left in your side (side 0) than in theirs. A few battles tell more by this
+// than by who won them. Never more than n of them are looked at, even if more were fought, because somebody has asked for the odds of
+// one line-up on its own page: what the captains choose must not depend on which pages were open.
+const lead = (T, n) => T.ends.slice(0, n).reduce((a, x) => a + x, 0) / n;
+// The captains line the companies up in whichever of the four ways goes best. In each round those still in are fought for as many
+// battles, and the best go on to the next; the last one is then fought until the answer is good. Anything but the shield wall has to be
+// better by more than MARGIN. { form, T }, or { T } while they are still comparing.
+const ROUNDS = [[4, 4], [2, 10]], MARGIN = 0.05;
+function choose(setup, me, time) {
+  let l = FORMS;
+  for (const [keep, most] of ROUNDS) {
+    l = l.slice(0, keep); const T = l.map(form => tried(setup, me, form, time, most));
+    if (T.some(x => x.n < most)) return { T: T[0] };
+    l = l.map((form, i) => [form, lead(T[i], most) + (form === FORMS[0] ? MARGIN : 0), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(x => x[0]);
+  }
+  return { form: l[0] };
+}
+function best(setup, me, time) {
+  const c = choose(setup, me, time);
+  return c.form ? { form: c.form, T: tried(setup, me, c.form, time) } : c;
+}
+function answer(S, f, T, open_) {
   // Fewer than LEAST battles tell nothing: the answer is `early` then, and no screen shows a figure. (A quick reckoning used to stand in
   // for them. It said "hopeless" of one defence in ten that was as good as certain.)
-  const done = enough(T), weight = done ? 1 : 2, x = chance((T.won + weight * 0.5) / (T.n + weight));
+  const done = !open_ && enough(T), weight = done ? 1 : 2, x = chance((T.won + weight * 0.5) / (T.n + weight));
   if (f.kind === 'stand') x.word = readyWord(S);              // the last one is never certain and never hopeless
   x.sure = done;
   if (!done && T.n < LEAST) x.early = true;
@@ -140,16 +167,21 @@ const readyWord = S => { const G = S.grey, r = G && G.day ? G.day.ready : 0; ret
 const lastOdds = f => { const x = chance(holdAt(f.ready)); x.word = LABELS.filter(l => f.ready >= l[0])[0][1]; return x; };
 export function oddsOf(S, f, all) {
   if (f.waves) return lastOdds(f);
-  const setup = setupOf(S, Object.assign({}, f, { easy: true }));
-  return answer(S, f, tried(setup, f.me, null, all));
+  const b = best(setupOf(S, plain(f)), f.me, patience(all));
+  const x = answer(S, f, b.T, !b.form);
+  if (!b.form) x.lined = false;                              // they do not know yet how they will stand
+  return x;
 }
+const plain = f => { const x = Object.assign({}, f, { easy: true }); delete x.form; return x; };
+// How the captains will line up, for a battle that is about to begin. It is the way the odds above were counted for.
+export const formOf = (S, f) => (f.waves || f.kind === 'stand' ? null : choose(setupOf(S, plain(f)), f.me, patience(true)).form);
 // The same while a battle is being lined up on the screen: for the placing and the formation as they are now. Null once it has begun.
 export function battleOdds(S) {
   const f = S.fight, B = S.battle;
   if (!f || !B || B.phase !== 'deploy') return null;
   if (f.waves) return lastOdds(f);
-  const setup = setupOf(S, Object.assign({}, f, { easy: true })), d = deployment(B, f.me), slots = { front: d.front, support: d.support, reserve: d.reserve };
-  return answer(S, f, tried(setup, f.me, d.form === 'shield' ? null : slots, false));
+  const d = deployment(B, f.me);
+  return answer(S, f, tried(setupOf(S, plain(f)), f.me, d.form || { front: d.front, support: d.support, reserve: d.reserve }, patience(false)));
 }
 
 // ---------------------------------------------------------------------------------------- scouting
@@ -161,14 +193,16 @@ export const reckoner = S => (working(S, 'marshal') ? holder(S, 'marshal').name 
 // how much of an army the setup page may show: 0 the count, 1 the front, 2 both lines, 3 everything
 export const scoutOf = (S, a) => (seesAll(S, a) ? 3 : towerNear(S, a.at) ? 2 : 1);
 
-// What is known of an army that is not yours. The guess is off by one company at most, and stays the same all season.
+// What is known of an army that is not yours. The guess is off by one company at most, and stays the same all season; it is right
+// where a watchtower sees them.
 export function estimate(S, id) {
   const a = armyById(S, id);
   if (!a) return null;
   const units = fighters(S, a), n = units.length, H = HOUSE[a.owner], who = leaderOfArmy(S, a), persona = (WAR[a.owner] || WAR.rebels).persona;
   const out = { est: [], unknown: 0, by: reckoner(S), watch: towerNear(S, a.at) || seesAll(S, a) ? n : null, leader: who.name, habit: null, exact: false };
   if (seesAll(S, a)) return Object.assign(out, { est: units.map(u => ({ type: u.type, men: u.men })), habit: HABIT[persona], exact: true });
-  const guess = Math.max(1, n + (hashSeed(a.id + ':' + S.t + ':' + S.seed) % 3) - 1), sure = Math.min(n, Math.ceil(guess / 2));
+  const T = S.traitor, kind = out.watch !== null && a.owner === 'dravane' && !!T && T.seat === 'marshal' && !T.exposed && !T.struck && working(S, 'marshal') && holder(S, 'marshal').id === 'brannoch';
+  const guess = Math.max(1, kind ? Math.min(n - 1, Math.round(n * 2 / 3)) : out.watch !== null ? n : n + (hashSeed(a.id + ':' + S.t + ':' + S.seed) % 3) - 1), sure = Math.min(n, Math.ceil(guess / 2));
   out.est = units.slice(0, sure).map(u => ({ type: u.type, men: Math.min(fullMen(u.type), tens(u.men)) }));
   out.unknown = Math.max(0, guess - sure);
   if (out.watch !== null && H) out.habit = HABIT[persona];

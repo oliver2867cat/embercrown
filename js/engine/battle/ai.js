@@ -3,7 +3,7 @@
 import { rand } from '../rng.js';
 import { K, G, INTENT, PERSONA, DIFF, WEATHER, SPELLS } from '../data/combat.js';
 import { tellLine, WHO } from '../data/battle-lines.js';
-import { ideas, start, landMove, trapsOver, FIRST } from './moves.js';
+import { ideas, start, landMove, trapsOver, canMeet, FIRST } from './moves.js';
 import { titleOf } from './tell.js';
 import {
   T, front, support, reserves, laneHas, column, inMelee, braced, isCav, isRanged, isHol, resolve, rangeOf, onWall, lostLane, depth, hasTrait, blow,
@@ -280,7 +280,7 @@ export function aiStep(B, s, ev) {
   A.next = t + D.react;
   if (A.intent) return;
   let c = P.grey ? greyThink(B, s, ev) : candidates(B, s);
-  if (c && A.only) c = c.filter((x) => A.only.indexOf(x.kind) >= 0);
+  if (c && A.only) c = c.filter((x) => A.only.indexOf(x.kind) >= 0 && canMeet(B, 1 - s, x));       // the first battle: he waits until he can be answered
   if (!c || !c.length) return;
   // no commander asks the same question twice running, or the player would only ever need one answer
   for (const x of c) {

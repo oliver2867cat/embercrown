@@ -64,7 +64,7 @@ export function amount(S, e, k) {
 for (const k of Object.keys(STORE)) {
   effect(k, {
     valid: e => num(e, k),
-    describe(S, e) { const n = amount(S, e, k); return { text: signed(n) + ' ' + STORE[k], tone: tone(n), icon: k }; },
+    describe(S, e) { const n = amount(S, e, k); return { text: signed(n) + ' ' + STORE[k] + (e.all ? ', all you have' : ''), tone: tone(n), icon: k }; },       // all: settled() in court.js found less there than was asked
     apply(S, e) {
       const n = amount(S, e, k);
       if (k === 'manpower') S.manpower = Math.max(0, S.manpower + n); else S.res[k] = Math.max(0, S.res[k] + n);
@@ -130,6 +130,6 @@ effect('inc', { valid: word('inc'), describe: () => null, apply(S, e) { S.flags[
 // { do: 'name', ... } goes to whoever registered that name with custom()
 effect('do', {
   valid: e => (!CUSTOM[e.do] ? 'unknown custom effect: ' + e.do : CUSTOM[e.do].valid ? CUSTOM[e.do].valid(e) : null),
-  describe: (S, e, ctx) => (CUSTOM[e.do] && CUSTOM[e.do].describe ? CUSTOM[e.do].describe(S, e, ctx || {}) : null),
+  describe: (S, e, ctx, told) => (CUSTOM[e.do] && CUSTOM[e.do].describe ? CUSTOM[e.do].describe(S, e, ctx || {}, told) : null),
   apply(S, e, ctx, ev) { if (!CUSTOM[e.do]) throw new Error('unknown custom effect ' + e.do); CUSTOM[e.do].apply(S, e, ctx || {}, ev || []); },
 });

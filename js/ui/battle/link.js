@@ -7,12 +7,13 @@
 //      have k where the campaign's have t).
 // battle.js is imported here directly: it is pure and stands alone, and the screen reads B sixty times a second.
 import * as API from '../../engine/battle.js';
-import { FORM, NOTE, WHO } from '../../engine/data/battle-lines.js';
+import { FORM, NOTE, WHO, unrallied } from '../../engine/data/battle-lines.js';
 import { TYPES } from '../../engine/data/combat.js';
 import { E, ask } from '../../engine-entry.js';
 import { S } from '../app.js';
 
 export { FORM, NOTE, TYPES };
+export const called = type => WHO[type] || 'soldiers';                     // 'spears', in the middle of a sentence
 export const plain = type => { const w = WHO[type] || ''; return w.charAt(0).toUpperCase() + w.slice(1); };     // 'Spears': short enough for a third of a phone
 export const { lineFor, lineRank, finished, FIELD_MAX } = API;
 export const TICK = 1000 / API.TICKS;                                  // milliseconds of one step at 1x
@@ -30,8 +31,11 @@ export function battleInfo(B) {
     const at = I.lanes.findIndex(L => L.state[0] === 'wavering'), won = I.lanes.findIndex(L => L.melee && L.edge === 'ours'), hard = I.lanes.findIndex(L => L.melee && L.edge === 'theirs');
     I.say = I.forming ? 'They are forming up. Give your first orders.' : at >= 0 ? 'Your ' + NEAR[at] + ' is wavering.' : hard >= 0 ? 'Your ' + NEAR[hard] + ' is being pushed back.' : won >= 0 ? 'Your ' + NEAR[won] + ' is winning.' : I.lanes.some(L => L.melee) ? 'The lines are locked. Neither side is giving ground.' : 'The lines are closing.';
   }
+  I.say = taught(B, I.say);
   return I;
 }
+// What is said speaks of no order that the ruler has not been given yet
+export const taught = (B, text) => (learned(B).all ? text : unrallied(text));
 // Which orders are on the table. Four to begin with; giving ground and rallying join them in the second battle, and the
 // powers of the Ember in the third, or as soon as fire is what is needed. The save knows how many battles there were.
 export const FIRST = ['charge', 'hold', 'loose', 'reserve'];

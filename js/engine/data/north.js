@@ -43,14 +43,15 @@ export const HOST = {
 };
 // readiness (8.7): the most a line can hold, and its name on the screen and in a chip
 export const READY = {
-  walls: { max: 30, text: 'Walls and watch', chip: 'walls', icon: 'walls' }, grain: { max: 15, text: 'Bread in store', chip: 'stores', icon: 'grain' },
-  host: { max: 30, text: 'Those who will fight', chip: 'host', icon: 'army' }, folk: { max: 10, text: 'The realm behind you', chip: 'people', icon: 'commons' },
+  walls: { max: 25, text: 'Walls and watch', chip: 'walls', icon: 'walls' }, grain: { max: 15, text: 'Bread in store', chip: 'stores', icon: 'grain' },
+  host: { max: 25, text: 'Those who will fight', chip: 'host', icon: 'army' }, folk: { max: 20, text: 'The realm behind you', chip: 'people', icon: 'commons' },
   allies: { max: 15, text: 'Friends', chip: 'friends', icon: 'envoy' },
 };
 // How it is counted: seasons of bread that fill the line; between which hearts an estate begins to stand with you and does so wholly;
 // how many times their number the host line wants;
-// thousands of people brought south for one point, and the most points they bring; the share of a line that answers at court can fill.
-export const COUNT = { bread: 8, heart: [40, 75], host: 1.4, brought: 2, broughtMost: 4, court: 0.4 };
+// thousands of people brought south for one point, and the most points they bring; the most points that answers at court can add to a
+// line; what a point in an answer is worth.
+export const COUNT = { bread: 8, heart: [40, 75], host: 1.4, brought: 2, broughtMost: 4, court: { walls: 10, grain: 6, host: 10, folk: 10, allies: 6 }, worth: 0.5 };
 export const LABELS = [[80, 'Let them come'], [60, 'We will hold'], [40, 'We may hold'], [-1e9, 'We will fall']];
 
 // ---------------------------------------------------------------------------------------- what is said
@@ -63,12 +64,21 @@ export const MIST = [
   { word: 'Mist at the gates', text: 'The mist stands at the gates of {p}. Nobody is sleeping much.' },
 ];
 export const SAY = {
-  soon: 'The mist will come into {p} when this season ends. A company there, or a watchtower that is ready in time, can still keep it off.',
-  still: 'The mist did not get into {p} this time. It will try again when this season ends. A company there, or a watchtower that is ready in time, can still keep it off.',
+  // each of these three is followed by what would still keep it out, if anything would (remedy() in north/gloom.js)
+  soon: 'The mist will come into {p} when this season ends.',
+  still: 'The mist did not get into {p} this time. It will try again when this season ends.',
+  remedy: {
+    built: 'What you are building there will be ready in time, and it is enough to keep it out.',
+    men: ['', 'One company', 'Two companies', 'Three companies', 'Four companies', 'Five companies'], more: ['', 'One more company', 'Two more companies', 'Three more companies', 'Four more companies', 'Five more companies'], would: ' there would still keep it out.',
+    stone: 'A Wardstone there would still keep it out.',
+    ward: 'No wall and no company would be there in time. Ward the Border would still keep it out.',
+    none: 'Nothing that can be there in time will keep it out. Whoever stands there will have to fight.',
+  },
   never: ' What it has taken has never come back.',
   back: 'The mist did not come into {p}. What you did there was enough.',
   soonHall: 'The mist will come to Cinderfell when this season ends. If the hall falls, the reign falls with it.',
   fell: 'No word comes out of {p} any more. The mist lies over the roads, and nobody who went to look has come back.',
+  notYours: 'It was not your town, and there is nothing you must do.',
   fellFirst: 'No word comes out of {p}. A carter says that he turned round at the boundary stone, and that he could not tell you why.',
   crowd: 'Families from {p} are on the road, and some of them have stopped in {q}.',
   guest: 'The Grey has come for {p}, where your army is a guest.',

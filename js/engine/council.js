@@ -108,7 +108,8 @@ export function urgings(S, d, ctx) {
   const out = {}, hidden = S.traitor && !S.traitor.exposed && !S.traitor.struck;
   const add = (o, seat, p) => {
     const line = o.advice && o.advice[seat], g = GENERIC[seat], n = (d.id + o.id).split('').reduce((a, ch) => a + ch.charCodeAt(0), 0);
-    (out[o.id] || (out[o.id] = [])).push({ seat, who: p.id, name: p.name, text: fmt(S, ctx, line || g[n % g.length]) });
+    const said = fmt(S, ctx, line || g[n % g.length]);       // "child" is Thessaly's word for the ruler, and nobody else's
+    (out[o.id] || (out[o.id] = [])).push({ seat, who: p.id, name: p.name, text: seat === 'warden' && p.id !== 'thessaly' ? said.replace(/, child\b/g, fmt(S, ctx, ', {grace}')) : said });
   };
   const seats = o => SEATS.slice().sort((a, b) => (o.advocate === b) - (o.advocate === a));
   for (const o of d.options) for (const seat of seats(o)) {
@@ -140,11 +141,13 @@ step(410, 'council', S => {
 });
 
 // ---------------------------------------------------------------------------------------- looking into people
-const noInquiry = S => (S.inquiry ? 'An inquiry is already under way.' : S.flags.asked_t === S.t ? 'One inquiry a season. People notice.' : !working(S, 'whisperer') ? 'There is nobody to make inquiries for you.' : lacking(S, { gold: INQUIRY.gold }));
+// Hook 'inquiry' { seat, n, done }: how often that has been told already, and whether there is anything left to find (events/council.js)
+const looked = (S, seat) => { const b = { seat, n: 0, done: false }; emit('inquiry', S, b); return b; };
+const noInquiry = (S, seat) => (S.inquiry ? 'An inquiry is already under way.' : S.flags.asked_t === S.t ? 'One inquiry a season. People notice.' : !working(S, 'whisperer') ? 'There is nobody to make inquiries for you.' : looked(S, seat).done ? 'There is nothing more to find out about ' + holder(S, seat).name + '.' : lacking(S, { gold: INQUIRY.gold }));
 const noAccusation = S => (S.traitor.accused === S.t ? 'You have said one name already this season. Let the room settle.' : null);
 const SHUT = 'There is nothing to look into.', NOBODY = 'That chair is empty.';
 action('investigate', {
-  check: (S, a) => (!asking(S) ? SHUT : SEATS.indexOf(a.seat) < 0 || !holder(S, a.seat) ? NOBODY : noInquiry(S)),
+  check: (S, a) => (!asking(S) ? SHUT : SEATS.indexOf(a.seat) < 0 || !holder(S, a.seat) ? NOBODY : noInquiry(S, a.seat)),
   run(S, a, ev) {
     S.res.gold -= INQUIRY.gold;
     S.inquiry = { seat: a.seat, t: S.t };
@@ -171,14 +174,14 @@ export function bearingOf(n) {
 export function councilInfo(S) {
   const open = asking(S);
   return SEATS.map(seat => {
-    const c = S.council[seat], p = holder(S, seat), I = SEAT_INFO[seat], on = working(S, seat), reason = p ? noInquiry(S) : NOBODY, bar = p ? noAccusation(S) : NOBODY;
+    const c = S.council[seat], p = holder(S, seat), I = SEAT_INFO[seat], on = working(S, seat), reason = p ? noInquiry(S, seat) : NOBODY, L = p ? looked(S, seat) : { n: 0, done: false }, bar = p ? noAccusation(S) : NOBODY;
     return {
       seat, office: I.office, governs: I.governs, vacant: !p, who: p ? p.id : null, pron: p ? p.pron : 'they',
       name: p ? p.name : 'The chair is empty', word: p ? p.word : cap1(deputy(S, seat)) + ' speaks for it.',
       was: !p && c.was ? PERSON[c.was].name : null, fate: p ? null : c.fate || null,
       bearing: p ? bearingOf(c.loyalty) : null, working: on,
       does: on ? I.does : [I.lost], counsel: (S.counsel[seat] || []).slice().reverse().map(x => Object.assign({ when: when(x.t) }, x)),
-      inquiry: open ? { cost: INQUIRY.gold, can: !reason, reason, pending: !!(S.inquiry && S.inquiry.seat === seat) } : null,
+      inquiry: open ? { cost: INQUIRY.gold, can: !reason, reason, pending: !!(S.inquiry && S.inquiry.seat === seat), before: L.n, done: L.done } : null,
       accuse: open ? { can: !bar, reason: bar } : null,
     };
   });

@@ -20,6 +20,8 @@ export const firstDraw = S => {
   return l.filter(e => e.why === 'thin_harvest' || e.why === 'bless')[0] || l[l.length - 1] || null;
 };
 export const lampLit = S => !!(flag(S, 'lamp') || flag(S, 'lamp_gate'));
+// an enemy's ring is round your own hall: nobody rides out, and nobody comes in
+export const shutIn = S => (S.armies || []).some(a => a.owner !== 'player' && a.siege && a.siege.p === 'cinderfell');
 export const owns = (S, p) => !!(S.prov && S.prov[p] && S.prov[p].owner === 'player');
 export const rel = (S, h) => (S.houses && S.houses[h] && S.houses[h].rel) || 0;
 export const status = (S, h) => (S.houses && S.houses[h] && S.houses[h].alive !== false && S.houses[h].status) || null;

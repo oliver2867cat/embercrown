@@ -9,7 +9,7 @@ import {
 import { applyLoss, shock, hazard, wellRead } from './morale.js';
 import { hitWall, volley } from './fight.js';
 import { giveGround, shut } from './lines.js';
-import { order, blocked, engaged } from './orders.js';
+import { order, blocked, refusal, engaged } from './orders.js';
 import { emberCost, spellRefusal } from './spells.js';
 
 const heart = (u) => (u && T(u).mor ? u.mor / u.morMax : 1);
@@ -227,5 +227,11 @@ export function answers(B, e, I) {
   return { list, met, hint: list.length ? A[list[0]] || ANSWER.none : ANSWER.none };
 }
 const hard = (no) => !!no && /nothing|nobody|no enemy/i.test(no);
+// Can side e do something about it this very moment, and not only when the Command has come back?
+export function canMeet(B, e, I) {
+  if (INTENT[I.kind].quiet) return true;
+  const a = answers(B, e, I), l = a.lane === undefined ? I.l : a.lane;
+  return a.met || a.list.some((k) => (SPELLS[k] ? B.sides[e].spellCd <= B.tick : !refusal(B, e, k, l)));
+}
 // The order that meets it first in the common case. The commander does not ask the same question twice running (ai.js).
 export const FIRST = { breach: 'hold', yard: 'charge', gap: 'charge', charge: 'hold', recharge: 'hold', press: 'hold', volley: 'hold', surge: 'hold', feint: 'hold', allout: 'hold', reserve: 'loose', strike: 'loose', fall: 'charge', rally: 'charge', relief: 'charge', tired: 'charge', still: 'charge', skirmish: 'charge', captain: 'charge', mass: 'charge', sally: 'charge', drums: 'rally', close: 'fall', pitch: 'fall', pall: 'fall', firestorm: 'fall', drake: 'fall', crowd: 'reserve', hunt: 'reserve', ladders: 'loose', ram: 'loose' };

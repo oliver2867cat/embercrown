@@ -36,7 +36,7 @@ const LENT = {
   chancellor: [['merrow_clerk', 'Lady Ysolde\'s man'], ['two_chancellors', 'the chancellor from Lanternford'], ['own_sums', 'the exchequer clerk']],
   marshal: [['dravane_captain', 'the Queen\'s captain'], ['hollin_captain', 'the Hollin captain']],
   whisperer: [['sarn_ears', 'the man from Dawnspire'], ['merrow_ears', 'the man from the Quay']],
-  warden: [['sarn_warden', 'the Keeper from Dawnspire']],
+  warden: [['porter_rake', 'the night porter'], ['sarn_warden', 'the Keeper from Dawnspire']],
 };
 export function deputy(S, seat) {
   const l = (LENT[seat] || []).filter(x => S && S.flags && S.flags[x[0]])[0];

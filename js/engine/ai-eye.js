@@ -38,7 +38,7 @@ export function bought(S, h) {
 const storyFirst = (S, h) => h === 'varkald' && !!DECISIONS.toll_closed && S.t < 8 && S.seenEv && S.seenEv.toll_closed === undefined;
 
 // what they could bring to p: { a, at, need, my } for an army, or { at, need, my } for riders; null if it would be folly
-function chanceAt(S, h, p, kind, id) {
+export function chanceAt(S, h, p, kind, id) {
   const st = stagesFor(S, h, p), d = seenFrom(S, p);
   if (!st.length || !(PROVINCES[p] && S.prov[p].owner === 'player')) return null;
   if (kind === 'raid' && lvl(S.prov[p], 'watchtower') > 2) return null;
@@ -49,7 +49,7 @@ function chanceAt(S, h, p, kind, id) {
   return my >= need ? { a: a.id, at: st.indexOf(a.at) >= 0 ? a.at : st.slice().sort((x, y) => garrisonMV(S, x) - garrisonMV(S, y))[0], my, d } : null;
 }
 // the companies that ride out to rob: the quickest and lightest they have
-function riders(S, h) {
+export function riders(S, h) {
   const all = armiesOf(S, h).filter(a => !a.vanish && !a.aid && !a.siege).reduce((l, a) => l.concat(a.units), []).filter(u => u.type !== 'siege' && u.type !== 'knights');
   return all.slice(0, clamp(Math.round(EYE.raid.share * all.length), EYE.raid.least, EYE.raid.most));
 }

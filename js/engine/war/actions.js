@@ -7,7 +7,7 @@ import { offer } from './conquest.js';
 import { spendEmber } from '../works.js';
 import { working } from '../council.js';
 import * as BT from '../battle.js';
-import { armiesOf, armyById, besieged, besiegers, dropArmy, firstHeld, goHome, hurt, laySiege, newArmy, newUnit, open, placesOf, siegeLeft, siegeLength, sweepEmpty } from './armies.js';
+import { armiesOf, armyById, besieged, besiegers, dropArmy, firstHeld, goHome, hurt, laySiege, newArmy, newUnit, open, placesOf, siegeLeft, siegeLength, sweepEmpty, syncPower } from './armies.js';
 import { cap1, placeOf } from './intel.js';
 import { moveOff, planAttack, planDefence, yours } from './plans.js';
 import { HIRED, isUnit, late, pay, price, raiseOff, recruitOff, training } from './recruit.js';
@@ -190,11 +190,18 @@ action('callup', {
 });
 
 // ---------------------------------------------------------------------------------------- a day before the walls
-// { do: 'siege', n }: what an answer on the card siege_day does to its clock. The gates open when the outcome has been read.
-const ring = (S, ctx) => { const p = ctx && ctx.p, l = p ? besiegers(S, p).filter(a => a.owner === 'player') : []; return l.filter(a => a.id === ctx.army)[0] || l[0] || null; };
+// { do: 'siege', n }: what an answer does to the clock of the siege in ctx. Before somebody else's walls (the card siege_day): the gates open
+// when the outcome has been read. Behind your own (ring_day, ring_letter): 1 is a season more to hold out, -1 a season less, but never the
+// last one; 'lift' sends them home, and 'thin' takes one in five of them away. No siege is drawn out by more than MORE seasons: what would
+// do that a third time costs them men instead.
+const ring = (S, ctx) => { const p = ctx && ctx.p, own = p && S.prov[p] && S.prov[p].owner === 'player', l = p ? besiegers(S, p).filter(a => (a.owner === 'player') !== own) : []; return l.filter(a => a.id === ctx.army)[0] || l[0] || null; };
+const THIN = 0.2, MORE = 2, drawn = (a, n) => (n === 1 && a && a.siege && (a.siege.more || 0) >= MORE ? 'thin' : n);
+const behind = (S, e, name) => (e.n === 'lift' ? { text: 'The siege ends, and they go home', tone: 'good', icon: 'fort' } : e.n === 'thin' ? { text: 'They lose one man in five', tone: 'good', icon: 'attack' }
+  : e.n > 0 ? { text: name + ' holds out a season longer', tone: 'good', icon: 'hourglass' } : { text: name + ' holds out a season less', tone: 'bad', icon: 'hourglass' });
 custom('siege', {
-  valid: e => (e.n === 1 || e.n === -1 || e.n === 'open' || e.n === 'lift' ? null : 'siege: n must be -1, 1, open or lift'),
+  valid: e => (e.n === 1 || e.n === -1 || e.n === 'open' || e.n === 'lift' || e.n === 'thin' ? null : 'siege: n must be -1, 1, open, lift or thin'),
   describe(S, e, ctx) {
+    if (ctx && ctx.p && S.prov[ctx.p] && S.prov[ctx.p].owner === 'player') return behind(S, { n: drawn(ring(S, ctx), e.n) }, placeOf(ctx.p));
     const a = ring(S, ctx), left = a ? siegeLeft(S, a) : 2;
     return e.n === 'open' || (e.n === -1 && left <= 1) ? { text: 'The gate stands open', tone: 'good', icon: 'fort' } : e.n === 'lift' ? { text: 'The siege ends, and your army goes home', tone: 'bad', icon: 'fort' }
       : e.n < 0 ? { text: 'The siege ends a season sooner', tone: 'good', icon: 'hourglass' } : { text: 'The siege lasts a season longer', tone: 'bad', icon: 'hourglass' };
@@ -202,6 +209,13 @@ custom('siege', {
   apply(S, e, ctx) {
     const a = ring(S, ctx);
     if (!a) return;
+    if (a.owner !== 'player') {
+      const l = besiegers(S, a.siege.p).filter(x => x.owner !== 'player'), owners = l.map(x => x.owner).filter((o, i, L) => L.indexOf(o) === i);
+      const n = drawn(a, e.n);
+      if (n === 'lift') { for (const x of l) { goHome(S, x); x.moved = true; } for (const o of owners) if (S.houses && S.houses[o]) S.houses[o].flags.fed = S.houses[o].flags.fed || S.t; } else if (n === 'thin') { for (const x of l) x.units = hurt(x.units, THIN, true); for (const o of owners) syncPower(S, o); }
+      else if (n > 0 || l.every(x => siegeLeft(S, x) > 1)) for (const x of l) { x.siege.turns -= n; if (n > 0) x.siege.more = (x.siege.more || 0) + 1; }
+      return;
+    }
     const all = besiegers(S, a.siege.p).filter(x => x.owner === 'player'), need = siegeLength(S, a.siege.p, 'player');
     if (e.n === 'lift') { for (const x of all) { goHome(S, x); x.moved = true; } return; }
     for (const x of all) { if (e.n !== 'open') x.siege.turns -= e.n; if (e.n === 'open' || x.siege.turns >= need) x.siege.open = true; }

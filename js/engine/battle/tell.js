@@ -24,24 +24,26 @@ const LANES = [0, 1, 2];
 export function sayOf(B) {
   if (B.res) return NOW.over;
   if (B.phase !== 'fight' || B.tick < K.FORM) return NOW.forming;
-  if (B.sides[0].going) return NOW.mineGoing;
+  // who can be sent now, and whether more are on their way: nobody is told to send men they do not have
+  const can = reserves(B, 0).length, soon = !can && (B.sides[0].wait.length > 0 || B.units.some((u) => u.side === 0 && u.st === 'ok' && u.row === 2));
+  if (B.sides[0].going) return can ? NOW.mineGoing : NOW.mineGoingNone;
   if (B.sides[1].going) return NOW.theirsGoing;
-  const my = LANES.map((l) => front(B, 0, l)), foe = LANES.map((l) => front(B, 1, l)), left = reserves(B, 0).length + B.sides[0].wait.length;
+  const my = LANES.map((l) => front(B, 0, l)), foe = LANES.map((l) => front(B, 1, l));
   const say = (t, l, m) => fill(t, l, m);
   const L = B.set.lines, W = B.set.wall, gone = L ? LANES.filter((l) => L[l] === 2) : [];
   if (B.wave && B.wave.hush > B.tick) return NOW.hush;
   if (gateOpen(B, 1) && !L) return W.side === 0 ? (W.yard ? NOW.yardMine : NOW.gateMine) : W.yard ? NOW.yardTheirs : NOW.gateTheirs;
-  for (const l of LANES) if (gone.indexOf(l) < 0 && !my[l] && !laneHas(B, 0, l) && laneHas(B, 1, l)) return say(left ? NOW.empty : NOW.emptyNone, l);
-  const weak = LANES.filter((l) => my[l] && my[l].wav), fine = LANES.filter((l) => my[l] && !my[l].wav);
-  if (weak.length > 1) return say(NOW.wavers2, weak[0], weak[1]);
-  if (weak.length) return fine.length ? say(NOW.wavers1, weak[0], fine[0]) : say(NOW.waver, weak[0]);
+  for (const l of LANES) if (gone.indexOf(l) < 0 && !my[l] && !laneHas(B, 0, l) && laneHas(B, 1, l)) return say(can ? NOW.empty : soon ? NOW.emptySoon : NOW.emptyNone, l);
+  const weak = LANES.filter((l) => my[l] && my[l].wav);
+  if (weak.length > 1) return say(can ? NOW.wavers2Help : NOW.wavers2, weak[0], weak[1]);
+  if (weak.length) return say(can ? NOW.waverHelp : NOW.waver, weak[0]);
   if (gone.length) return say(NOW.lost, gone[0]);
   for (const l of LANES) if (foe[l] && foe[l].wav) return say(my[l] && inMelee(B, my[l]) ? NOW.theirsPress : NOW.theirs, l);
   for (const l of LANES) if (my[l] && !laneHas(B, 1, l) && !keeps(B, 0) && !(B.set.wall && B.set.wall.hp[l] > 0)) return say(NOW.gap, l);
   const met = LANES.some((l) => my[l] && inMelee(B, my[l])), w = B.set.wall;
   if (w && met && w.hp[1] > 0 && w.hp[1] <= w.max[1] * K.GATE_CRACKS) return w.side === 0 ? NOW.crackMine : NOW.crackTheirs;
   if (L && my[1] && LANES.some((l) => L[l] === 1) && w) return say(NOW.back, LANES.find((l) => L[l] === 1));
-  for (const l of LANES) if (my[l] && my[l].fat >= 65) return say(left ? NOW.tired : NOW.tiredNone, l);
+  for (const l of LANES) if (my[l] && my[l].fat >= 65) return say(can ? NOW.tired : soon ? NOW.tiredSoon : NOW.tiredNone, l);
   if (!met) {
     if (w && LANES.some((l) => { const f = front(B, 1 - w.side, l); return f && w.hp[l] > 0 && depth(f) >= G.LEN - G.FRONT - 1; })) return w.side === 0 ? NOW.wall : NOW.wallOurs;
     return B.units.some((u) => u.st === 'ok' && u.mvT >= B.tick - 1 && u.row === 0) ? NOW.closing : NOW.apart;

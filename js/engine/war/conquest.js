@@ -1,5 +1,5 @@
 // What becomes of a taken province: who owns it, what the loser feels, where the beaten go, and when a reign ends over it.
-import { action, emit, say, tell, cue, chron, raise, clamp } from '../core.js';
+import { action, applyEffects, emit, say, tell, cue, chron, raise, clamp, pictureOf } from '../core.js';
 import { PROVINCES, SEAT, SEAT_OF, isProvince } from '../data/provinces.js';
 import { HOUSES } from '../data/ids.js';
 import { TAKEN } from '../data/buildings.js';
@@ -18,7 +18,7 @@ import { cap1, foeName, placeOf } from './intel.js';
 
 // Season steps speak in the dawn report, everything else in a toast. S.dawn stands only while a season is being ended.
 export const inSeason = S => !!S.dawn;
-export function news(S, ev, text, tone, icon) { if (inSeason(S)) tell(ev, text, tone, icon || 'attack'); else say(ev, text, tone); }
+export function news(S, ev, text, tone, icon, more) { if (inSeason(S)) tell(ev, text, tone, icon || 'attack', null, more); else say(ev, text, tone); }
 
 // whom a province goes back to when it breaks free
 export const formerOwner = (S, p) => {
@@ -83,7 +83,7 @@ export function offer(S, p) {
   if (from === 'player' || (A && (A.p === p || (A.next || []).some(x => x.p === p)))) return;
   if (A) A.next = (A.next || []).concat({ p, from }); else S.aftermath = { kind: 'conquest', p, from, next: [] };
 }
-export const choicesAt = p => (has(p, 'ruin') ? ['occupy'] : ['spare', 'occupy', 'sack']);
+export const choicesAt = p => (has(p, 'ruin') || has(p, 'greyed') ? ['occupy'] : ['spare', 'occupy', 'sack']);
 export function take(S, p, k, ev) {
   const from = S.prov[p].owner, name = placeOf(p), how = choicesAt(p).indexOf(k) >= 0 ? k : 'occupy';
   if (from === 'player') return null;
@@ -137,7 +137,7 @@ action('aftermath', {
     // the ruler sees what came of it, like any other answer (not when a second town is waiting with its gates open)
     if (loot && text && !S.outcome && !S.aftermath && !S.over) {
       const sack = a.k === 'sack', chips = [[loot.gold, 'gold', 'gold'], [loot.mat, 'materials', 'mat']].filter(x => sack && x[0] > 0).map(x => ({ text: '+' + x[0] + ' ' + x[1], tone: 'good', icon: x[2] }));
-      S.outcome = { id: 'taken', k: a.k, title: placeOf(p), scene: sack ? 'burning' : has(p, 'ruin') ? 'ruin' : a.k === 'spare' ? 'feast' : 'village', speaker: 'none', said: '\u201C' + CHOICES[a.k].label + '\u201D', text, chips, more: false };
+      S.outcome = { id: 'taken', k: a.k, title: placeOf(p), scene: sack ? 'burning' : has(p, 'ruin') ? 'ruin' : a.k === 'spare' ? 'feast' : pictureOf(S, 'village'), speaker: 'none', said: '\u201C' + CHOICES[a.k].label + '\u201D', text, chips, more: false };
     }
     prunePending(S);                        // whoever was on his way to fight for it has gone home: nobody may wait for an answer to that
     tableClear(S, ev);
@@ -151,5 +151,7 @@ export function rebelsWin(S, p, ev) {
   if (!core) { conquer(S, p, formerOwner(S, p), 'revolt', ev); return; }
   S.prov[p].unrest = 75; S.prov[p].rage = 0;
   news(S, ev, 'The rebels hold the streets of ' + placeOf(p) + ', and they are not going home.', 'bad', 'unrest');
+  if ((S.oaths || []).some(o => o.id === 'relief' && o.status === 'open' && o.mark === p)) applyEffects(S, [{ breakOath: 'relief' }], { p }, ev);      // somebody had promised to come
+  if (S.seenEv) delete S.seenEv.commons_break;                  // they hold the streets: this one can't wait until the last rising is forgotten
   raise(S, 'commons_break', { p }, true, ev);
 }

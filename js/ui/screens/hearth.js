@@ -19,11 +19,12 @@ const ember = n => '<span class="embers" aria-hidden="true">' + icon('ember', { 
 // Every Ember the Hearths can hold, as coals in the bowl. Past thirty the eye stops counting and the figure is enough.
 const bowl = I => (I.cap > 30 || !I.cap ? '' : '<div class="bowl" aria-hidden="true">' + Array.from({ length: I.cap }, (_, i) => '<i class="' + (i < I.ember ? 'on' : '') + '"></i>').join('') + '</div>');
 
-function miracle(m, on) {
+// resting: the one reason that holds for all of them stands beside the keeper's name, and is not said again under each
+function miracle(m, on, resting) {
   const t = target(m), cs = t && t.chips ? t.chips.concat(m.chips.filter(c => c.tone === 'bad')) : m.chips;
   const head = '<button type="button" class="mir-head" aria-expanded="' + on + '" data-u="mir:' + m.id + '">' + medal(FACE[m.id] || m.icon, m.off ? 'locked' : 'open', 44) + '<span class="mir-names"><span class="mir-name">' + esc(m.name) + '</span><span class="mir-cost">' + ember(m.cost) + '</span></span>' +
     icon(on ? 'chevron-up' : 'chevron-down', { size: 18, cls: 'row-go' }) + '</button>';
-  if (!on) return '<div class="mir' + (m.off ? ' off' : '') + '">' + head + (m.off ? '<p class="mir-off">' + esc(m.off) + '</p>' : '<div class="mir-chips">' + chips(m.chips, { rows: 2 }) + '</div>') + '</div>';
+  if (!on) return '<div class="mir' + (m.off ? ' off' : '') + '">' + head + (m.off && m.off !== resting ? '<p class="mir-off">' + esc(m.off) + '</p>' : '<div class="mir-chips">' + chips(m.chips, { rows: 2, of: 'effect' }) + '</div>') + '</div>';
   return '<div class="mir on' + (m.off ? ' off' : '') + '">' + head + '<p class="mir-text">' + esc(m.text) + '</p>' +
     (t ? '<button type="button" class="where" data-u="sheet:where:' + m.id + '"><span>' + (t.house ? 'Which house?' : 'Where?') + '</span><b>' + esc(t.name) + '</b>' + icon('chevron-right', { size: 18 }) + '</button>' : '') +
     '<div class="mir-effects">' + effectRows(cs) + '</div>' + (m.off ? '<p class="mir-off">' + esc(m.off) + '</p>' : btn({ kind: 'primary', wide: true, label: 'Work the miracle \u00B7 ' + m.cost + ' Ember', u: 'work-miracle:' + m.id })) + '</div>';
@@ -48,7 +49,7 @@ export function hearthScreen() {
     (I.price ? '<p class="ash"><b>Ash ' + num(I.price.own) + '</b><span>' + esc(I.price.text) + '</span></p>' : '');
   return hero({ scene: 'hearth', cls: 'hearth-hero', live: true, html: head }) +
     '<div class="keeper">' + seal('warden', { size: 44, broken: !keeper }) + '<p>' + (keeper ? '<b>' + esc(keeper) + '</b> keeps the fire. ' : 'Nobody keeps the fire now. ') + (I.limit ? '<em>' + esc(I.limit) + '</em>' : keeper ? 'Ask, and it is done.' : '') + '</p></div>' +
-    section('What the fire will do', '<div class="mirs">' + I.list.map(m => miracle(m, U.realm.mir === m.id)).join('') + '</div>') +
+    section('What the fire will do', '<div class="mirs">' + I.list.map(m => miracle(m, U.realm.mir === m.id, I.limit)).join('') + '</div>') +
     section(I.bound === 1 ? 'One Hearth burns for you' : countWord(I.bound) + ' Hearths burn for you', I.hearths.length ? '<div class="hearths">' + I.hearths.map(hearth).join('') + '</div>' : para('You hold no province with a Hearth.')) + tally(I);
 }
 command('mir', ([id]) => {

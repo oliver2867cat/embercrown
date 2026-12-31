@@ -26,7 +26,7 @@ decision({
   ],
 });
 decision({
-  id: 'omen_fur', kind: 'omen', act: [1, 2], title: 'As thick as fur', scene: 'field', speaker: 'petitioner', speakerName: 'Wendel Dunnock, a farmer',
+  id: 'omen_fur', kind: 'omen', act: [1, 2], title: 'As thick as fur', scene: 'farm', speaker: 'petitioner', speakerName: 'Wendel Dunnock, a farmer',
   when: S => before(S, 4) && (is(S, SPRING) || is(S, SUMMER)) && since(S, ['bless', 'thin_harvest']) > 0 && owns(S, blessed(S)),
   setup: S => ({ p: blessed(S) }),
   text: `The field that you blessed in {p} has come up by itself this year, as thick as fur. Wendel Dunnock has brought you a piece of it, on his wife's good plate. He's covered in the soil. It's as fine as flour, and it won't brush off.`,
@@ -67,7 +67,7 @@ decision({
   ],
 });
 decision({
-  id: 'omen_swallows', kind: 'omen', act: [1, 2], title: 'Left the eggs', scene: 'field', speaker: 'petitioner', speakerName: 'Vernon, who does the stables',
+  id: 'omen_swallows', kind: 'omen', act: [1, 2], title: 'Left the eggs', scene: 'farm', speaker: 'petitioner', speakerName: 'Vernon, who does the stables',
   when: S => before(S, 1) && is(S, SUMMER),
   text: `It's midsummer, and the swallows have gone south. Vernon has had the same three pairs over the bay mare's stall for twenty years, and he's taking it personally. They've left the eggs. He has them in a row on the lid of the oat bin, as cold as pebbles.`,
   options: [
@@ -93,7 +93,7 @@ decision({
   ],
 });
 decision({
-  id: 'omen_bank', kind: 'omen', act: [1, 2], title: 'Theirs is green', scene: 'field', speaker: 'petitioner', speakerName: 'Thora Beck, who keeps cows',
+  id: 'omen_bank', kind: 'omen', act: [1, 2], title: 'Theirs is green', scene: 'farm', speaker: 'petitioner', speakerName: 'Thora Beck, who keeps cows',
   when: S => before(S, 5) && (is(S, SUMMER) || is(S, AUTUMN)) && emberSpent(S) > 0 && owns(S, 'harrowdale') && !!status(S, 'hollin') && status(S, 'hollin') !== 'war',
   setup: () => ({ p: 'harrowdale' }),
   text: `Where {p} stops and Hollin begins there's a stream that you could step over. The grass is brown on your bank and green on theirs, all the way along, as if it had been ruled. Thora Beck's cows have noticed. They step over. The Thane keeps sending them home.`,
@@ -148,7 +148,7 @@ decision({
 
 // ======================================================================================== after a wonder
 decision({
-  id: 'after_bless', kind: 'story', act: [1, 2], title: 'His side of the table', scene: 'field', speaker: 'petitioner', speakerName: 'Una, the bride', order: 60, aside: true,
+  id: 'after_bless', kind: 'story', act: [1, 2], title: 'His side of the table', scene: 'farm', speaker: 'petitioner', speakerName: 'Una, the bride', order: 60, aside: true,
   trigger: S => !revealed(S) && is(S, AUTUMN) && since(S, ['bless', 'thin_harvest']) >= 3 && owns(S, blessed(S)),
   setup: S => ({ p: blessed(S) }),
   text: `A harvest wedding in {p}, on the edge of the field that you blessed. The bride's people fill seven benches, and there isn't a thin one among them. The groom's from over the hill. He has one bench, and there's an aunt on it. The rest sent word that they'd sooner stop by the stove. "It looks so bad," says Una.`,

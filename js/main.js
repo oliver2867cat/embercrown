@@ -4,6 +4,7 @@ import { store } from './ui/store.js';
 import { audio } from './ui/audio.js';
 import * as fx from './ui/fx.js';
 import * as app from './ui/app.js';
+import { watch } from './ui/update.js';
 
 // Screens register themselves with app.js when they are imported. A screen that replaces a placeholder goes after it.
 import './ui/screens/placeholder.js';
@@ -77,10 +78,20 @@ const splash = document.getElementById('splash');
 const lift = () => { splash.classList.add('gone'); setTimeout(() => splash.remove(), 260); };
 Promise.race([document.fonts ? document.fonts.ready : null, new Promise(r => setTimeout(r, 1200))]).then(lift, lift);
 
+// A newer game is down and waits. The title page and the menu say so for as long as it does; a toast says it once, and never
+// in the middle of a card or a battle.
+function tellNewer() {
+  if (fallen) return;
+  const at = app.view().card;
+  if ((at && at !== 'title') || document.querySelector('.lesson')) { setTimeout(tellNewer, 4000); return; }
+  app.render();
+  if (!at) app.toast('A new version of Embercrown is ready.', 'good', { label: 'Use it now', u: 'update' });
+}
+
 // The service worker is made by tools/pack.mjs. Where there is none, or where a frame forbids it, the game simply runs.
 if (document.documentElement.dataset.sw && 'serviceWorker' in navigator) {
   try {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    navigator.serviceWorker.register('sw.js').then(reg => watch(reg, tellNewer)).catch(() => {});
     // ready comes only when every file is on the phone. It is said once, after the splash has lifted.
     navigator.serviceWorker.ready.then(() => setTimeout(() => {
       if (fallen || app.settings.offlineTold) return;

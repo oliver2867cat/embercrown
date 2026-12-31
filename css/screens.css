@@ -17,6 +17,7 @@
 .title-note { font: var(--type-small); color: var(--ink-3); text-align: center; margin-top: 14px; }
 .short .wordmark { margin-bottom: var(--space-16); }
 .tiny .title-note { margin-top: 10px; }
+.btn.title-newer { margin-top: 4px; color: var(--ember-300); font: var(--type-small); }
 .btn.carry { display: flex; flex-direction: row; justify-content: flex-start; gap: 14px; width: 100%; padding: 12px 14px; white-space: normal; text-align: left; font: var(--type-small); }
 .carry > svg { position: relative; }
 .carry-text { position: relative; display: flex; flex-direction: column; gap: 1px; }

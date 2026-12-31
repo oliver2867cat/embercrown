@@ -4,6 +4,7 @@ import { store } from '../store.js';
 import { card, command, enthrone, render, saveU, settings, problem, U } from '../app.js';
 import { audio } from '../audio.js';
 import { art, btn, row, notice, sigil, esc, tap, plural } from '../dom.js';
+import { newer } from '../update.js';
 
 export const STYLE = { king: 'King', queen: 'Queen', sovereign: 'Sovereign' };
 export const rulerName = o => STYLE[o.style] + ' ' + o.name + ' of House ' + o.house;
@@ -28,7 +29,8 @@ card({
       btn({ kind: S || spare ? 'secondary' : 'primary', label: 'New reign', u: S ? 'confirm:newreign' : 'newreign', wide: true }) +
       '<div class="pair">' + btn({ label: 'Enter a save code', u: 'sheet:savecode:load' }) + btn({ label: 'Sound: ' + (settings.sound ? 'on' : 'off'), u: 'set:sound:' + !settings.sound }) + '</div>' +
       (past.length ? row({ title: 'Past reigns', value: past.length, u: 'sheet:reigns', go: true }) : '') +
-      '</div><p class="title-note">' + (store.state.kept ? 'Saved on this device after every action.' : 'This copy cannot save by itself. Keep a save code from the menu.') + '</p></div></section>';
+      '</div>' + (newer() ? btn({ kind: 'quiet', label: 'A new version is ready. Use it now', u: 'update', cls: 'title-newer', wide: true }) :
+        '<p class="title-note">' + (store.state.kept ? 'Saved on this device after every action.' : 'This copy cannot save by itself. Keep a save code from the menu.') + '</p>') + '</div></section>';
   },
   mount() { audio.bed('wind'); },
   unmount() { audio.bed('hall'); },

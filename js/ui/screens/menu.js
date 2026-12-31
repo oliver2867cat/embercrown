@@ -2,10 +2,11 @@
 import { E } from '../../engine-entry.js';
 import { store } from '../store.js';
 import { pack, unpack, CODE_ERR } from '../savecode.js';
-import { sheet, dialog, dialogDef, command, enthrone, render, toast, settings, has, S, U } from '../app.js';
+import { sheet, dialog, dialogDef, command, enthrone, render, saveU, toast, settings, has, S, U } from '../app.js';
 import { audio } from '../audio.js';
 import { btn, foot, row, rows, toggle, section, esc, num, para, empty, reduced as calm } from '../dom.js';
 import { rulerName, dated } from './title.js';
+import { newer, take } from '../update.js';
 
 const LEVEL = { story: 'Story', standard: 'Standard', iron: 'Iron' };
 export const VERSION_NAME = '1.0';
@@ -21,7 +22,7 @@ sheet({
   sub: () => rulerName(S.opts) + ' \u00B7 ' + dated(S.t),
   render() {
     const size = settings.text === 'large' ? 'large' : 'standard';
-    return savedLine() + section('Sound and sight', rows([
+    return savedLine() + (newer() ? rows([row({ title: 'A new version is ready', sub: 'Use it now. Your reign goes on where it stands.', u: 'update', go: true })]) : '') + section('Sound and sight', rows([
       toggle({ label: 'Sound', on: settings.sound, u: 'set:sound:' + !settings.sound }),
       toggle({ label: 'Hall ambience', sub: settings.sound ? '' : 'Heard when sound is on.', on: settings.sound && settings.bed, u: 'set:bed:' + !settings.bed, why: settings.sound ? null : 'Turn the sound on first.' }),
       '<div class="row"><span class="row-text"><span class="row-title">Text size</span></span><div class="segments small-seg" role="radiogroup" aria-label="Text size">' + [['standard', 'Standard'], ['large', 'Large']].map(x =>
@@ -42,6 +43,7 @@ sheet({
     ])) + rows([row({ title: 'Credits and licences', u: 'sheet:credits', go: true })]) + '<p class="small centre">Embercrown ' + VERSION_NAME + '</p>';
   },
 });
+command('update', () => { saveU(true); if (!take()) { toast('There is no newer version waiting.'); render(); } });
 const calmNow = () => (settings.motion === null || settings.motion === undefined ? calm() : settings.motion);
 
 dialogDef('newreign', () => (!S ? null : {

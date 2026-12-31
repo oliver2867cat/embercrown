@@ -1,6 +1,6 @@
 // Made by tools/pack.mjs. Keeps the whole game on the phone.
 'use strict';
-const BUILD = "11707854f0811892";
+const BUILD = "435899965b40e869";
 const FILES = [
   ["index.html",""],
   ["css/battle.css","a0920084b02938e2ee4ecd16"],
@@ -8,7 +8,7 @@ const FILES = [
   ["css/host.css","2a139e82f6c80045cfb898ed"],
   ["css/map.css","9995080f2efe6c56f635fc80"],
   ["css/realm.css","e49dd129b8c71834c3438a67"],
-  ["css/screens.css","87e226d15afbbdf1d509f6a7"],
+  ["css/screens.css","4d5af4dc0fd33068277c1d22"],
   ["css/style.css","642b7243c7de4223ecedd97a"],
   ["css/tokens.css","247fc0456f0b92a139fa527b"],
   ["fonts/OFL-Literata.txt","8742963604cd89dc81437811"],
@@ -157,8 +157,8 @@ const FILES = [
   ["js/engine/war/season.js","cbf517aa3e5d92e20f556260"],
   ["js/engine/war/story.js","bdc81ecf670c98e640349422"],
   ["js/engine/works.js","10b057853d999d4525b95758"],
-  ["js/main.js","abc4b7f5471062b416f5edcc"],
-  ["js/ui/app.js","8e3fc8ce71d19762b7565ec6"],
+  ["js/main.js","817c7d3a4e96ef85c0d04791"],
+  ["js/ui/app.js","21a3832cb252158cc5d90780"],
   ["js/ui/audio.js","a2db196ded216e08547d2f8f"],
   ["js/ui/battle/effects.js","ffe36817dbac07a52f10bb9f"],
   ["js/ui/battle/ground.js","9272e072285f6709db17ba8b"],
@@ -194,16 +194,17 @@ const FILES = [
   ["js/ui/screens/help.js","3714cc88b41c412b872e194b"],
   ["js/ui/screens/host.js","c92bfc97078056be52220040"],
   ["js/ui/screens/map.js","5af6f4857de9ad7920f67d16"],
-  ["js/ui/screens/menu.js","8f70914945b12b1bc33cc403"],
+  ["js/ui/screens/menu.js","f31eeb175ffe75bc4e31680a"],
   ["js/ui/screens/newreign.js","8b2be1ffc4887455cea29768"],
   ["js/ui/screens/placeholder.js","fdbce74af79f08e474b8bdba"],
   ["js/ui/screens/province.js","312794672ad86d5b58139d28"],
   ["js/ui/screens/realm.js","7b718ad3f1d1cbf59ac90870"],
   ["js/ui/screens/seasonend.js","ff3fad66aaa384b57cf4f5ce"],
-  ["js/ui/screens/title.js","ef7c885164ee1bbf1178f078"],
+  ["js/ui/screens/title.js","e60c71859b95920e791a4e36"],
   ["js/ui/screens/war.js","8d8bdf4c062c98d2b3df7e4c"],
   ["js/ui/screens/works.js","9ced289c0ef29df6bcc2478c"],
   ["js/ui/store.js","0f962c20adb22049bf3a189f"],
+  ["js/ui/update.js","27b9a4e5251acb17ce29c386"],
   ["manifest.webmanifest","fdf82534e24d3533b73bdfa0"],
 ];
 const HOME = new URL('./', self.location).href;
@@ -245,14 +246,17 @@ self.addEventListener('install', e => {
     await Promise.all([hand(), hand(), hand(), hand(), hand(), hand()]);
   })());
 });
-// There is no skipWaiting: this runs only when no page of the older game is open any more. Claiming matters on the first
-// visit alone, when the open page came from the network and may lose it before its next picture.
+// Left alone, this runs only when no page of the older game is open any more. Claiming matters on the first visit alone,
+// when the open page came from the network and may lose it before its next picture.
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
     for (const n of await caches.keys()) if (n.startsWith(FAMILY) && n !== NAME) await caches.delete(n);
     await self.clients.claim();
   })());
 });
+
+// Or the player asks for the new game at once: the page has saved the reign, and loads itself again when this has taken over.
+self.addEventListener('message', e => { if (e.data === 'take over') self.skipWaiting(); });
 
 let kept = null;
 async function answer(url, request) {

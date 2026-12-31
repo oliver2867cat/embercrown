@@ -312,8 +312,8 @@ let toastTimer = 0;
 export function toast(text, tone, undo) {
   const el = $('toasts');
   clearTimeout(toastTimer);
-  el.innerHTML = '<div class="toast ' + esc(tone || 'neutral') + '" role="status"><i></i><span>' + esc(text) + '</span>' + (undo ? btn({ kind: 'quiet', label: 'Undo', u: undo }) : '') + '</div>';
-  toastTimer = setTimeout(() => { el.innerHTML = ''; }, undo ? 4200 : Math.max(2800, 1200 + text.length * 48));
+  el.innerHTML = '<div class="toast ' + esc(tone || 'neutral') + '" role="status"><i></i><span>' + esc(text) + '</span>' + (undo ? btn({ kind: 'quiet', label: undo.label || 'Undo', u: undo.u || undo }) : '') + '</div>';
+  toastTimer = setTimeout(() => { el.innerHTML = ''; }, undo ? (undo.label ? 9000 : 4200) : Math.max(2800, 1200 + text.length * 48));
 }
 
 // ---------------------------------------------------------------------------------------------

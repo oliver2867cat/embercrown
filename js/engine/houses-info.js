@@ -7,8 +7,8 @@ import { POWER, TEMPER, WANTS, WISH, regard } from './data/powers.js';
 import { friendly, heldIds, tributeOf } from './ledger.js';
 import { seasonsText } from './provinces-info.js';
 import { armiesOf, fieldMV, mv } from './war/armies.js';
-import { estimate } from './war/intel.js';
-import { envoysTo } from './diplomacy.js';
+import { estimate, reckoned } from './war/intel.js';
+import { envoysTo, scoreOf } from './diplomacy.js';
 import { atFront, landsOf, living, restOf, restWhy, touches } from './houses.js';
 import { HOUSES } from './data/ids.js';
 
@@ -33,7 +33,7 @@ function hostOf(S, h) {
   }
   if (seen < l.length) out.watch = null;                    // the watch has not seen all of them
   out.n = out.est.length + out.unknown;
-  out.line = !l.length ? 'They have nobody under arms.' : 'About ' + (out.n === 1 ? 'one company' : out.n + ' companies') + ', by ' + out.by + '\'s reckoning.';
+  out.line = !l.length ? 'They have nobody under arms.' : reckoned(out.n, out.by) + '.';
   return out;
 }
 // the reasons add up to the number: what they lean on, and last what has passed between you that time will wear away
@@ -42,11 +42,13 @@ function reasons(S, h) {
   if (rest) l.push({ text: Math.abs(rest) < 4 ? 'Small things' : rest > 0 ? 'What you have done for them lately' : 'What has passed between you lately', n: rest });
   return l.sort((a, b) => Math.abs(b.n) - Math.abs(a.n));
 }
+// would they say yes to a truce, if it were offered today?
+const ready = (S, h) => { const s = scoreOf(S, h, 'truce'); return s.lines.reduce((n, l) => n + l.n, 0) >= s.need; };
 function wantsOf(S, h) {
   const x = S.houses[h], F = x.flags, w = F.wish;
   if (x.alive === false) return '';
   if (F.demand && F.demand.ans !== 'pay') return F.demand.ans === 'grudge' ? 'Satisfaction. They may come for it in the summer.' : 'Tribute: ' + F.demand.n + ' gold a season. If they do not get it, they may come for it.';
-  if (x.status === 'war') return F.asks !== undefined ? 'A truce. They are only waiting for you to offer it.' : F.aim ? PROVINCES[F.aim.p].name + '. Their army is gathering for it.' : 'To see you beaten.';
+  if (x.status === 'war') return F.asks !== undefined ? 'A truce. They are only waiting for you to offer it.' : ready(S, h) ? 'An end to this war. They would sign a truce today.' + (F.aim ? ' Until then their army is gathering for ' + PROVINCES[F.aim.p].name + '.' : '') : F.aim ? PROVINCES[F.aim.p].name + '. Their army is gathering for it.' : 'To see you beaten.';
   if (F.eye && F.eye.t !== null && S.prov[F.eye.p].owner === 'player') return F.eye.kind === 'raid' ? 'What is in the barns at ' + PROVINCES[F.eye.p].name + '.' : PROVINCES[F.eye.p].name + '. They have not said so.';
   if (x.dues > S.t) return 'The ' + (x.duesN || 0) + ' gold a season that you promised them.';
   if (w && w.until > S.t && (w.k === 'gift' || x.status === 'peace')) return WISH[w.k];

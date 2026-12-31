@@ -3,9 +3,14 @@
 import { PROVINCES, SEAT, SEAT_OF, neighbours } from '../data/provinces.js';
 import { NORTH, SAY } from '../data/north.js';
 import { difficulty } from '../data/difficulty.js';
-import { MIRACLE_NUM } from '../data/miracles.js';
-import { companiesAt, done, has, heldIds, lvl, lastEvening } from '../ledger.js';
+import { MIRACLE_NUM, WARDSTONE } from '../data/miracles.js';
+import { companiesAt, done, has, heldIds, lvl, lastEvening, reckon } from '../ledger.js';
+import { UNITS } from '../data/ids.js';
 import { miracleOff, realmBurn } from '../works.js';
+import { buildPrice, canBuild, wardstoneOff } from '../provinces-info.js';
+import { armiesOf, garrisonUnits, newArmy, newUnit } from '../war/armies.js';
+import { moveOff } from '../war/plans.js';
+import { HIRED, pay, price, raiseOff, recruitOff } from '../war/recruit.js';
 
 export const dead = (S, p) => S.prov[p].owner === 'grey';
 export const deadNear = (S, p) => neighbours(p).filter(a => dead(S, a)).length;
@@ -44,15 +49,45 @@ export function due(S, p) {
 }
 // Would it hold when this season ends if it could bear n more?
 export const stands = (S, p, n) => !!(S.prov && S.prov[p]) && (S.prov[p].gloom || 0) + gathers(S, p, deadNear(S, p), realmBurn(S).total) < resistance(S, p) + (n || 0);
-// What would still keep it out of p this season, in one sentence that is true of p and not of towns in general. It goes with every warning.
+// What would still keep it out of p this season, in words that are true of p and not of towns in general. They go with every warning: how many
+// companies it takes, that they are the army's and not the town's, and whether they can be there; and what else would do it.
+const NUM = ['none', 'one', 'two', 'three', 'four', 'five'], put = (text, o) => text.replace(/\{(\w)\}/g, (m, k) => o[k]), cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+// How much is missing at p when this season ends (under 0: it holds). What the guard and the stones burn is gone before the mist moves, and `more` as well;
+// what is being built there and will be ready in time counts already.
+function missing(S, p, more) {
+  const x = S.prov[p], b = x.build && x.build.left <= 1 ? x.build : null, soon = !b ? 0 : b.fort ? NORTH.fort : b.b === 'watchtower' ? NORTH.tower + (done(S, 'ashwatch') ? NORTH.towerWatch : 0) : 0;
+  return (x.gloom || 0) + gathers(S, p, deadNear(S, p), realmBurn(S).total + reckon(S, S.harvest).draw + (more || 0)) - resistance(S, p) - soon;
+}
+// How many companies more could stand at p when this season ends, up to `need`: those that can march there, and those that can be raised today:
+// (next) in the towns next door, before they march, and on the spot, where whoever has marched in takes them too. Everything is paid for, on a copy.
+function reach(S, p, need, next) {
+  const T = JSON.parse(JSON.stringify(S)), mine = () => armiesOf(T, 'player'), goes = a => a.at !== p && !moveOff(T, a.id, p), n0 = companiesAt(T, p);
+  const n = () => companiesAt(T, p) - n0 + mine().filter(goes).reduce((m, a) => m + a.units.length, 0);
+  const take = (list, towns) => {
+    for (let was = -1; n() < need && n() > was;) {
+      was = n();
+      const l = mine().filter(list).flatMap(a => UNITS.concat(HIRED).filter(t => !recruitOff(T, a.id, t)).map(t => ({ a, t, c: price(T, t, a.at) }))).sort((u, v) => u.c.gold - v.c.gold)[0], q = l ? null : towns.filter(x => !raiseOff(T, x))[0];
+      if (l) { pay(T, l.c, e => { T.res.ember -= e; }); l.a.units.push(newUnit(T, l.t === HIRED ? { type: 'sellswords', extra: HIRED } : l.t)); } else if (q) { pay(T, price(T, 'spears', q), () => {}); newArmy(T, { owner: 'player', at: q, units: ['spears'] }); }
+    }
+  };
+  if (next) take(goes, neighbours(p));
+  for (const a of mine().filter(goes)) a.at = p;
+  take(a => a.at === p, [p]);
+  return n();
+}
 export function remedy(S, p) {
   if (S.prov[p].owner !== 'player') return SAY.remedy.none;           // a friend's town: nothing of yours counts there but a battle
-  const N = NORTH, R = SAY.remedy, x = S.prov[p], b = x.build && x.build.left <= 1 ? x.build : null, here = companiesAt(S, p);
-  const gap = (x.gloom || 0) + gathers(S, p, deadNear(S, p), realmBurn(S).total) - resistance(S, p), n = Math.max(1, Math.floor(gap / N.company) + 1);
-  if (b && (b.fort ? N.fort : b.b === 'watchtower' ? N.tower + (done(S, 'ashwatch') ? N.towerWatch : 0) : 0) > gap) return R.built;
-  if (n * N.company <= N.companyMost - here * N.company) return (here ? R.more : R.men)[n] + R.would;
-  if (done(S, 'wardstones') && !x.wardstone && N.wardstone > gap) return R.stone;
-  return !miracleOff(S, 'ward', {}) && (x.gloom || 0) - MIRACLE_NUM.wardPush < resistance(S, p) ? R.ward : R.none;           // nothing gathers in the season of a ward
+  const N = NORTH, R = SAY.remedy, x = S.prov[p], here = companiesAt(S, p), gap = missing(S, p), n = Math.floor(gap / N.company) + 1;
+  const tower = N.tower + (done(S, 'ashwatch') ? N.towerWatch : 0);
+  if (gap < 0) return R.built;
+  const ward = !miracleOff(S, 'ward', {}) && (x.gloom || 0) - MIRACLE_NUM.wardPush < resistance(S, p);                       // nothing gathers in the season of a ward
+  const other = tower > gap && !canBuild(S, p, 'watchtower') && buildPrice(S, p, 'watchtower').seasons <= 1 ? R.tower : !wardstoneOff(S, p) && missing(S, p, WARDSTONE.ember + (S.t % WARDSTONE.every === 0 ? 1 : 0)) < N.wardstone ? R.stone : ward ? R.ward : '';
+  if (n * N.company > N.companyMost - here * N.company) return other === R.ward ? R.only : other || R.none;
+  const own = armiesOf(S, 'player'), walk = own.filter(a => a.at !== p && !moveOff(S, a.id, p)).reduce((m, a) => m + a.units.length, 0);
+  const who = NUM[n] + (here ? ' more' : '') + (n > 1 ? ' companies' : ' company') + ' of your army', g = !here && garrisonUnits(S, p).length ? R.guard : '';
+  if (walk >= n) return put(R.men, { n: cap(who), g });
+  const raise = reach(S, p, n) >= n ? R.raise : reach(S, p, n, true) >= n ? R.next : '';
+  return put(R.take, { n: who, g: g.slice(0, -1) }) + (walk ? put(R.some, { k: NUM[walk] }) : R.none_) + raise + '.' + (other ? ' ' + other : raise ? '' : R.fight);
 }
 // Has the ruler been told that it comes here when this season ends, and is it still so? Nothing comes to a province of yours, or to a
 // friend's where your army is a guest, that was not announced a season before (north/falls.js keeps S.grey.due).

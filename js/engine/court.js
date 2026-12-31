@@ -42,7 +42,7 @@ init(400, 'court', S => {
 init(900, 'first court', S => holdCourt(S, []));
 
 // ---------------------------------------------------------------------------------------- arriving
-const same = (a, b) => ['p', 'h', 'seat', 'n'].every(k => (a || {})[k] === (b || {})[k]);
+const same = (a, b) => ['p', 'h', 'seat', 'n', 'who'].every(k => (a || {})[k] === (b || {})[k]);
 // Puts a decision before the ruler and returns the matter, or null when it cannot come: nobody wrote it, it is here
 // already, its `when` says no, or its `setup` finds nobody to bring it. at: where in the line it stands.
 function arrive(S, id, ctx, o) {
@@ -119,7 +119,8 @@ export function holdCourt(S, ev) {
 step(900, 'court', holdCourt);
 
 // After an answer some of those still waiting have nothing left to ask. They go home, and may come back another day.
-function sendHome(S) {
+// A decision with leaves(S, ctx, ev) has something to settle first.
+function sendHome(S, ev) {
   S.court = S.court.filter(c => {
     const d = DECISIONS[c.id], still = d ? (d.fired === 'engine' ? [d.when] : [d.trigger, d.when]).filter(Boolean) : [];
     if (!d) return false;
@@ -127,14 +128,14 @@ function sendHome(S) {
     const now = S.seenEv[c.id];
     if (c.was === undefined) delete S.seenEv[c.id]; else S.seenEv[c.id] = c.was;
     const ok = still.every(f => ask(f, S, c.ctx, false));
-    if (ok) S.seenEv[c.id] = now;
+    if (ok) S.seenEv[c.id] = now; else if (d.leaves) d.leaves(S, c.ctx || {}, ev || []);
     return ok;
   });
 }
 
 // A town that was lost this morning, or given up, or a house that has just lost the last of its land: whoever came about it goes home too.
 const ended = (S, h) => !!(S.houses && S.houses[h] && S.houses[h].alive === false);
-on('conquest', (S, c) => { if (S.court && (c.from === 'player' || ended(S, c.from))) sendHome(S); });
+on('conquest', (S, c, ev) => { if (S.court && (c.from === 'player' || c.to === 'player' || ended(S, c.from))) sendHome(S, ev); });
 on('abandoned', S => { if (S.court) sendHome(S); });
 // The field is clear, or they have made peace: nobody has to settle any more what to do about it.
 on('fieldClear', S => { if (S.court) sendHome(S); });
@@ -177,6 +178,7 @@ custom('roll', {
 function costs(S, o, ctx) {
   const need = {};
   for (const e of live(S, o.effects, ctx)) {
+    if (e.done) continue;                                                              // what is gone already is no price
     const k = effectKey(e);
     if (STORES.indexOf(k) >= 0 || k === 'manpower') { const n = amount(S, e, k); if (n < 0) need[k] = (need[k] || 0) - n; }
   }
@@ -192,6 +194,7 @@ function tooDear(S, o, ctx) {
 // An answer that is shut for want of gold alone can still be given with the bank's: { n, rate } as in lendFor(), or null.
 function lent(S, o, ctx) {
   if (o.req && ask(o.req, S, ctx, null)) return null;
+  if (live(S, o.effects, ctx).some(e => e.done && e.gold < 0)) return null;             // what is gone already would be taken out of the loan
   const c = costs(S, o, ctx), T = Object.assign({}, S, { res: Object.assign({}, S.res, { gold: 1e9 }) });
   // the rate is the one that will stand when you have said it: some answers cost Honour
   const l = c.gold && !tooDear(T, o, ctx) ? lendFor(S, c.gold, settled(S, o.effects, ctx, {}).reduce((n, e) => n + (typeof e.honor === 'number' ? e.honor : 0), 0)) : null;
@@ -222,6 +225,15 @@ function settled(S, list, ctx, left) {
     return out;
   }).filter(Boolean);
 }
+// What had happened before the ruler was asked anything (an effect with  done: true) comes first when an answer is counted. When every
+// answer of the card carries it, it belongs to none of them: the card shows it once, above them.
+const first = l => (l || []).filter(e => e.done).concat((l || []).filter(e => !e.done));
+const twin = e => JSON.stringify(e) + String(e.if || '');
+const already = d => { const [a, ...rest] = d.options; return rest.length ? (a.effects || []).filter(e => e.done && rest.every(o => (o.effects || []).some(x => twin(x) === twin(e)))) : []; };
+// An answer that moves nothing at all: neither what it shows, nor what it keeps to itself, nor the councillors who had hoped for another one.
+// Only what is remembered may be in it. ('story'; js/ui/dom.js says so to the player)
+const TOLD = ['flag', 'unflag', 'inc', 'clue', 'chronicle'];
+const onlyStory = (S, o, ctx, done) => live(S, o.effects, ctx).filter(e => !done.some(x => twin(x) === twin(e))).concat(live(S, o.hidden, ctx)).every(e => TOLD.indexOf(effectKey(e)) >= 0) && !onItsWay(S, o, ctx);
 // The hourglass: something is on its way back to court because of this. What is only added up in silence does not wear it.
 // (an answer may say so itself, `more: false`, where the mark would give something away)
 const onItsWay = (S, o, ctx) => (typeof o.more === 'boolean' ? o.more : live(S, o.hidden, ctx).concat(live(S, o.effects, ctx)).some(e => effectKey(e) === 'later' || (effectKey(e) === 'do' && e.do === 'roll')));
@@ -303,7 +315,7 @@ action('answer', {
     counselled(S, d, ctx, o.id, labels);
     // the words are found while the realm is still as it was when the ruler spoke
     const text = words(S, ctx, o.outcome), said = o.said ? words(S, ctx, o.said) : '\u201C' + labels[o.id] + '\u201D';
-    const left = {}, shown = settled(S, o.effects, ctx, left), unseen = settled(S, o.hidden, ctx, left), more = onItsWay(S, o, ctx);
+    const left = {}, shown = settled(S, first(o.effects), ctx, left), unseen = settled(S, o.hidden, ctx, left), more = onItsWay(S, o, ctx);
     const told = {}, chips = describeEffects(S, shown, ctx, told).concat(unseen.reduce((l, e) => l.concat(describeEffects(S, [e], ctx, told).map(x => Object.assign({ unseen: true }, x))), []));
     if (loan) chips.push(owing(S, loan.n));
     Object.assign(ctx, { card: c.id, choice: o.id, took: labels[o.id], title });
@@ -346,15 +358,21 @@ export function matterInfo(S, i) {
   const c = S.court[i], d = c && DECISIONS[c.id];
   if (!d) return null;
   const ctx = c.ctx, who = speakerOf(S, d, ctx), off = shut(S, d, ctx), urged = urgings(S, d, ctx);
-  return {
+  const done = already(d), left = {}, gone = settled(S, done, ctx, left), grave = done.length ? foresee(S, gone, ctx) : [], own = o => first(o.effects).filter(e => !done.some(x => twin(x) === twin(e)));
+  const list = {
     i, id: c.id, kind: d.kind, title: words(S, ctx, d.title), scene: sceneOf(S, d, ctx), speaker: who.id, speakerName: who.name,
     text: words(S, ctx, d.text), urgent: !!c.urgent, cause: causeOf(S, d, ctx),
+    done: gone.length ? { chips: counted(describeEffects(S, gone, ctx)), warn: grave } : null, story: false,
     options: d.options.map(o => {
-      const lend = off[o.id] ? lent(S, o, ctx) : null, B = lend ? withLoan(S, lend.n) : S, shown = settled(B, o.effects, ctx, {});
-      return { id: o.id, label: words(S, ctx, o.label), hint: o.hint ? words(S, ctx, o.hint) : '', chips: counted(describeEffects(S, off[o.id] && !lend ? o.effects : shown, ctx).concat(lend ? owing(S, lend.n) : [])),
-        warn: off[o.id] && !lend ? [] : foresee(B, shown, ctx), off: off[o.id] || null, lend, more: onItsWay(S, o, ctx), urged: urged[o.id] || [] };
+      const lend = off[o.id] ? lent(S, o, ctx) : null, B = lend ? withLoan(S, lend.n) : S, shown = settled(B, own(o), ctx, Object.assign({}, left));
+      return { id: o.id, label: words(S, ctx, o.label), hint: o.hint ? words(S, ctx, o.hint) : '', chips: counted(describeEffects(S, off[o.id] && !lend ? own(o) : shown, ctx).concat(lend ? owing(S, lend.n) : [])),
+        warn: off[o.id] && !lend ? [] : foresee(B, gone.concat(shown), ctx).filter(w => !grave.some(g => g.text === w.text)), off: off[o.id] || null, lend, more: onItsWay(S, o, ctx), urged: urged[o.id] || [], story: false };
     }),
   };
+  // Said only where it can be said of every answer that shows nothing: beside one that stays silent it would give that one away.
+  const bare = list.options.filter(o => !o.chips.length && !o.more && !o.warn.length), quiet = !Object.keys(urged).length && list.options.length > 1 && bare.length > 0 && bare.every(o => onlyStory(S, option(d, o.id), ctx, done));
+  if (quiet && bare.length === list.options.length && !list.done) list.story = true; else if (quiet) for (const o of bare) o.story = !o.off;
+  return list;
 }
 export const courtInfo = S => S.court.map((c, i) => matterInfo(S, i)).filter(Boolean);
 // the same without the costly parts: titles for the docket

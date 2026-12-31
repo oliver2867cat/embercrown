@@ -138,7 +138,7 @@ function draw() {
   node.hidden = !def;
   if (def) drawn.card = { node, of: fill(node, 'card', def, v.card + ':' + (def.key ? def.key(S, U) : ''), drawn.card && drawn.card.of) };
 
-  if (S && !cinema) topBar();
+  if (S && !cinema) topBar(v);
   if (!def) {
     const sc = screens[v.tab] || screens.placeholder, box = $('screen'), was = drawn.screen, name = v.tab + ':' + (U.seg[v.tab] || '');
     if (was && was.id !== sc.id && was.def.unmount) { was.def.unmount(); drawn.screen = null; }
@@ -164,8 +164,11 @@ function net(k) {                                 // this season's expected chan
   const v = x ? (x.net !== undefined ? x.net : x.total) : L.net ? L.net[k] : L.totals ? L.totals[k] : null;
   return typeof v === 'number' ? Math.round(v) : v && typeof v.net === 'number' ? Math.round(v.net) : null;
 }
-function topBar() {
+// What you own is not shown before it can matter: nothing costs anything until the first council, and there a lesson explains the row.
+const unspoken = v => S.t === 0 && !!v.card && S.court.some(c => c.id === 'first_council') && !(v.card === 'decision' && (S.court[matter()] || {}).id === 'first_council');
+function topBar(v) {
   const top = $('top');
+  top.classList.toggle('bare', unspoken(v));
   if (!top.firstElementChild) {
     top.innerHTML = '<button type="button" class="top-date" data-u="sheet:season"><b></b><span></span></button>' + STOCKS.map(s =>
       '<button type="button" class="top-stock" data-stock="' + s[0] + '" data-u="sheet:account:' + s[0] + '">' + '<span class="top-line"><span class="tint" style="color:var(--res-' + s[0] + ')">' + icon(s[0], { size: 18 }) + '</span><b class="figure"></b></span><span class="top-net"></span></button>').join('') +

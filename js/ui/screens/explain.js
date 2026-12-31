@@ -32,14 +32,15 @@ document.addEventListener('keydown', e => { if (open && e.key === 'Escape') shut
 globalThis.addEventListener('resize', shut);
 afterRender(() => { if (open && !open.el.isConnected) shut(); });
 
-const card = () => { const i = matter(); return i >= 0 ? ask('courtInfo', [], S)[i] : null; };
+// the card on the table: what becomes of a town that has just been won, or a matter at court
+const card = () => { if (S.aftermath && !S.battle) return ask('aftermathInfo', null, S); const i = matter(); return i >= 0 ? ask('courtInfo', [], S)[i] : null; };
 sheet({
   id: 'explain', size: 'full', over: true, title: 'What this means',
   render() {
     const d = card(), words = d ? wordsIn([d.speakerName, d.text].concat(d.options.map(o => o.label + '. ' + o.hint)).join('. ')).map(id => meaning(S, id)) : [], had = {}, signs = [];
-    for (const o of d ? d.options : []) for (const c of shown(o.chips)) { const k = kindOf(c), key = k + (/[\-\u2212]\s?\d/.test(c.text) ? '-' : '+'); if (k && means(c) && !had[key]) { had[key] = true; signs.push(c); } }
+    for (const o of d ? (d.done ? [d.done] : []).concat(d.options) : []) for (const c of shown(o.chips)) { const k = kindOf(c), key = k + (/[\-\u2212]\s?\d/.test(c.text) ? '-' : '+'); if (k && means(c) && !had[key]) { had[key] = true; signs.push(c); } }
     return (words.length ? section('On this card', '<div class="meanings">' + words.map(w => '<div><b>' + say(w.title) + '</b><p>' + say(w.text) + '</p></div>').join('') + '</div>') : '') +
-      (signs.length ? section('Its signs', '<div class="meanings">' + signs.map(c => '<div>' + chip(c) + '<p>' + say(means(c)) + '</p></div>').join('') + '</div>') : '') +
+      (signs.length ? section('Its signs', '<div class="meanings">' + signs.map(c => '<div>' + chip(c) + '<p>' + say((['income', 'company'].indexOf(kindOf(c)) >= 0 && c.why) || means(c)) + '</p></div>').join('') + '</div>') : '') +
       (settings.blind ? '<p class="small">You have chosen not to see beforehand what an answer brings. The menu can change that.</p>' : '') +
       section('More', rows([row({ title: 'How answers work', u: 'sheet:help:choices', go: true }), row({ title: 'Read the opening again', sub: 'Who you are, and what this is about.', u: 'opening:read', go: true })]));
   },

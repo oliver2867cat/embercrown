@@ -11,6 +11,7 @@
 //   v.cheer(side)                  it is over, and that side has the field
 //   v.busy()                       true while something still has to be painted or is moving by itself
 //   v.fit()  v.destroy()  v.marks  (figures and particles drawn in the last frame)
+import { placeNames } from './battle/names.js';
 import { lens, fetchPicture, paintField, paintAir, paintWall, paintTown, paintBarricade, wallShape, hourOf } from './battle/ground.js';
 import { Host, stamp } from './battle/host.js';
 import { Effects, chevrons, drawWarning, drawCast, drawWard, drawOrder } from './battle/effects.js';
@@ -124,8 +125,8 @@ export function createView(canvas, opt) {
   // ---------- setting up, and setting up again ----------
   function fit() {
     const box = canvas.getBoundingClientRect(), W = Math.max(200, Math.round(box.width)), H = Math.max(110, Math.round(box.height)), d = Math.min(2, globalThis.devicePixelRatio || 1);
-    if (V && V.W === W && V.H === H && dpr === d) return;
-    V = lens(W, H, B && B.set.kind === 'stand' ? 'near' : B && B.set.wall && B.set.wall.side === 1 ? 'far' : B && B.set.wall ? 'home' : null); dpr = d;
+    if (V && V.W === W && V.H === H && dpr === d && V.roof === (o.roof || 0)) return;
+    V = lens(W, H, B && B.set.kind === 'stand' ? 'near' : B && B.set.wall && B.set.wall.side === 1 ? 'far' : B && B.set.wall ? 'home' : null, o.roof); V.roof = o.roof || 0; dpr = d;
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     if (B && host) stage();
   }
@@ -277,12 +278,15 @@ export function createView(canvas, opt) {
     names = names.filter(n => n.till > t);
     if (!names.length) return;
     g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round'; g.font = '600 13px Literata, serif';
+    const max = Math.min(V.lane * 1.1, V.W - 10), S = dot('ink', 32, [[0, 'rgba(6,7,11,0.8)'], [0.55, 'rgba(6,7,11,0.5)'], [1, 'rgba(6,7,11,0)']]), all = [];
     for (const n of names) {
       const c = host.by.get(n.id), u = c && c.u; if (!u || !c.men.length) continue;
       const a = Math.min(1, (t - n.from) * 5, (n.till - t) * 3), top = Math.min(...c.men.map(m => m.y)) - (c.type === 'riders' || c.type === 'knights' ? 46 : 34) * c.m, str = u.title || u.name; if (!(a > 0)) continue;
-      const max = V.lane * 1.1, w = Math.min(max, g.measureText(str).width), X = clamp(c.mx, w / 2 + 5, V.W - w / 2 - 5), y = Math.max(16, top), S = dot('ink', 32, [[0, 'rgba(6,7,11,0.8)'], [0.55, 'rgba(6,7,11,0.5)'], [1, 'rgba(6,7,11,0)']]);
-      g.globalAlpha = a; g.drawImage(S, X - w * 0.68, y - 17, w * 1.36, 25);
-      g.strokeStyle = 'rgba(5,6,10,0.8)'; g.lineWidth = 3; g.strokeText(str, X, y, max); g.fillStyle = '#ffeed2'; g.fillText(str, X, y, max);
+      all.push({ n, a, str, w: Math.min(max, g.measureText(str).width), x: c.mx, y: top, row: c.row, from: n.from });
+    }
+    for (const { a, str, w, X, Y } of placeNames(all, V.W, V.H, B.set.kind === 'stand' ? 46 : 16)) {
+      g.globalAlpha = a; g.drawImage(S, X - w * 0.68, Y - 17, w * 1.36, 25);
+      g.strokeStyle = 'rgba(5,6,10,0.8)'; g.lineWidth = 3; g.strokeText(str, X, Y, max); g.fillStyle = '#ffeed2'; g.fillText(str, X, Y, max);
     }
     g.globalAlpha = 1; g.textAlign = 'start';
   }

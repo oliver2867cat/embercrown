@@ -13,18 +13,18 @@ export const realmName = (S, o) => (o === 'player' ? (S.opts && S.opts.house) ||
 export const enemyOf = (S, o) => o === 'grey' || o === 'rebels' || !!(S.houses && S.houses[o] && S.houses[o].status === 'war');
 const list = x => (Array.isArray(x) ? x : []);
 
-// How many companies an army has. The player's is counted; anyone else's is only ever reckoned: { n, text }
+// How many companies an army has. The player's is counted; anyone else's is only ever reckoned: { n, text, line }
 export function sizeOf(S, a) {
   if (a.owner === 'player') return { n: a.units.length, text: String(a.units.length) };
   const I = ask('armyInfo', null, S, a.id), f = I && (I.force || I);
   const n = f && Array.isArray(f.est) ? f.est.length + (Number(f.unknown) || 0) : f && typeof f.about === 'number' ? f.about : null;
-  return { n, text: n ? '~' + n : '?' };
+  return { n, text: n ? '~' + n : '?', line: (f && f.line) || '' };
 }
 export function siegeOf(S, a) {
   if (!a.siege || !a.siege.p) return null;
   const I = ask('armyInfo', null, S, a.id), need = Number((I && I.siege && I.siege.need) || a.siege.need) || 3;
   const left = I && I.siege && typeof I.siege.left === 'number' ? I.siege.left : Math.max(1, need - (a.siege.turns || 0));
-  return { p: a.siege.p, turns: a.siege.turns || 0, need, left, done: Math.max(0.06, Math.min(1, (a.siege.turns || 0) / need)) };
+  return { p: a.siege.p, turns: a.siege.turns || 0, need, left, off: (I && I.siege && I.siege.off) || null, done: Math.max(0.06, Math.min(1, (a.siege.turns || 0) / need)) };
 }
 export const armyOf = (S, id) => list(S && S.armies).find(a => String(a.id) === String(id)) || null;
 

@@ -28,7 +28,10 @@
 .mp-names { flex: 1; min-width: 0; text-align: center; }
 .mp-names.left { text-align: left; }
 .mp-names h2 { font: var(--type-title-m); letter-spacing: var(--track-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mp-names p { font: var(--type-small); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* an army's name is its own: it takes a second line rather than lose its end */
+.mp-names.left h2 { line-height: 1.15; white-space: normal; overflow: visible; text-wrap: balance; }
+.mp-names.left.long h2 { font-size: 18px; letter-spacing: 0; }
+.mp-names p { font: var(--type-small); color: var(--ink-2); }
 .mp > .chips { justify-content: center; margin: 4px -6px 2px; gap: 5px; }
 .mp > .chips .chip { padding: 0 6px 0 4px; gap: 3px; }
 .mp-line { display: flex; align-items: center; gap: 8px; margin-top: 8px; font: var(--type-small); color: var(--ink-2); }
@@ -39,7 +42,7 @@
 .mp-army { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin-top: 6px; padding: 4px 8px; text-align: left; border-radius: var(--radius-1); background: var(--stone-0); box-shadow: inset 0 0 0 1px var(--line-1); }
 .mp-army:active { background: var(--stone-3); }
 .mp-army-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.mp-army b { font: var(--type-ui); color: var(--ink-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mp-army b { font: var(--type-ui); line-height: 1.2; color: var(--ink-1); }
 .mp-army-text span { font: var(--type-small); color: var(--ink-3); }
 .mp-acts { display: flex; gap: var(--gap); margin-top: 10px; }
 .mp-acts .btn { flex: 1 1 0; min-width: 0; padding: 0 10px; }
@@ -61,6 +64,7 @@
 .tiny .mp-dests { max-height: 112px; }
 .tiny .mp-acts { margin-top: 8px; }
 .tiny .mp-acts .btn.primary { min-height: 44px; }
-.tiny .mp-names.left h2 { font-size: 18px; letter-spacing: 0; }   /* an army's whole name fits beside its shield */
+.tiny .mp-names.left h2 { font-size: 18px; letter-spacing: 0; }
 .spot { position: absolute; left: 0; top: 0; width: 68px; height: 68px; pointer-events: none; }
 .spot[hidden] { display: none; }
+.mp-line.scar svg { color: var(--ember-400); }

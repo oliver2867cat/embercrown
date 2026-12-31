@@ -2,7 +2,7 @@
 import { rand } from '../rng.js';
 import { K, G, SPELLS, WALL, PERSONA } from '../data/combat.js';
 import { SAY, TURN } from '../data/battle-lines.js';
-import { T, front, support, inMelee, isCav, isHol, isRanged, hasTrait, morCap, wthr, blow } from './core.js';
+import { T, front, support, inMelee, isCav, isHol, isRanged, hasTrait, morCap, wthr, blow, note } from './core.js';
 import { applyLoss, shock, hazard, wellRead } from './morale.js';
 import { hitWall } from './fight.js';
 import { laneOk } from './orders.js';
@@ -67,7 +67,7 @@ export function drake(B, s, lane, ev = []) {
 }
 
 export function burn(B, p, ev) {
-  const e = 1 - p.s, l = p.l, t = B.tick, L = B.lanes[l], isDrake = p.k === 'drake';
+  const e = 1 - p.s, l = p.l, t = B.tick, L = B.lanes[l], isDrake = p.k === 'drake', what = isDrake ? 'drake' : 'fire';
   let eff = (wthr(B).fire || 1) * (isDrake ? 1.15 : 1);
   if (L.ward[e] > t) eff *= K.WARD_FIRE;
   if (isDrake) {
@@ -80,22 +80,22 @@ export function burn(B, p, ev) {
   const sF = isDrake ? K.DRAKE_SHOCK : K.FIRE_SHOCK, sS = isDrake ? K.DRAKE_SHOCK_SUP : K.FIRE_SHOCK_SUP;
   const ef = front(B, e, l), es = support(B, e, l);
   let total = 0, dodged = L.ward[e] > t;
-  const scorch = (u, frac, sh, aim, mult) => {
+  const scorch = (u, frac, sh, aim, mult, why = what) => {
     if (!u) return;
     let m = eff * mult * (isHol(u) ? K.FIRE_HOLLOW : 1);
     if (aim > -90 && Math.abs(u.y - aim) > G.RING) { m *= K.FIRE_MISS; if (u === ef) dodged = true; }
     if (u.post === 'fall') { m *= 0.5; if (u === ef) dodged = true; }
-    const n = applyLoss(B, u, Math.max(K.FIRE_MIN, frac * u.men) * m, 'fire');
-    shock(B, u, (sh + (isCav(u) ? K.FIRE_HORSE : 0)) * m);
+    const n = applyLoss(B, u, Math.max(K.FIRE_MIN, frac * u.men) * m, why);
+    shock(B, u, (sh + (isCav(u) ? K.FIRE_HORSE : 0)) * m, true, why);
     total += n;
-    ev.push({ k: 'loss', u: u.id, n: Math.round(n), cause: isDrake ? 'drake' : 'fire' });
+    ev.push({ k: 'loss', u: u.id, n: Math.round(n), cause: what });
   };
   scorch(ef, fF, sF, p.y0, 1);
   scorch(es, fS, sS, p.y1, 1);
   const of = front(B, p.s, l);
-  if (of && ef && Math.abs(of.y - ef.y) <= G.CONTACT) scorch(of, fF, sF, -99, K.FIRE_SPILL);
+  if (of && ef && Math.abs(of.y - ef.y) <= G.CONTACT) scorch(of, fF, sF, -99, K.FIRE_SPILL, 'spill');        // whoever throws it at men who are fighting burns his own front too
   L.fire = t + K.FIRE_BURN;
-  if (total > 0) blow(B, e, l, isDrake ? 'drake' : 'fire');
+  if (total > 0) { blow(B, e, l, what); if (total >= 3) note(B, 'burnt', e, l, ef ? ef.type : es.type, what, Math.round(total)); }       // who: how many it cost
   const w = B.set.wall;
   if (w && w.side === e && w.hp[l] > 0) { if (w.level === 1) hitWall(B, l, WALL.FIRE_PALISADE, ev); else if (l === 1) hitWall(B, l, WALL.FIRE_GATE, ev); }
   if (B.sides[e].cmd.lane === l && !dodged) hazard(B, e, K.HAZ_FIRE, ev);

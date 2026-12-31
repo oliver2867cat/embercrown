@@ -30,9 +30,10 @@ const GROUND = { plains: '#3d3b2c', hills: '#3a382d', forest: '#262e24', mountai
 //   k(y): how far away; size: one drawn pixel of an effect; man: one unit of a man (he is 27 tall)
 // how: 'near' the last stand is seen from lower down, so that the streets have room and what comes, comes from far away;
 // 'home' a wall of yours, with the first houses of the town behind it; 'far' a wall of theirs, where the fight is on the far side, is brought closer and the open ground before it is short.
-export function lens(W, H, how) {
+// roof: so much of the top belongs to the page (a button lies there). The sky fills it, and the armies stand below, banners and all.
+export function lens(W, H, how, roof) {
   const near = how === 'near', off = how === 'far', home = how === 'home', FAR = near ? 0.72 : off ? -0.34 : home ? 0.56 : 0.36, NEAR = near ? 0.42 : off ? 0.24 : home ? 0.34 : 0.3, SWELL = near || off || home ? 0 : 0.3;
-  const sky = Math.round(clamp(H * 0.115, 20, 56)), top = sky + clamp(H * 0.05, 10, 24), foot = H - clamp(H * 0.03, 5, 14), lane = W / 3;
+  const sky = Math.round(Math.max(clamp(H * 0.115, 20, 56), roof || 0)), top = sky + (roof ? 34 * clamp((H - roof) / 250, 0.62, 1.2) : clamp(H * 0.05, 10, 24)), foot = H - clamp(H * 0.03, 5, 14), lane = W / 3;
   const size = clamp(Math.min((foot - top) / 290, W / 325), 0.6, 1.25), man = clamp(Math.min((foot - top) / (near ? 300 : 272), W / 286), 0.62, 1.6);
   const k = y => 1 - NEAR * clamp(y, -8, 112) / 100;
   const up = y => { const t = y / 100, p = (t - FAR * t * t / 2) / (1 - FAR / 2); return p - SWELL * Math.sin(2 * Math.PI * clamp(p, 0, 1)) / (2 * Math.PI); };

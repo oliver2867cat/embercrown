@@ -85,6 +85,7 @@ export function act(S, a, opt) {
   const snap = opt && opt.fast ? null : JSON.stringify(S);
   try {
     def.run(S, a, ev);
+    emit('acted', S, { type: a.type }, ev);
   } catch (e) {
     if (snap) restore(S, snap);
     return { err: 'Something went wrong, so nothing was changed.', bug: String((e && e.stack) || e) };

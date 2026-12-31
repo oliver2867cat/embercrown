@@ -36,9 +36,9 @@ decision({
     { id: 'envoy', label: 'Speak for me abroad', hint: 'She can\'t be bought. She will be gone for months.',
       effects: [{ liora: 'envoy' }, { rel: 4, house: 'all' }], hidden: [{ inc: 'bond' }],
       outcome: `She learns six different curtseys and uses none of them. Lady Ysolde writes to ask if she is always like that. She would like her to come again.` },
-    { id: 'commander', label: 'Ride with the host', hint: 'She will be good at it. She will go too far forward.',
+    { id: 'commander', label: 'Ride with the army', hint: 'She will be good at it. She will go too far forward.',
       effects: [{ liora: 'commander' }, { lords: 3 }, { unit: 'riders' }], hidden: [{ inc: 'bond' }],
-      outcome: `{marshal} gives her the smallest command there is, which is thirty riders and a mule. By the end of the month every one of them is wearing a knitted hat.` },
+      outcome: `{marshal} gives her the smallest command there is, which is seventy riders and a mule. By the end of the month every one of them is wearing a knitted hat.` },
     { id: 'court', label: 'Look after the city', hint: 'Somebody should. You are always away.',
       effects: [{ liora: 'court' }, { commons: 7 }, { unrest: -8, p: 'seat' }], hidden: [{ inc: 'bond' }, { flag: 'liora_city' }],
       outcome: `She starts with the bakers. By midsummer they are all afraid of her, and a penny loaf weighs what it says it weighs, for the first time since your grandfather.` },
@@ -229,7 +229,8 @@ decision({
       outcome: `He does it for a week, and then he writes to you. It is the only letter of his you'll ever have that isn't about himself. He had stood there, with his hand out, and a small boy had shaken it.` },
   ],
 });
-// three days, for a man who has never asked for one
+// three days, for a man who has never asked for one. Somebody may have been to Drakespire for you already, and seen the box (the inquiry marshal_good)
+const foundLetters = S => !!flag(S, 'inq_marshal_good_gone') || (S.clues || []).some(x => x.id === 'inq_m_good_go');
 decision({
   id: 'three_days', kind: 'story', title: 'Three days', scene: 'field', speaker: 'marshal', order: 29, long: true,
   trigger: S => S.t >= 13 && S.t <= 18 && who(S, 'marshal') === 'brannoch' && !!S.traitor && S.traitor.seat !== 'marshal' && there(S, 'dravane') && status(S, 'dravane') !== 'war' && !flag(S, 'wed_seraphine'),
@@ -241,9 +242,9 @@ decision({
     { id: 'ask', label: 'Ask the Queen for her', hint: 'She doesn\'t give things. She sells them.',
       effects: [{ gold: -70, scale: true }, { loyalty: 18, seat: 'marshal' }, { honor: 3 }], hidden: [{ flag: 'wenna', v: 'home' }],
       outcome: `She comes with a bill for twelve years' board. They stand in the yard, and neither knows what to do with their arms. "They said that you didn't write," says Wenna. Her bag is full of letters. She picked the lock on the way out.` },
-    { id: 'let', label: 'Give him the three days', hint: S => (chose(S, 'inquiry') === 'go' ? 'You know where his letters went. Tell him first.' : 'You can spare him.'),
+    { id: 'let', label: 'Give him the three days', hint: S => (foundLetters(S) ? 'You know where his letters went. Tell him first.' : 'You can spare him.'),
       effects: [{ loyalty: 6, seat: 'marshal' }], hidden: [{ flag: 'wenna', v: 'asked' }],
-      outcome: S => (chose(S, 'inquiry') === 'go' ? `You tell him. He thanks you, and goes anyway. ` : ``) + `He is back in five, and doesn't say how it went. In the morning you hear him telling a recruit that he is doing it very well. Nobody has ever heard Sir Brannoch say that before.` },
+      outcome: S => (foundLetters(S) ? `You tell him. He thanks you, and goes anyway. ` : ``) + `He is back in five, and doesn't say how it went. In the morning you hear him telling a recruit that he is doing it very well. Nobody has ever heard Sir Brannoch say that before.` },
   ],
 });
 
@@ -556,7 +557,7 @@ decision({
 wall({ who: 'The door people', when: S => !!flag(S, 'doors_in'), text: 'The people from the north have taken down their doors again. They have made a wall of them, by the river.' });
 wall({ who: 'The door people', when: S => !!flag(S, 'road_closed'), text: 'Some of the ones out there have doors on their backs.' });
 wall({ who: 'The pantry man', when: S => !!flag(S, 'pantry_man'), text: 'The man from the pantry has a place by the kitchen stair, with his good knife. He\'s crossed out the list.' });
-wall({ who: 'Liora\'s riders', when: S => home(S) && S.liora.role === 'commander', text: 'Thirty riders and a mule are drawn up behind the gate. All of them are in knitted hats, the mule included.' });
+wall({ who: 'Liora\'s riders', when: S => home(S) && S.liora.role === 'commander', text: 'Seventy riders and a mule are drawn up behind the gate. All of them are in knitted hats, the mule included.' });
 wall({ who: 'The herald', when: S => !!chose(S, 'one_herald'), text: 'The herald has both coats on, the black and the white. He says that it isn\'t for the cold.' });
 wall({ who: 'The two heralds', when: S => flag(S, 'sided') === 'neither', text: 'The two heralds are on the east wall, one in black, one in white, both under the same cloak.' });
 wall({ who: 'Wenna Hale', when: S => flag(S, 'wenna') === 'home', text: 'Wenna Hale is on the east wall next to her father. They stand in exactly the same way. Neither has noticed.' });

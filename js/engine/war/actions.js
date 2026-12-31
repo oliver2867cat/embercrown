@@ -2,7 +2,7 @@
 import { action, custom, on, clamp, effect, applyEffect, EFFECTS, say, cue } from '../core.js';
 import { UNIT } from '../data/units.js';
 import { LATE, SAY } from '../data/north.js';
-import { armyLimits, lvl, mine } from '../ledger.js';
+import { armyLimits, grainNeed, lvl, mine, upkeep } from '../ledger.js';
 import { offer } from './conquest.js';
 import { spendEmber } from '../works.js';
 import { working } from '../council.js';
@@ -235,15 +235,22 @@ export function join(S, list) {
     if (room) room.units.push(newUnit(S, u)); else if ((l.length < L.armies || !l.length) && home) newArmy(S, { owner: 'player', at: home, units: [u] }); else if (l.length) l[0].units.push(newUnit(S, u));
   }
 }
+// How many they are and what they cost you every season, in the ledger's own numbers. Bread is only mentioned where they eat more than others.
+function keep(S, list, leave) {
+  const V = Object.assign({}, S, { armies: S.armies.map(a => Object.assign({}, a, { units: a.units.slice() })) }), cost = X => { const u = upkeep(X); return u.units + u.supply; };
+  join(V, list);
+  const men = list.reduce((n, u) => n + UNIT[u.type].men, 0), gold = cost(V) - cost(S), grain = grainNeed(V).host - grainNeed(S).host;
+  return men + ' soldiers' + (list.length > 1 ? ' in all' : '') + '. They cost you ' + gold + ' gold' + (grain > list.length ? ' and ' + grain + ' grain' : '') + ' every season, ' + leave + '.';
+}
 const count = n => (n === undefined ? 1 : n), fill = (n, u) => { const out = []; for (let i = 0; i < n; i++) out.push(Object.assign({}, u)); return out; };
 effect('unit', {
   valid: e => (!isUnit(e.unit) ? 'unknown unit: ' + e.unit : Number.isInteger(count(e.n)) && count(e.n) > 0 ? null : 'n must be a whole number'),
-  describe: (S, e) => ({ text: many(count(e.n), e.unit) + (count(e.n) === 1 ? ' joins you' : ' join you'), tone: 'good', icon: 'army' }),
+  describe: (S, e) => ({ text: many(count(e.n), e.unit) + (count(e.n) === 1 ? ' joins you' : ' join you'), tone: 'good', icon: 'army', why: keep(S, fill(count(e.n), { type: e.unit }), 'for as long as you keep them') }),
   apply(S, e) { join(S, fill(count(e.n), { type: e.unit, xp: e.xp || 0 })); },
 });
 effect('sellswords', {
   valid: e => (Number.isInteger(e.sellswords) && e.sellswords > 0 && e.for > 0 ? null : 'sellswords needs a number and for'),
-  describe: (S, e) => ({ text: many(e.sellswords, 'sellswords') + ' for ' + (e.for === 1 ? 'one season' : e.for + ' seasons'), tone: 'good', icon: 'army' }),
+  describe: (S, e) => ({ text: many(e.sellswords, 'sellswords') + ' for ' + (e.for === 1 ? 'one season' : e.for + ' seasons'), tone: 'good', icon: 'army', why: keep(S, fill(e.sellswords, { type: 'sellswords' }), 'and then they leave').replace('every season', e.for === 1 ? 'for the season' : 'every season for ' + e.for + ' seasons') }),
   apply(S, e) { join(S, fill(e.sellswords, { type: 'sellswords', xp: 1, until: S.t + e.for })); },
 });
 effect('loseMen', {

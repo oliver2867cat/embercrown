@@ -101,7 +101,7 @@ export function addUnit(B, s, sp, counted) {
     men, men0: t.men, start: men, morMax: t.mor ? (t.mor + XP.mor * xp + S.mor - fear) * rr(B, K.NERVE_LO, K.NERVE_HI) : 0, mor: 0, fat: 0,
     lane: -1, row: 2, q: 0, y: 0, st: 'ok', post: 'hold', pt: 0, run: 0, fell: 0, reload: 0, fireT: -999,
     day: rr(B, K.DAY_LO, K.DAY_HI), luck: rr(B, K.TIDE_LO, K.TIDE_HI), sup: 0, dis: 0, hes: 0, unb: 0, dbl: 0, surge: 0, open: 0, brave: 0, self: 0, dest: 0, rest: 0, tele: 0, t0: 0, again: 0, leave: 0,
-    shotT: -999, meleeT: -999, flankT: -999, coldT: -999, mvT: -999, fallT: -999, tgt: -1, lossT: 0, lossM: 0, dealtT: 0, kills: 0, wav: 0,
+    shotT: -999, meleeT: -999, flankT: -999, coldT: -999, mvT: -999, fallT: -999, tgt: -1, lossT: 0, lossM: 0, lossB: 0, blame: null, dealtT: 0, kills: 0, wav: 0,
     ev: t.evade || 0,
   };
   u.mor = morCap(u);

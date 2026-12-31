@@ -310,7 +310,10 @@ function pieces(g, r, pl, view, b, X, Y) {
     for (let i = 0; i < 26; i++) {
       const turn = i < 13 ? i : i - 13, a = (turn % 2 ? -1 : 1) * Math.ceil(turn / 2) * Math.PI / 6.5, far = i < 13 ? 1 : 1.3, dx = Math.sin(a) * out * far, dy = (Math.cos(a) > 0 ? up * Math.cos(a) : -low * Math.cos(a)) * far - (i % 13 ? 4 : 0), x = q.x + dx, y = q.y + dy + 6;
       let cost = turn * 14 + (i < 13 ? 0 : 70) + (placeAt(q.wx + dx / r.s, q.wy + dy / r.s) === q.id ? 0 : 90);
-      for (const k of taken) cost += Math.max(0, (k[2] + wide) / 2 - Math.abs(k[0] - x)) * Math.max(0, (k[3] + fh) / 2 - Math.abs(k[1] - y));
+      for (const k of taken) {                       // k[4]: it is a name. A letter that a banner covers makes a word nobody can read, so any other side of the town is better
+        const air = k[4] ? 4 : 0, w = (k[2] + wide) / 2 + air - Math.abs(k[0] - x), h = (k[3] + fh) / 2 + air - Math.abs(k[1] - y);        // air: the frame of a chosen banner stands out a little
+        if (w > 0 && h > 0) cost += w * h * (k[4] ? 5 : 1) + (k[4] ? 60 : 0);
+      }
       if (cost < least) { least = cost; t = [dx, dy]; }
     }
     const shown = army.slice(0, 3);

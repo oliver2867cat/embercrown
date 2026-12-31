@@ -11,6 +11,7 @@
 //   actions.js   the player's orders, and the effects unit, sellswords, loseMen
 //   season.js    init 300 and step 700
 //   info.js      selectors
+//   after.js     what a battle that is decided will still cost
 //
 // S.battle is the battle, S.fight the campaign's note of who is in it (null when there is none), S.storyFights the battles that
 // cards have ordered and that wait until the table is clear.
@@ -23,4 +24,5 @@ export { conquer } from './war/conquest.js';
 export { lossesOf } from './war/fight.js';
 export { march, strike } from './war/others.js';
 export { storyBattle } from './war/story.js';
+export { gapsInfo, gapsLine } from './war/after.js';
 export { armyInfo, hostInfo, recruitInfo, recruitNet, raiseInfo, moveOptions, battlePreview, defenceInfo, aftermathInfo } from './war/info.js';

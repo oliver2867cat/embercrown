@@ -8,7 +8,7 @@ import { ask } from '../../engine-entry.js';
 import { sheet, card, command, dispatch, dialog, render, run, saveU, S, U } from '../app.js';
 import { audio } from '../audio.js';
 import { calm } from '../fx.js';
-import { say as esc, hero, segments, section, btn, foot, chips, meter, icon, mark, sigil, unitGlyph, toggle, radio, stageCard, para, plural, countWord } from '../dom.js';
+import { oddsBar, say as esc, hero, segments, section, btn, foot, chips, meter, icon, mark, sigil, unitGlyph, toggle, radio, stageCard, para, plural, countWord } from '../dom.js';
 import { low1, cap1 } from './account.js';
 
 if (!document.querySelector('link[href*="host.css"]')) {
@@ -114,11 +114,6 @@ function whenLined(key, work, go) {
 const patience = () => foot({ right: btn({ kind: 'primary', label: 'One moment', why: 'The captains are lining everybody up.' }) });
 const men = p => (S.armies || []).filter(a => a.at === p).map(a => a.id + '.' + a.units.reduce((n, u) => n + u.men + (u.xp || 0) + (u.ready > S.t ? 0.5 : 0), 0)).join();
 const field = (...at) => [S.seed, S.t, at.map(p => p + men(p) + JSON.stringify([S.prov[p].fort, S.prov[p].b, S.prov[p].owner])).join('|')].join('/');
-export function oddsBar(o) {
-  if (!o || o.early) return '<div class="odds wait' + (o ? ' weighing' : '') + '"><p><b>The captains are weighing it</b></p><span class="odds-bar"><i></i></span></div>';
-  const v = o.percent, w = v >= 95 ? 'Certain victory' : o.word === 'Even odds' || o.word === 'Long odds' ? o.word + ' \u00B7 ' + v + '%' : o.word === 'Hopeless' ? 'Hopeless' : o.word + ' victory \u00B7 ' + v + '%';
-  return '<div class="odds ' + (v >= 62 ? 'fair' : v >= 20 ? 'risky' : 'poor') + (o.sure === false ? ' weighing' : '') + '"><p><b>' + w + '</b><span>' + (o.sure === false ? 'they are still counting' : 'if the captains fight it') + '</span></p><span class="odds-bar" role="img" aria-label="' + w + '"><i style="width:' + Math.max(2, v) + '%"></i></span></div>';
-}
 const lay = d => '<ul class="lie">' + [[d.ground.id, d.ground.line], [d.weather.id, d.weather.id === 'clear' ? '' : d.weather.line], ['walls', d.walls.level ? d.walls.line : '']].filter(x => x[1])
   .map(x => '<li>' + icon(x[0] || 'info', { size: 18 }) + '<span>' + esc(x[1]) + '</span></li>').join('') + '</ul>';
 

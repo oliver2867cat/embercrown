@@ -156,7 +156,7 @@ decision({
   ],
 });
 decision({
-  id: 'malachars_light', kind: 'story', title: S => (flag(S, 'malachar_held') ? 'He has written the list' : 'He has brought the list'), scene: 'hearth', speaker: 'sarn', order: 8,
+  id: 'malachars_light', kind: 'story', title: S => (flag(S, 'malachar_held') ? 'He has written the list' : 'He has brought the list'), scene: 'hearth', speaker: 'sarn', speakerName: 'The Luminary', order: 8,
   trigger: S => S.t >= 30 && !!chose(S, 'act_three') && !!status(S, 'sarn') && (status(S, 'sarn') !== 'war' || !!flag(S, 'malachar_held')),
   text: S => (flag(S, 'malachar_held')
     ? `Malachar has asked to see you, from his cell. One great burning would do it, he says, from every Hearth at once. `

@@ -10,6 +10,7 @@ import { createView } from '../battleview.js';
 import { freeArt } from '../battle/host.js';
 import { battleInfo, lineFor, lineRank, finished, orders, lineup, learned, taught as inWords, about, seen, step, TICK } from '../battle/link.js';
 import { hudHtml, grip, paint } from '../battle/hud.js';
+import { WALLED } from '../../engine/data/battle-lines.js';
 import { setupHtml, setupBody, oddsLine, moved, afterHtml, newsHtml } from '../battle/pages.js';
 
 // The page may already link the battle's stylesheet; until index.html does, it is brought in here, long before it is needed.
@@ -25,13 +26,16 @@ const R = { view: null, off: null, P: null, info: null, paused: true, note: '', 
 const unread = B => !!(B.about && B.about.news) && mem().news !== S.seed + '/' + S.t;
 const stageOf = B => (B.phase === 'deploy' ? (unread(B) ? 'news' : 'setup') : B.res && !R.ended ? 'after' : 'field');
 const mem = () => { if (!U.battle) U.battle = { lane: 1, speed: 1 }; return U.battle; };
-const look = () => ({ place: (S.fight && S.fight.kind) || '', owners: ['player', about(S.battle).foe], charge: S.opts && S.opts.sigil, calm: fx.calm() });
+const look = () => ({ place: (S.fight && S.fight.kind) || '', owners: ['player', about(S.battle).foe], charge: S.opts && S.opts.sigil, calm: fx.calm(), roof: R.roof || 0 });
 
 function stop() {
   if (R.off) { R.off(); R.off = null; }
   clearTimeout(R.count); R.odds = null;
   if (R.view) { R.view.destroy(); R.view = null; }
   if (R.fitted) { R.fitted.disconnect(); R.fitted = null; }
+  if (R.paned) { R.paned.disconnect(); R.paned = null; }
+  R.roof = 0;
+  if (R.quit) { R.quit(); R.quit = null; }
   R.P = null;
 }
 function watch(canvas) {                            // one path for every change of size
@@ -52,12 +56,28 @@ function everybody(B) {
   B.units.forEach(u => add(u.type, u.side)); B.sides.forEach((s, i) => (s.wait || []).forEach(u => add(u.type, i)));
   return Array.from(all.values());
 }
+// How tall the picture is: it takes what the words leave over, and gives up height down to where both armies can still stand in it.
+// Below that the page scrolls, picture and all. The button in its corner lies on the sky, and the armies begin beneath it (roof).
+const LEAST = 0.27, MOST = 0.42;
+function measureSetup(el) {
+  const pane = el.querySelector('.bs-scroll'), field = el.querySelector('.bs-field'), back = el.querySelector('.bs-back'), safe = parseFloat(getComputedStyle(field).paddingTop) || 0;
+  const h = pane.clientHeight, free = h - el.querySelector('.bs-in').offsetHeight, small = 150 + safe, tall = Math.round(free >= small ? Math.min(h * MOST, free) : Math.max(small, h * LEAST));
+  if (Math.abs((field._tall || 0) - tall) > 1) { field._tall = tall; field.style.height = tall + 'px'; }
+  R.roof = back ? back.offsetTop + back.offsetHeight - 10 : safe;
+  below(pane);
+}
+const below = pane => { pane.classList.toggle('more', pane.scrollTop + pane.clientHeight < pane.scrollHeight - 6); pane.parentNode.classList.toggle('moved', pane.scrollTop > 4); };
 function mountSetup(el) {
+  R.sat = true; R.handed = false;
   R.lift = null; R.info = known(battleInfo(S.battle));
+  measureSetup(el);
   R.view = createView(el.querySelector('canvas'), look());
   R.view.start(S.battle, R.info);
   R.view.warm(everybody(S.battle));
   watch(el.querySelector('canvas'));
+  const pane = el.querySelector('.bs-scroll'); let was = pane.clientHeight + 'x' + pane.clientWidth;
+  pane.addEventListener('scroll', () => below(pane), { passive: true });
+  if (globalThis.ResizeObserver) { R.paned = new ResizeObserver(() => { const now = pane.clientHeight + 'x' + pane.clientWidth; if (now !== was) { was = now; measureSetup(el); if (R.view) { R.view.set(look()); R.view.fit(); } } else below(pane); }); R.paned.observe(pane); R.paned.observe(el.querySelector('.bs-in')); }
   let slow = 0, waited = 0;                         // nobody marches on this page: every third frame is enough for flags and weather
   R.off = fx.frame(dt => { if (!R.view) return; waited += dt; if (slow++ % 3 && !R.view.busy() && performance.now() > R.still) return; R.view.frame(waited / 1000, 1, { quiet: true }); waited = 0; if (R.view.ready()) el.classList.add('seen'); });
   audio.bed('wind');
@@ -92,7 +112,7 @@ function hud() {
   const m = mem(), said = R.said && performance.now() < R.said.until ? R.said : null, fresh = R.line && performance.now() - R.line.at < 3600;
   paint(R.P, R.info, orders(S.battle), { lane: m.lane, speed: m.speed, paused: R.paused && !S.battle.res, note: R.note, help: settings.lessons !== false || early(S.battle), ticker: fresh ? R.line.text : '', said });
 }
-function tell(text, ms, no) { R.said = { text, no: !!no, until: performance.now() + (ms || 1700) }; R.dirty = true; }
+function tell(text, ms, no, asked) { R.said = { text, no: !!no, asked: !!asked, until: performance.now() + (ms || 1700) }; R.dirty = true; }
 // Why an order cannot be given, and when it can
 function whyNot(b, k) {
   const off = b.off || 'Not ready yet.', s = Math.ceil(b.wait || 0), rate = R.info.sides[0].cpRate, power = b.ember;
@@ -134,7 +154,11 @@ function tick() {
   R.view.step(B, R.info, r.ev);
   for (const e of r.ev) { const t = e.k === 'telegraph' ? null : inWords(B, lineFor(B, e)); if (t) say(t, lineRank[e.k] || 1); }
   sounds(r.ev);
-  const w = R.info.warning;
+  const w = R.info.warning, by = w || R.info.forming || mem().walled ? -1 : [1, 0].find(s => R.info.lanes.some(L => L.walled && L.walled[s]));
+  // the first time in a reign that a wall stands in the numbers: said when nothing else is being said, again after a warning has cut it short, and done with once it has stood long enough to be read
+  const now = performance.now(), told = !!(R.line && R.line.wall);
+  if (told && !mem().walled) { if (now - R.line.at > 2500) { mem().walled = 1; saveU(); } else if (w) R.line = null; }
+  else if (by >= 0 && (!R.line || now - R.line.at > 2500)) R.line = { text: by ? WALLED.foe : WALLED.own, rank: 2, at: now, wall: true };
   if (w && w.id !== R.warned) { R.warned = w.id; if (early(B) && w.answers.length) { R.paused = R.waits = true; R.note = 'They wait while you think. Give an order, and it goes on.'; keep(); render(); } else if (settings.battlePause && R.info.sides[0].led) { R.paused = true; R.note = 'Paused for a warning. Answer it, then go on.'; keep(); } else if (ask('lessons', [], S).some(l => l.id === 'warning')) render(); }
   if (R.info.lanes.some(l => l.melee) && (R.clash -= 1) <= 0) { R.clash = 9 + (B.tick % 7); cue('clash', 0.32); }
   if (B.res) finish(); else if (B.tick % 50 === 0) keep();
@@ -175,6 +199,7 @@ function loop(dt) {
 }
 function mountField(el) {
   const B = S.battle, fresh = R.begun === true;
+  R.sat = true; R.handed = false;
   R.begun = false; R.drawn = false; R.from = performance.now(); R.acc = 0; R.line = null; R.said = null; R.warned = null; R.lift = null;
   R.waits = false; R.paused = !fresh; R.note = fresh ? '' : 'You left in the middle of the fight.'; R.still = 0;
   R.info = battleInfo(B); R.warned = R.info.warning ? R.info.warning.id : null;
@@ -188,8 +213,22 @@ function mountField(el) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Continue lies where the orders lay. Whoever was still giving one when the battle ended must not close the page unread: for
+// a moment its foot takes no tap, nor the end of a touch that began before, and it comes up slowly, so that nobody takes it
+// for broken. Whoever left it to the captains, or opens the game at this page, was not giving orders and need not wait.
+const UNREAD = 1200;
+let touched = 0;
+document.addEventListener('pointerdown', () => { touched = performance.now(); }, true);
+function settling(el) {
+  const until = performance.now() + UNREAD, f = el.querySelector('.foot'), late = e => { const now = performance.now(); if (el.isConnected && f.contains(e.target) && (now < until || (now < until + 2000 && touched > until - 9000 && touched < until))) { e.preventDefault(); e.stopPropagation(); } };
+  if (!f) return;
+  el.classList.add('settling'); document.addEventListener('click', late, true); R.quit = () => document.removeEventListener('click', late, true);
+  setTimeout(() => el.classList.remove('settling'), UNREAD);
+}
 function mountAfter(el) {
   audio.bed('wind');
+  if (R.sat && !R.handed) settling(el);
+  R.sat = R.handed = false;
   if (fx.calm()) return;
   const cells = Array.from(el.querySelectorAll('.ba-now')).map((n, i) => ({ n, from: Number(n.dataset.from), to: Number(n.dataset.to), at: 260 + i * 120 }));
   cells.forEach(c => { c.n.textContent = c.from; });
@@ -205,7 +244,7 @@ card({
     const B = s.battle, st = stageOf(B);
     if (st === 'news') return newsHtml(B);
     if (st === 'setup') return setupHtml(B, battleInfo(B), null);
-    if (st === 'after') return afterHtml(B, finished(B));
+    if (st === 'after') return afterHtml(B, finished(B), ask('gapsLine', '', s));
     return hudHtml(battleInfo(B), about(B), { charge: s.opts && s.opts.sigil, know: learned(B) });
   },
   mount(el, s) { stop(); const st = stageOf(s.battle); (st === 'news' ? () => audio.bed('north') : st === 'setup' ? mountSetup : st === 'after' ? mountAfter : mountField)(el); },
@@ -235,13 +274,13 @@ const shake = el => { if (!el) return; el.classList.remove('shake'); void el.off
 const DO = {
   lane([l]) {
     mem().lane = Number(l); audio.cue('tap'); saveU(); R.still = performance.now() + 2600;
-    const L = R.info.lanes[l], f = L.front[1] || L.support[1];
+    const L = R.info.lanes[l], f = L.front[1] || L.support[1], b = L.front[1] && L.support[1];
     if (R.view) R.view.lane(Number(l));
-    if (f && !R.info.warning) tell(['On the left: ', 'In the centre: ', 'On the right: '][l] + (f.title || f.name) + ', ' + f.men + ' men.' + (f.trait ? ' ' + f.trait.charAt(0).toUpperCase() + f.trait.slice(1) + '.' : ''), 2600);
+    if (f && !R.info.warning) tell(['On the left: ', 'In the centre: ', 'On the right: '][l] + (f.title || f.name) + ', ' + f.men + ' men' + (b ? ', ' + b.name.toLowerCase() + ' behind' : '') + '.' + (L.walled && L.walled[1] ? ' The wall helps them.' : f.trait ? ' ' + f.trait.charAt(0).toUpperCase() + f.trait.slice(1) + '.' : ''), 2600);
     hud();
   },
-  bar: ([s]) => tell(Number(s) ? 'Empty this bar and they break.' : 'When this bar is empty, your army breaks.', 3200),
-  all() { const b = R.P && R.P.bt; if (!b) return; b.classList.remove('first', 'plain'); audio.cue('tap'); R.dirty = true; if (R.view) requestAnimationFrame(() => R.view && R.view.fit()); },
+  bar: ([s]) => tell(Number(s) ? R.info.sides[1].dead ? 'Empty this bar and they come apart.' : 'Empty this bar and they break.' : 'When this bar is empty, your army breaks.', 3200, false, true),        // asked for, so it may take the place of the advice for a moment
+  all() { const b = R.P && R.P.bt; if (!b) return; b.classList.remove('first', 'plain'); audio.cue('tap'); R.dirty = true; render(); if (R.view) requestAnimationFrame(() => R.view && R.view.fit()); },
   look: () => { const w = R.info && R.info.warning; if (w && w.lane !== null) DO.lane([w.lane]); },
   order([k], el) {
     const B = S.battle, l = mem().lane;
@@ -254,7 +293,7 @@ const DO = {
     if (R.waits) { R.waits = R.paused = false; R.note = ''; }
     if (el) { el.classList.remove('given'); void el.offsetWidth; el.classList.add('given'); }
     audio.cue('tap');
-    tell(whole ? 'The whole line: courage.' : LANE[l] + ': ' + b.label.toLowerCase() + '.');
+    tell(whole ? 'The whole line: courage.' : LANE[l] + ': ' + b.label.toLowerCase() + '.' + (k === 'firestorm' && R.info.lanes[l].melee ? ' It will burn a few of yours too.' : ''));
     R.info = battleInfo(S.battle); R.still = performance.now() + 1500; hud();
   },
   pause: () => { if (S.battle.res) return; R.paused = !R.paused; R.waits = false; R.note = ''; R.still = 0; audio.cue('tap'); if (R.paused) keep(); hud(); },
@@ -282,7 +321,7 @@ const DO = {
   auto: () => dialog({ title: 'Let your captains fight it?', text: 'You will see only how it ended.', acts: [{ label: 'Let them command', run: hand }, { label: 'Go back' }] }),
   withdraw: () => dialog({ title: 'Withdraw?', text: 'Your army leaves the field without a fight. The ground is theirs.', acts: [{ label: 'Withdraw', kind: 'danger', a: { type: 'battle.retreat' } }, { label: 'Stay' }] }),
 };
-function hand() { R.ended = 0; const r = dispatch({ type: 'battle.auto' }); if (r && r.ok) audio.cue('march'); }
+function hand() { R.ended = 0; R.handed = true; const r = dispatch({ type: 'battle.auto' }); if (r && r.ok) audio.cue('march'); else R.handed = false; }
 function retreat() {
   R.ended = performance.now();                      // hold the field a moment, so the turn is seen before it is counted
   const r = dispatch({ type: 'battle.retreat' });
@@ -300,7 +339,7 @@ function conquest() {
 }
 const mine = html => html.replace(/data-u="pick:/g, 'data-u="cq:pick:').replace(/data-u="seal"/g, 'data-u="cq:seal"');
 let picked = null;
-function conquestHtml(s) { const d = conquest(); return d ? mine(decisionCard(d, { pick: picked, charge: s.opts && s.opts.sigil, asks: 'help:choices' })) : '<article class="stagecard"></article>'; }
+function conquestHtml(s) { const d = conquest(); return d ? mine(decisionCard(d, { pick: picked, charge: s.opts && s.opts.sigil, asks: 'explain' })) : '<article class="stagecard"></article>'; }
 card({ id: 'conquest', kind: 'flow', node: 'card', key: s => String(s.aftermath && s.aftermath.p), render: conquestHtml, mount() { audio.bed('table'); }, unmount() { picked = null; } });
 command('cq', ([verb, k]) => {
   const d = conquest(), el = document.querySelector('#card .stagecard');

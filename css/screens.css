@@ -127,6 +127,8 @@
 .effect.told { align-items: flex-start; padding: 3px 0; } .effect.told > .pip { margin-top: 7px; } .effect.told > .tint, .effect.told > svg { margin-top: 2px; }
 .tip { display: flex; gap: 8px; align-items: flex-start; margin: 0 var(--gutter) 8px; font: var(--type-small); line-height: 1.36; color: var(--ember-300); }
 .tip svg { flex: none; margin-top: 1px; }
+.free { margin: 0 var(--gutter) 8px; font: italic 400 var(--fs-ui) / 1.4 var(--font-body); color: var(--ink-2); }        /* none of these answers costs anything */
+.already { padding-bottom: 4px; } .already .section-title { margin-bottom: 4px; }
 .picked .tip { display: none; }
 
 /* a word that can be tapped, and what it means */

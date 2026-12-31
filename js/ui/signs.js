@@ -32,6 +32,9 @@ export function kindOf(c) {
   if (/^They lose one man/.test(t)) return 'fewer';
   if (/harvest is halved$/.test(t)) return 'seed';
   if (/ keeps the mist out | holds better, but /.test(t)) return 'lamps';
+  if (/ back to level \d/.test(t)) return 'lower';
+  if (/^Unrest \d/.test(t)) return 'anger';          // how it stands there, and not how it moves
+  if (/^Every other house /.test(t)) return moved ? 'all' : null;
   if (/ people in /.test(t)) return moved ? 'people' : null;
   if (i === 'army') return /joins? you/.test(t) ? 'company' : null;
   if (i === 'envoys') return moved ? 'all' : null;
@@ -68,6 +71,7 @@ const MEANS = {
   garrison: () => 'Whoever attacks this place meets a harder fight.',
   manpower: both('More people who could become soldiers.', 'Fewer people left who could become soldiers.'),
   unrest: both('People there are closer to revolt.', 'People there are calmer.'),
+  anger: () => 'How angry the people there are, out of 100. Above 50 is trouble, above 75 is close to revolt. An angry town pays less.',
   people: both('More people live there: more hands, and more mouths.', 'Fewer people live there now.'),
   loyalty: both('More likely to stand by you.', 'Less likely to stand by you.'),
   house: (up, c) => { const who = FAMILY[c.icon] || 'That family', like = / (family|bank)$/.test(who) ? ' likes' : ' like'; return who + like + (up ? ' you better.' : ' you less. Whoever hates you may attack.'); },
@@ -91,6 +95,7 @@ const MEANS = {
   lifted: () => 'Your army there breaks camp and comes home. The town stays theirs.',
   seed: () => 'There is nothing to sow in spring, so the autumn brings half the bread.',
   fewer: () => 'There are fewer of them now, so they are easier to beat.',
+  lower: () => 'It gives less than before. You can build it up again.',
   lamps: (up, c) => (/keeps/.test(c.text) ? 'It will try again in the season after.' : 'It will come in all the same, and have to be fought.'),
   dice: () => 'The chance that it works.',
   whispers: () => 'Something new about the night your father died.',

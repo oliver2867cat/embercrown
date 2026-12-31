@@ -259,7 +259,7 @@ faced({
         outcome: `You go out through the kitchen garden, and round, and stand at the back. It's a while before anybody turns. "What are we waiting for?" you ask him. He has told you the whole plan before he sees who it is.` },
     } }],
 ]);
-const FEAR = [{ commons: 18 }, { dread: 10 }];
+const FEAR = [{ commons: 18, done: true }, { dread: 10, done: true }];
 decision({
   id: 'rising_beaten', kind: 'chain', title: 'There is a form', scene: 'dawn', speaker: 'petitioner', speakerName: 'Sergeant Stroud, of the gate',
   text: `It's raining, and they are picking up the ladders. Sergeant Stroud would like tomorrow off. He held the left side of the gate for you. He has to bury his mother. She was on the left side of it too, the other side. He isn't making anything of it. It's only that there's a form, and it has a space on it for how.`,
@@ -603,11 +603,11 @@ decision({
   })[c.v] || `They have opened the gate, and taken the bar off it, and carried the bar out to you, so that you can see it. Nobody seems to know who ought to speak first.`,
   options: [
     { id: 'drop', label: 'Let it drop', hint: 'All of it. The lords will ask you why.',
-      effects: [{ do: 'rebels_home' }, { commons: 6 }, { honor: 3 }, { lords: -8 }],
+      effects: [{ do: 'rebels_home', done: true }, { commons: 6 }, { honor: 3 }, { lords: -8 }],
       advocate: 'warden', advice: { warden: 'They\'ve frightened themselves. Leave it there.' },
       outcome: `For a month they won't meet a soldier's eye in {p}. Then a woman sells one of them a cheese, at the right price, and swears at him for blocking the light, and it's over.` },
     { id: 'six', label: 'Ask for the ringleaders', hint: 'They will have to choose who.',
-      effects: [{ do: 'rebels_home' }, { dread: 6 }, { lords: 4 }, { commons: -5 }],
+      effects: [{ do: 'rebels_home', done: true }, { dread: 6 }, { lords: 4 }, { commons: -5 }],
       advocate: 'marshal', advice: { marshal: 'Half a dozen. If it\'s free, they\'ll do it again.' },
       outcome: `They send you six. It's the six that they could spare. Two are over eighty, and one is a goose thief from another valley altogether. They've been wonderfully behaved. They want to know if there will be an outing.` },
   ],
@@ -906,10 +906,10 @@ decision({
   text: `They have gone, and they've taken the landing. It isn't only what was on it. It's the landing: posts, planks, the bell, and the bench where the old men sit. {marshal} found the captain up to his chest in the river, where it used to be, still facing the front. His men are all alive. A few of them have been relieved of their trousers.`,
   options: [
     { id: 'write', label: 'Build another', hint: 'Higher up. With a gate on it.',
-      effects: [{ grain: -10, scale: true }, { gold: -20, scale: true }, { loseMen: 0.03 }],
+      effects: [{ grain: -10, scale: true, done: true }, { gold: -20, scale: true }, { loseMen: 0.03 }],
       outcome: `It's finished by the spring. On the first morning there is a parcel on it, wrapped in sailcloth. It's the trousers. They have been let out, at the back, and pressed.` },
     { id: 'ask', label: 'Ask for it back', hint: 'You will have to go down there. She will enjoy it.',
-      effects: [{ grain: -10, scale: true }, { lords: -4 }, { rel: 9, house: 'fens' }],
+      effects: [{ grain: -10, scale: true, done: true }, { lords: -4 }, { rel: 9, house: 'fens' }],
       advocate: 'whisperer', advice: { whisperer: 'She likes people who come and ask. Hardly anybody has the nerve.' },
       outcome: `It's in front of her house, with the old men's bench on it, and she's sitting there. She moves up. You can have it back, she says, only there's this view. You stay to supper. In the morning they float it home, bell and all.` },
   ],

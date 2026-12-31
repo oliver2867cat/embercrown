@@ -92,8 +92,9 @@
 .bt-l2 { display: flex; align-items: center; gap: 4px; height: 20px; font: var(--type-ui); line-height: 20px; color: var(--ink-2); }
 .bt-l2 b { font-weight: 400; }
 .bt-l2 b.top { font-weight: 600; color: var(--ink-1); }
-.bt-ours { margin-right: auto; }
-.bt-theirs { margin-left: auto; }
+.bt-gap { flex: 1; }
+.bt-wall { flex: none; line-height: 0; color: var(--ink-2); }
+.bt-wall[hidden] { display: none; }
 .bt-glyph { display: flex; color: var(--ember-300); }
 .bt-glyph.foe { color: var(--foe-ink, #e4a08f); }
 .bt-here { display: none; }
@@ -113,6 +114,7 @@
 .bt-lane.waver { background: linear-gradient(180deg, #4a1a1a, #27131a); }
 .bt-lane.waver .bt-l4 { margin: 0 -8px -5px; padding: 1px 8px 4px; background: var(--bad-fill); border-radius: 0 0 var(--radius-2) var(--radius-2); animation: ec-pulse 900ms ease-in-out infinite; }
 .bt-lane.waver .bt-state { font-weight: 600; color: #fff; }
+.bt-lane.waver .bt-word { color: var(--bad); font-weight: 600; }
 
 .bt-cmd { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .bt-points { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
@@ -173,26 +175,29 @@
 
 
 /* ---------- Setup ---------- */
-.bs { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--stone-0); --look: 236px; }
-.bs-field { position: absolute; inset: 0 0 auto; height: calc(var(--look) - 30px + var(--safe-top)); }
+.bs { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--stone-0); }
+.bs-field { position: relative; flex: none; height: 31vh; padding-top: var(--safe-top); overflow: hidden; }          /* how tall it is, js/ui/screens/battle.js measures */
 .bs-field { background: url(../img/scene-field.webp) 50% 40% / cover; }        /* until the ground is painted there is a sky, never a black page */
 .bs-field.snow { background-image: url(../img/scene-snow.webp); }
 .bs-field canvas, .bs-field .bt-air { opacity: 0; transition: opacity 400ms; }
 .bs.seen .bs-field canvas, .bs.seen .bs-field .bt-air { opacity: 1; }
 .bs-field canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.bs-field::after { content: ""; position: absolute; inset: 78% 0 -1px; background: linear-gradient(180deg, rgba(10, 13, 18, 0), var(--stone-0)); }
-.btn.bs-back { position: absolute; z-index: 3; top: calc(var(--safe-top) + 4px); left: 4px; color: var(--ink-1); text-shadow: var(--text-shadow-art); }
-.bs-scroll { position: relative; flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
-  -webkit-mask-image: linear-gradient(transparent calc(var(--safe-top) + 30px), #000 calc(var(--safe-top) + 58px)); mask-image: linear-gradient(transparent calc(var(--safe-top) + 30px), #000 calc(var(--safe-top) + 58px)); }       /* what is pushed up fades before it runs into the button in the corner */
-.bs-in { padding: calc(var(--look) + var(--safe-top) - 58px) var(--gutter) var(--space-16); display: flex; flex-direction: column; gap: 10px; }
-.bs-head { text-align: center; text-shadow: var(--text-shadow-art); }
+.bs-field::after { content: ""; position: absolute; inset: auto 0 -1px; height: 12px; background: linear-gradient(180deg, rgba(10, 13, 18, 0), var(--stone-0)); }
+.btn.bs-back { position: absolute; z-index: 1; top: calc(var(--safe-top) + 2px); left: 4px; color: var(--ink-1); text-shadow: var(--text-shadow-art); }
+.bs-scroll { position: relative; flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.bs-scroll.more { -webkit-mask-image: linear-gradient(#000 calc(100% - 30px), rgba(0, 0, 0, 0.12)); mask-image: linear-gradient(#000 calc(100% - 30px), rgba(0, 0, 0, 0.12)); }       /* there is more below: it fades, and is not cut */
+.bs::before { content: ""; position: absolute; z-index: 2; inset: 0 0 auto; height: var(--safe-top); background: var(--stone-0); opacity: 0; transition: opacity 160ms; }
+.bs.moved::before { opacity: 1; }        /* what is pushed up does not run under the clock of the phone */
+.bs-in { padding: 8px var(--gutter) var(--space-32); display: flex; flex-direction: column; gap: 10px; }
+.bs-head { text-align: center; }
 .bs-head h1 { font: var(--type-title-l); }
 .bs-head p { font: var(--type-ui); color: var(--ink-1); margin-top: 3px; }
 .bs-lore { text-align: center; font: var(--type-small); color: var(--ink-2); }
 .bs-lore:empty { display: none; }
 .bs-block { display: flex; flex-direction: column; gap: 6px; }
 .bs-block h2 { font: var(--type-ui-strong); letter-spacing: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.bs-block h2 span { font: var(--type-small); color: var(--ink-2); text-align: right; }
+.bs-block h2 b { font-weight: inherit; flex: none; max-width: 66%; }
+.bs-block h2 span { min-width: 0; font: var(--type-small); color: var(--ink-2); text-align: right; }
 .bs-led, .bs-habit { font-style: normal; }
 .bs-note { font: var(--type-small); color: var(--ink-2); }
 .bs-beats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
@@ -225,24 +230,25 @@
 .bs-odds.counting b { color: var(--ink-2); }
 .bs-scale i { transition: width 300ms; display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--ember-700), var(--ember-400)); box-shadow: var(--glow-1); }
 .bs > .foot { z-index: 1; background: var(--stone-0); }
-.short .bs { --look: 118px; }
 .short .bs-in { gap: 8px; }
 .short .bs-tile { min-height: 44px; }
-.tiny .bs { --look: 104px; }
-.short .bs-field::after { top: 52%; }        /* there the title lies over the soldiers: it needs a darker ground */
-.tiny .bs-field::after { top: 34%; }
 .tiny .bs-in { gap: 5px; }
 .tiny .bs-block { gap: 4px; }
 .tiny .bs-foe { min-height: 34px; padding: 1px 5px; }
 .tiny .bs-habit, .narrow .bs-led { display: none; }
 .tiny .bs-note:empty { display: none; }
-.narrow .bs-head h1 { font: var(--type-title-m); }
+.narrow .bs-head h1, .short .bs-head h1 { font: var(--type-title-m); }
 .narrow .bs-tile, .narrow .bs-foe { padding: 3px 5px; }
 .narrow .bs-n svg { width: 15px; height: 15px; }
-.narrow .bs-n { gap: 3px; }
+.narrow .bs-n { gap: 2px; }
+.narrow .bs-n small { letter-spacing: -0.03em; }
+.narrow .bs-tile { padding: 3px 4px; }
 
 /* ---------- Aftermath: the result, why, how it turned, what it cost, what it brought ---------- */
 .bt-after .cinema-art { height: 46%; }
+.bt-after .foot { opacity: 1; transition: opacity 420ms; }
+.bt-after.settling .foot { opacity: 0; pointer-events: none; animation: bt-settle 1200ms linear both; }        /* no tap closes it before it can have been read: js/ui/screens/battle.js */
+@keyframes bt-settle { 0%, 30% { opacity: 0; } 100% { opacity: 0.85; } }
 .bt-after .cinema-in { min-height: 0; max-height: 86%; gap: 10px; padding: 0 var(--space-16) var(--space-12); overflow-y: auto; -webkit-overflow-scrolling: touch; align-items: stretch; background: linear-gradient(180deg, rgba(10, 13, 18, 0), rgba(10, 13, 18, 0.55) 60px, var(--stone-0) 190px); }
 .bt-after .cinema-in > .ember-rule { align-self: center; flex: none; }
 .bt-after h1 { font: 400 clamp(2.4rem, 13vw, 3.4rem) / 1 var(--font-title); text-shadow: var(--text-shadow-art); }
@@ -278,3 +284,8 @@
 .ba .chips { justify-content: flex-start; }
 
 :root[data-motion="calm"] .bt-end, :root[data-motion="calm"] .bt-ticker.warn { animation-duration: 160ms; }
+
+/* large text: a word that must stay whole in a narrow box is set a size smaller there */
+[data-text="large"] .bs-n small { font-size: 0.6875rem; letter-spacing: -0.03em; }
+[data-text="large"] .narrow .bs-n small { font-size: 0.625rem; }
+[data-text="large"] .narrow .bt-lane.waver .bt-state { font-size: 0.6875rem; letter-spacing: -0.02em; }

@@ -516,7 +516,7 @@ decision({
 });
 
 // ---------------------------------------------------------------------------------------- a tenth
-const SHIP = 'If she comes home, your tenth is worth more than twice what you paid. If she doesn\'t, the gold is gone, and there will be widows to pay.';
+const SHIP = 'If she comes home, your tenth can bring back twice what you paid, or more. If she doesn\'t, the gold is gone, and there will be widows to pay.';
 decision({
   id: 'harbour_share', kind: 'petition', act: [1, 2], title: 'A tenth of a ship', scene: 'harbour', speaker: 'petitioner', speakerName: 'Inigo Hurle, a captain',
   when: S => S.t >= 2 && S.t <= 20 && status(S, 'merrow') !== 'war',

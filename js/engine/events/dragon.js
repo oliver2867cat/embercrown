@@ -122,7 +122,7 @@ decision({
 const BEST = ['farm', 'market', 'port', 'mine', 'workyard', 'granary', 'barracks', 'shrine', 'watchtower'];
 const best = (S, p) => BEST.filter(b => S.prov && S.prov[p] && S.prov[p].b && S.prov[p].b[b] > 0)[0];
 const DONE = 'This happened before you could answer.';
-const LOSS = [{ pop: -3, p: 'ctx' }].concat(BEST.map(b => ({ raze: b, p: 'ctx', if: (S, c) => best(S, c.p) === b })), [{ grain: -14, scale: true }, { unrest: 14, p: 'ctx' }]).map(e => Object.assign({ why: DONE }, e));
+const LOSS = [{ pop: -3, p: 'ctx' }].concat(BEST.map(b => ({ raze: b, p: 'ctx', if: (S, c) => best(S, c.p) === b })), [{ grain: -14, scale: true }, { unrest: 14, p: 'ctx' }]).map(e => Object.assign({ why: DONE, done: true }, e));
 const unsaid = S => ['peace', 'truce'].indexOf(status(S, 'dravane')) >= 0;
 const WAR = { war: 'dravane', if: unsaid };
 const MARK = PROVINCE_IDS.map(id => ({ flag: 'dragon_burned', v: id, if: (S, c) => c.p === id }))
@@ -142,7 +142,7 @@ decision({
       effects: LOSS.concat([{ peace: 'dravane' }, { rel: 12, house: 'dravane', if: unsaid }, { lords: -9 }, { dread: -8 }]), hidden: MARK,
       advocate: 'chancellor', advice: { chancellor: 'Tonight, {grace}. I have the pen here. He could be over this house by breakfast.' },
       outcome: `Her answer is there by the next evening. Yes. She doesn't ask for land, or money. She would be obliged for the number, as near as you can get it, by the end of the month. She has left a line for it.` },
-    { id: 'fields', label: 'Burn her granaries', hint: 'Sixty riders, with pitch. It would be a hungry winter there.',
+    { id: 'fields', label: 'Burn her farms', hint: 'Sixty riders, with pitch. It would be a hungry winter there.',
       effects: LOSS.concat([WAR, { power: -4, house: 'dravane' }, { dread: 6 }, { honor: -8 }, { manpower: -2 }]), hidden: MARK,
       advocate: 'marshal', advice: { marshal: 'I can\'t reach him. I can reach what she feeds her army on.' },
       outcome: `Half of the riders come back. You can see the glow from your own tower for three nights. Before the year's out there are families from her side of the border at your gate, asking for bread. They don't know whose riders it was.` },

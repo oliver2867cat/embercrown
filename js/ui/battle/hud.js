@@ -11,13 +11,16 @@ const ANSWERS = { charge: ['hold', 'loose'], recharge: ['hold', 'loose'], press:
   rally: ['charge'], allout: ['hold'], firestorm: ['fall', 'ward'], drake: ['fall', 'ward'], surge: ['hold'], pall: ['fall', 'courage'] };
 export const answersTo = w => (!w ? [] : Array.isArray(w.answers) ? w.answers.map(a => (typeof a === 'string' ? a : a && a.o)) : ANSWERS[w.kind] || []);
 
+// The small wall beside a number: whoever has it stands on one, and it counts for him there until it is broken
+const WALL = '<i class="bt-wall" hidden><svg width="15" height="13" viewBox="0 0 15 13" aria-hidden="true"><path fill="currentColor" d="M0 1h3v2h3V1h3v2h3V1h3v12H0zM1 6.2v1h13v-1zM1 9.8v1h13v-1zM4.5 7.2v2.6h1V7.2zM9.5 7.2v2.6h1V7.2z" fill-rule="evenodd"/></svg></i>';
+
 // o: { charge, know: { all, powers, drake } }: which orders are on the table (link.js, learned)
 export function hudHtml(info, who, o) {
   const house = who.foe === 'none' ? 'grey' : who.foe, know = o.know || { all: true, powers: true };
   const force = s => '<button type="button" class="bt-force ' + (s ? 'foe' : 'mine') + '" data-u="bt:bar:' + s + '" style="--c:var(--house-' + (s ? house : 'player') + ')"><span class="bt-bar"><i></i></span><span class="bt-name"><span>' + esc(s ? who.name.replace(/^House /, '') : 'Your army') + '</span><em></em></span></button>';
   const lane = l => '<button type="button" class="bt-lane" data-l="' + l + '" data-u="bt:lane:' + l + '"><span class="bt-l1"><b>' + esc(info.lanes[l].name) + '</b><span class="bt-men"></span></span>' +
-    '<span class="bt-l2"><span class="bt-glyph"></span><b class="bt-ours"></b><b class="bt-theirs"></b><span class="bt-glyph foe"></span></span><span class="bt-tug"><i></i></span>' +
-    '<span class="bt-l3"><span>Courage</span><span class="bt-m"><i></i></span></span><span class="bt-l4"><span class="bt-state"></span><i class="bt-here">' + icon('host', { size: 16, title: 'Your commander stands here' }) + '</i></span></button>';
+    '<span class="bt-l2"><span class="bt-glyph"></span><b class="bt-ours"></b>' + WALL + '<i class="bt-gap"></i>' + WALL + '<b class="bt-theirs"></b><span class="bt-glyph foe"></span></span><span class="bt-tug"><i></i></span>' +
+    '<span class="bt-l3"><span class="bt-word">Courage</span><span class="bt-m"><i></i></span></span><span class="bt-l4"><span class="bt-state"></span><i class="bt-here">' + icon('host', { size: 16, title: 'Your commander stands here' }) + '</i></span></button>';
   const order = k => '<button type="button" class="bt-order' + (ORDERS.indexOf(k) < 0 ? ' power' : '') + '" data-o="' + k + '" data-u="bt:order:' + k + '"><i class="bt-cool"></i><span class="bt-word1">' + icon(k, { size: 18 }) + '<span></span></span><span class="bt-cost"></span></button>';
   const drake = !!info.sides[0].drake;
   return '<section class="bt' + (!know.fought && info.kind !== 'stand' ? ' early' : '') + (know.all ? '' : ' first') + (know.powers ? '' : ' plain') + (drake ? ' drake' : '') + (info.kind === 'stand' ? ' stand' : '') + '" style="--foe:var(--house-' + house + ')" aria-label="The battle"><header class="bt-top">' + sigil('player', { size: 28, charge: o.charge }) + force(0) +
@@ -49,36 +52,37 @@ const x = v => 'scaleX(' + Math.max(0, Math.min(1, v)).toFixed(3) + ')';
 export function grip(root) {                        // the parts that change, found once
   const q = s => root.querySelector(s), all = s => Array.from(root.querySelectorAll(s));
   return { root, bt: root.matches('.bt') ? root : q('.bt'), bars: all('.bt-force').map(el => ({ el, i: el.querySelector('.bt-bar i'), box: el.querySelector('.bt-bar'), word: el.querySelector('em') })),
-    lanes: all('.bt-lane').map(el => ({ el, here: el.querySelector('.bt-here'), glyph: el.querySelector('.bt-glyph'), foe: el.querySelector('.bt-glyph.foe'), men: el.querySelector('.bt-men'), ours: el.querySelector('.bt-ours'), theirs: el.querySelector('.bt-theirs'), tug: el.querySelector('.bt-tug i'), h: el.querySelector('.bt-m i'), state: el.querySelector('.bt-state') })),
+    lanes: all('.bt-lane').map(el => ({ el, here: el.querySelector('.bt-here'), glyph: el.querySelector('.bt-glyph'), foe: el.querySelector('.bt-glyph.foe'), men: el.querySelector('.bt-men'), ours: el.querySelector('.bt-ours'), theirs: el.querySelector('.bt-theirs'), tug: el.querySelector('.bt-tug i'), h: el.querySelector('.bt-m i'), state: el.querySelector('.bt-state'), word: el.querySelector('.bt-word'), walls: Array.from(el.querySelectorAll('.bt-wall')) })),
     ticker: q('.bt-ticker'), ring: q('.bt-ring .run'), left: q('.bt-ring text'), says: q('.bt-says b'), hint: q('.bt-says span'), cp: q('.bt-cp'), pips: all('.bt-points .pips i'), ember: q('.bt-ember b'), emberBox: q('.bt-ember'), all: q('.bt-all'),
     speed: q('[data-k="speed"]'), pause: q('[data-k="pause"]'), orders: all('.bt-order').map(el => ({ el, k: el.dataset.o, word: el.querySelector('.bt-word1 span'), cost: el.querySelector('.bt-cost'), cool: el.querySelector('.bt-cool') })), veilText: q('.bt-veil p'), end: q('.bt-end'), canvas: q('canvas'), tide: q('.bt-tide'), tideText: q('.bt-tide p'), friends: q('.bt-friends') };
 }
 
 // How much fight an army has left: its bar is empty when it breaks, not when the last man is down.
 export const fightLeft = side => Math.max(0, Math.min(1, (side.share - side.breaks) / Math.max(0.05, 1 - side.breaks)));
-const mood = v => (v > 0.62 ? '' : v > 0.36 ? 'shaken' : v > 0.16 ? 'failing' : 'breaking');
 
-// ui: { lane, speed, paused, note (why it is paused), help (light the answers), ticker: text, said: { text, no } of an order just given or refused }
+// ui: { lane, speed, paused, note (why it is paused), help (light the answers), ticker: text, said: { text, no, asked } of an order just given or refused, or of a bar that was tapped }
 export function paint(P, info, ord, ui) {
-  for (const s of [0, 1]) { const v = fightLeft(info.sides[s]), b = P.bars[s], w = mood(v); style(b.i, 'transform', x(v)); cls(b.box, 'low', v < 0.2); text(b.word, w); cls(b.el, 'worn', !!w); cls(b.word, 'bad', s === 0 && v <= 0.36); attr(b.el, 'aria-label', (s ? info.sides[1].name : 'Your army') + ': ' + Math.round(v * 100) + ' in a hundred of its fight left'); }
-  const w = info.warning, answers = answersTo(w), saidText = ui.said ? ui.said.text : '';
+  for (const s of [0, 1]) { const v = fightLeft(info.sides[s]), b = P.bars[s], w = info.sides[s].mood || ''; style(b.i, 'transform', x(v)); cls(b.box, 'low', v < 0.2); text(b.word, w); cls(b.el, 'worn', !!w); cls(b.word, 'bad', s === 0 && v <= 0.36); attr(b.el, 'aria-label', (s ? info.sides[1].name : 'Your army') + ': ' + Math.round(v * 100) + ' in a hundred of its fight left'); }
+  const w = info.warning, answers = answersTo(w), no = !!(ui.said && ui.said.no), over = no || !!(ui.said && ui.said.asked), saidText = ui.said ? ui.said.text : '';
   for (const l of LANES) {
     const L = info.lanes[l], c = P.lanes[l], f = L.front[0], e = L.front[1], b = L.support[0], state = L.state[0], [m, t] = L.weight, sum = m + t;
     cls(c.el, 'on', ui.lane === l); attr(c.el, 'aria-pressed', String(ui.lane === l));
     cls(c.el, 'alert', !!w && (w.lane === l || w.lane === null));
-    cls(c.el, 'waver', state === 'wavering' || state === 'routed'); cls(c.el, 'open', !m);
+    const why = state === 'wavering' ? (L.fear || [])[0] || '' : '', walled = L.walled || [false, false];        // why they waver stands where their orders stood, and the word itself beside the bar
+    cls(c.el, 'waver', state === 'wavering' || state === 'routed'); text(c.word, why ? 'Wavering' : 'Courage');
+    for (const s of [0, 1]) if (c.walls[s].hidden === walled[s]) c.walls[s].hidden = !walled[s]; cls(c.el, 'open', !m);
     cls(c.el, 'here', info.sides[0].commander.lane === l);
     text(c.men, f ? String(f.men) : ''); cls(c.men, 'any', !!f); html(c.glyph, f ? unitGlyph(f.type, { size: 18 }) : ''); html(c.foe, e ? unitGlyph(e.type, { size: 18 }) : '');
     text(c.ours, String(m)); text(c.theirs, String(t)); style(c.tug, 'transform', x(sum ? m / sum : 0.5));
     cls(c.ours, 'top', m > t * 1.15); cls(c.theirs, 'top', t > m * 1.15);
     style(c.h, 'transform', x(!f ? 0 : f.heart === null ? 1 : f.heart)); cls(c.h, 'low', !!f && f.heart !== null && f.heart < 0.3);
     const line = info.lines ? info.lines[l] : 0, lost = line === 2 && !m;
-    text(c.state, lost ? 'lost' : !f && !m ? (t ? 'no one there' : 'all clear') : line === 1 && (state === 'holding' || state === 'steady') ? 'in town' : state); cls(c.el, 'gone', lost); cls(c.state, 'hot', state === 'holding' || state === 'charging' || state === 'pressing');
-    attr(c.el, 'aria-label', L.name + ': ' + (f ? f.name + ', ' + f.men + ' men, ' + state : 'empty') + (b ? '. ' + b.name + ' behind' : '') + '. Strength ' + m + ' against ' + t);
+    text(c.state, lost ? 'lost' : !f && !m ? (t ? 'no one there' : 'all clear') : line === 1 && (state === 'holding' || state === 'steady') ? 'in town' : why || state); cls(c.el, 'gone', lost); cls(c.state, 'hot', state === 'holding' || state === 'charging' || state === 'pressing');
+    attr(c.el, 'aria-label', L.name + ': ' + (f ? f.name + ', ' + f.men + ' men, ' + state + (why ? ', ' + why : '') : 'empty') + (b ? '. ' + b.name + ' behind' : '') + '. Strength ' + m + (walled[0] ? ', with your wall counted,' : '') + ' against ' + t + (walled[1] ? ', with their wall counted' : ''));
   }
   cls(P.ticker, 'warn', !!w); cls(P.ticker, 'whole', !!w && w.lane === null);
-  if (w) { style(P.ring, 'stroke-dashoffset', (RING * (1 - w.share)).toFixed(1)); text(P.left, String(Math.max(1, Math.ceil(w.left)))); text(P.says, w.text); text(P.hint, saidText || wayTo(P, w, ord, ui, answers) || w.hint); if (w.lane !== null) style(P.ticker, '--at', String(w.lane)); } else { text(P.says, saidText || ui.ticker || info.say || ''); text(P.hint, ''); }
-  cls(P.hint, 'said', !!(w && saidText)); cls(P.ticker, 'no', !!(ui.said && ui.said.no));
+  if (w) { style(P.ring, 'stroke-dashoffset', (RING * (1 - w.share)).toFixed(1)); text(P.left, String(Math.max(1, Math.ceil(w.left)))); text(P.says, w.text); text(P.hint, (over && saidText) || wayTo(P, w, ord, ui, answers) || w.hint); if (w.lane !== null) style(P.ticker, '--at', String(w.lane)); } else { text(P.says, saidText || ui.ticker || info.say || ''); text(P.hint, ''); }
+  cls(P.hint, 'said', !!w && over); cls(P.ticker, 'no', no);          // the advice stays as long as its warning: only a refusal, or what was asked for, stands there for a moment, and an order given shows in its lane and on its button
   const cp = Math.floor(ord.cp + 1e-6);
   text(P.cp, 'Command ' + cp + ' of ' + ord.cpMax);
   P.pips.forEach((p, i) => { cls(p, 'on', i < cp); cls(p, 'next', i === cp); if (i === cp) style(p, '--p', (ord.cp - cp).toFixed(1)); });

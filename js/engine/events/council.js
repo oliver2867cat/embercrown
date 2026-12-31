@@ -134,8 +134,8 @@ decision({
     whisperer: `The pilgrims are home from Dawnspire, and full of the sermon. The Luminary preached on second marriages: an old king, a lonely one, and a deathbed promise he was about to break. There wasn't a dry eye.\nHe meant to marry again. That was the one that you had told to Ilse.`,
   }),
   options: [
-    Object.assign({}, NOW, { effects: [{ lords: -3 }], hidden: [{ clue: 'back_c', if: is('chancellor') }, { clue: 'back_m', if: is('marshal') }, { clue: 'back_w', if: is('whisperer') }].concat(NOW.hidden) }),
-    Object.assign({}, WAIT, { effects: [{ lords: -3 }, { honor: -2 }], hidden: [{ clue: 'back_c', if: is('chancellor') }, { clue: 'back_m', if: is('marshal') }, { clue: 'back_w', if: is('whisperer') }].concat(WAIT.hidden) }),
+    Object.assign({}, NOW, { effects: [{ lords: -3, done: true }], hidden: [{ clue: 'back_c', if: is('chancellor') }, { clue: 'back_m', if: is('marshal') }, { clue: 'back_w', if: is('whisperer') }].concat(NOW.hidden) }),
+    Object.assign({}, WAIT, { effects: [{ lords: -3, done: true }, { honor: -2 }], hidden: [{ clue: 'back_c', if: is('chancellor') }, { clue: 'back_m', if: is('marshal') }, { clue: 'back_w', if: is('whisperer') }].concat(WAIT.hidden) }),
   ],
 });
 decision({
@@ -160,12 +160,15 @@ const caseOf = (S, c) => {
   if (s === 'warden') return 'warden';
   if (is(s)(S)) return s + '_bad';
   if (s !== 'whisperer' && is('whisperer')(S) && sits(S, 'whisperer', 'ilse')) return s + '_lie';
+  if (s === 'marshal' && flag(S, 'wenna') === 'home') return 'marshal_home';
   return s + '_good';
 };
+// after: what is said instead of `again` once they have been asked, or somebody has been sent. A text may be a function of the reign.
 const INQ = {
   chancellor_bad: {
     text: `Osric writes every week to an old friend at Heron's Quay, about a game of chess. {whisperer} has had the letters copied. They are dull. One wet evening you play the game through, on your father's board, with a candle. On the ninth move Osric's bishop goes somewhere that a bishop can't.`,
     again: `There is nothing new about Osric. A letter still goes to the Quay every week, and the bishop still goes wherever it likes. You could ask him about it. Or you could send somebody who plays.`,
+    after: `There is nothing new about Osric. A letter still goes to the Quay every week.`,
     ask: `"I'm afraid I get muddled, at my age," says Osric, and laughs, and tidies your board for you. He has never been muddled in his life. The next letter to the Quay has no chess in it.`,
     go: `There is a counting house at that address, and a clerk with a chessboard on his desk. He is happy to show it to your man. He has never learned to play. It came with the job.`,
   },
@@ -178,6 +181,7 @@ const INQ = {
   chancellor_lie: {
     text: `Ilse has found you a maid: Dorcas, of the linen room. She saw Osric on the Hearth stair that night, with something white in his hand, and has been too frightened to say so. "She's gone home to her mother, at Reedwick," says Ilse. "I thought it kinder." It is all there in her neat hand, with the date.`,
     again: `Ilse has looked again, as you asked. There is nothing new about Osric, only what the maid saw. "I could send to Reedwick for her," says Ilse. "I'd be sorry to. The mother isn't well."`,
+    after: `Ilse has looked again, as you asked. There is nothing new about Osric, only what the maid saw.`,
     ask: `"Dorcas?" says Osric. "In the linen room? I pay the linen room, {grace}. I have never paid a Dorcas." He gets the book down, and shows you. He looks more puzzled than afraid.`,
     go: `There is a Reedwick, and it has a churchyard, and there is a Dorcas in it. She has been there four years. There is fresh rosemary on the stone, as if they had known that you would send.`,
   },
@@ -190,8 +194,17 @@ const INQ = {
   marshal_good: {
     text: `Sir Brannoch writes three times a month to his daughter, who has been a ward at Drakespire since she was eight. {whisperer} asked at the gate about the answers. There aren't any. He comes down himself each time to ask, and says that it doesn't matter, and gives the boy a penny.`,
     again: `There is nothing new about Sir Brannoch. He has been down to the gate again. The boy has taken to saying "not today, sir" before he gets there. He still gets his penny.`,
-    ask: `"She'll be busy," says Sir Brannoch. "They keep them busy." You have never asked him about her. He tells you her name, Wenna, and how tall she was. He holds his hand out flat to show you. She would be eighteen.`,
+    ask: S => `"She'll be busy," says Sir Brannoch. "They keep them busy." ` + (flag(S, 'wenna') === 'seen' ? `He looks down at the front of his coat. "She says that I got fat," he tells you. You have never seen him so pleased about anything.`
+      : chose(S, 'three_days') ? `You ask him how it was, at the gate. He thinks for some time about what to tell you. "It's a very well kept gate," says Sir Brannoch.`
+        : `You have never asked him about her. He tells you her name, Wenna, and how tall she was. He holds his hand out flat to show you. She would be nearly twenty.`),
     go: `Your man asks, politely, at Drakespire. The letters are in a box in the steward's office, tied in bundles, all of them. The girl has been told that her father doesn't write.`,
+  },
+  // she has come home (three_days)
+  marshal_home: {
+    text: `Sir Brannoch doesn't write letters any more. {whisperer} asked why, and was shown. His daughter was sitting on the mounting block, eating an apple, and telling a groom what was wrong with his horse. On the night your father died he had been writing to her. It's dated. She keeps them all in a hatbox, in order.`,
+    again: `There is nothing new about Sir Brannoch. He has been seen buying a hat. It was a small one, with a ribbon. He asked the woman in the shop if it was the sort of thing that people wore.`,
+    ask: `"That night?" says Sir Brannoch. "I was writing to Wenna. I'd got as far as the weather." He goes red. "She says that they're all about the weather."`,
+    go: `Your man is shown the hatbox. There are more than four hundred. The one from that night says that there has been a frost, and that he hopes she has a coat.`,
   },
   marshal_lie: {
     text: `Ilse has found you a groom: Perrin. He saddled Sir Brannoch's horse that night, an hour before midnight, and saw him take the Drakespire road with a dark lantern. "He was kicked in the spring, poor man," says Ilse. "He can't be asked now. I have it all written down." She has. It is dated, and signed with a cross.`,
@@ -245,7 +258,8 @@ const INQ = {
 };
 // a third look: what is left to do about it, and not what has been said
 const still = (S, c, k, gone) => (k === 'warden' ? `{whisperer} asks you, politely, not to be sent to {warden} again.`
-  : c.seat === 'whisperer' ? (gone ? `"There's nothing else to look at," says the girl who brings your soup. "You'd have to ask her."` : `"Somebody ought to go there and watch," says the girl who brings your soup. "I can't. I've got the soup."`).replace(/the girl who brings your soup/, k === 'whisperer_new' ? 'the cook' : '$&').replace(`I've got the soup`, k === 'whisperer_new' ? `I've got a stove` : '$&')
+  : k === 'whisperer_new' ? (gone ? `"There's nothing else to look at," says the cook. "You'd have to ask her."` : `"Somebody ought to watch her for a day," says the cook. "I can't. I've got a stove."`)
+  : c.seat === 'whisperer' ? (gone ? `"There's nothing else to look at," says the girl who brings your soup. "You'd have to ask her."` : `"Somebody ought to go there and watch," says the girl who brings your soup. "I can't. I've got the soup."`)
   : gone ? `There is nothing new about {${c.seat}}. Everything that can be looked at has been looked at. There is only one person left to ask.` : `There is nothing new about {${c.seat}}. {whisperer} has gone as far as one can go without leaving the house. Somebody would have to be sent.`);
 const CLUE = { chancellor_bad: 'inq_c_bad', chancellor_good: 'inq_c_good', chancellor_lie: 'inq_c_lie', marshal_bad: 'inq_m_bad', marshal_good: 'inq_m_good', marshal_lie: 'inq_m_lie', whisperer_bad: 'inq_w_bad', whisperer_good: 'inq_w_good' };
 const note = Object.keys(CLUE).map(k => ({ clue: CLUE[k], if: (S, c) => caseOf(S, c) === k }));
@@ -256,22 +270,24 @@ const line = (S, id) => (S.clues || []).some(x => x.id === id);
 const lookedAt = (S, c) => { const k = caseOf(S, c), l = CLUE[k]; return { k, n: Math.max(Number(flag(S, 'inq_' + k)) || 0, l && line(S, l) ? 1 : 0), asked: !!flag(S, 'inq_' + k + '_asked') || (!!l && line(S, l + '_ask')), gone: !!flag(S, 'inq_' + k + '_gone') || (!!l && line(S, l + '_go')) }; };
 const mark = sfx => Object.keys(INQ).map(k => Object.assign(sfx ? { flag: 'inq_' + k + sfx } : { inc: 'inq_' + k }, { if: (S, c) => caseOf(S, c) === k }));
 const LOOKS = 3;                                        // and then there is nothing left to say about them
+const nothing = (S, c) => { const L = lookedAt(S, c); return L.n > 0 || !CLUE[L.k]; };                  // no line of the ledger comes of it
+const told = (S, c, k) => { const x = INQ[caseOf(S, c)][k]; return typeof x === 'function' ? x(S) : x; };
 on('inquiry', (S, b) => { const L = lookedAt(S, b); b.n = L.n; b.done = L.n >= LOOKS || (L.asked && L.gone); });
 decision({
   id: 'inquiry', kind: 'chain', title: (S, c) => (lookedAt(S, c).n ? 'Nothing new' : 'What was found out'), scene: 'council', speaker: 'none', fired: 'engine', order: 9,
   when: S => open(S),
-  text: (S, c) => { const L = lookedAt(S, c), I = INQ[L.k]; return !L.n ? I.text : L.n === 1 ? I.again : still(S, c, L.k, L.gone); },
+  text: (S, c) => { const L = lookedAt(S, c), I = INQ[L.k]; return !L.n ? I.text : L.n === 1 ? ((L.asked || L.gone) && I.after) || I.again : still(S, c, L.k, L.gone); },
   options: [
-    { id: 'note', label: (S, c) => (lookedAt(S, c).n ? 'Leave it there' : 'Write it down'), hint: (S, c) => (lookedAt(S, c).n ? 'There is nothing to write down.' : 'It may mean nothing.'), effects: [], hidden: note.concat(mark()),
-      outcome: (S, c) => (lookedAt(S, c).n ? `You leave it there. Somebody in this house has to be the first to leave something alone.` : `You put it in the ledger with the others. You read them all through, from the top. You have started to know them by heart.`) },
+    { id: 'note', label: (S, c) => (nothing(S, c) ? 'Leave it there' : 'Write it down'), hint: (S, c) => (nothing(S, c) ? 'There is nothing to write down.' : 'It may mean nothing.'), effects: [], hidden: note.concat(mark()),
+      outcome: (S, c) => (nothing(S, c) ? `You leave it there. Somebody in this house has to be the first to leave something alone.` : `You put it in the ledger with the others. You read them all through, from the top. You have started to know them by heart.`) },
     { id: 'ask', label: (S, c) => `Ask ${pr(S, c.seat)[1]} to ${pr(S, c.seat)[2]} face`, hint: (S, c) => `${Cap(pr(S, c.seat)[0])} will know that you have been looking.`,
       req: (S, c) => (lookedAt(S, c).asked ? `You have asked ${pr(S, c.seat)[1]} already.` : null),
       effects: [{ loyalty: -5, seat: 'ctx' }], hidden: note.concat(mark(), mark('_asked'), more('_ask', ['chancellor_lie', 'marshal_lie'])),
-      outcome: (S, c) => INQ[caseOf(S, c)].ask },
+      outcome: (S, c) => told(S, c, 'ask') },
     { id: 'go', label: 'Send someone to look', hint: 'One of your own, this time.',
       req: (S, c) => (lookedAt(S, c).gone ? 'Somebody has been already.' : null),
       effects: [{ gold: -20 }], hidden: note.concat(mark(), mark('_gone'), more('_go', Object.keys(CLUE))),
-      outcome: (S, c) => INQ[caseOf(S, c)].go },
+      outcome: (S, c) => told(S, c, 'go') },
   ],
 });
 
@@ -591,7 +607,8 @@ decision({
       outcome: `It is a very uncomfortable chair. You had never known that about him. He sat in it for thirty years, and people used to say that he looked stern.` },
   ],
 });
-const TOOK = 'What they took with them, before you could answer.', STALLS = { raze: 'market', p: 'seat', why: 'They burned the stalls on their way out.' };
+// What had happened before there was anything to answer. The card shows it once, above the answers (done: true).
+const TOOK = { gold: -45, scale: true, why: 'What they took with them, before you could answer.', done: true }, STALLS = { raze: 'market', p: 'seat', why: 'They burned the stalls on their way out.', done: true };
 decision({
   id: 'feast_lost', kind: 'chain', title: 'What they came for', scene: 'ashes', speaker: 'none', order: 0, urgent: true, long: true,
   text: S => by(S, {
@@ -601,13 +618,13 @@ decision({
   }) + `They had been told not to hurt you. You have this from a boy with a broken collarbone, whom they left behind. He is anxious for you to know that he was only there to hold a torch.`,
   options: [
     { id: 'boy', label: 'Have his shoulder set', hint: 'He is about fifteen.',
-      effects: [{ gold: -70, scale: true, why: 'What they took, and what the bone-setter asked.' }, STALLS, { honor: 4 }], hidden: NEXT,
+      effects: [TOOK, STALLS, { gold: -25, scale: true, why: 'What the bone-setter asked.' }, { honor: 4 }], hidden: NEXT,
       outcome: S => `He cries when they do it, and says sorry for crying. Then he tells the bone-setter everything he knows. It isn't much. ` + by(S, { chancellor: `A man with a black ribbon on his hat paid them`, marshal: `They had practised it, on a gate in a field`, whisperer: `A man with a priest's haircut blessed them` }) + `, and there was soup.` },
     { id: 'count', label: 'Count what is left', hint: 'It will not take long.',
-      effects: [{ gold: -45, scale: true, why: TOOK }, STALLS, { commons: -3 }], hidden: NEXT,
+      effects: [TOOK, STALLS, { commons: -3 }], hidden: NEXT,
       outcome: `Some spoons. A horse, which is lame. Nearly everybody. You had not expected that number to be so high, and you do it again, on your fingers, to be sure.` },
     { id: 'hang', label: 'Hang him at the gate', hint: 'Somebody has to be seen to pay.',
-      effects: [{ gold: -45, scale: true, why: TOOK }, STALLS, { dread: 8 }, { honor: -5 }], hidden: NEXT,
+      effects: [TOOK, STALLS, { dread: 8 }, { honor: -5 }], hidden: NEXT,
       outcome: `It is done before it is properly light. The torch is still there in the morning, leaning on the wall where he had put it, carefully, so that it wouldn't set fire to anything.` },
   ],
 });
@@ -874,7 +891,7 @@ decision({
 });
 decision({
   id: 'porter_rake', kind: 'story', title: 'The same page every night', scene: 'hearth', speaker: 'petitioner', speakerName: 'The night porter', order: 28,
-  trigger: S => vacant(S, 'warden') && noAnsel(S),
+  trigger: S => vacant(S, 'warden') && noAnsel(S) && !flag(S, 'sarn_warden') && !flag(S, 'own_fire'),
   text: `The night porter has been going down to the fire since the chair fell empty. He's in Brother Ansel's coat, which doesn't meet in the middle, and he has Brother Ansel's book, about raking. He can't read it. "He told me that it doesn't like to be left, {grace}," says the porter. "It gets a sort of look, he said. I've seen it now."`,
   options: [
     { id: 'porter', label: 'Give him the rake', hint: 'He is up all night in any case.',

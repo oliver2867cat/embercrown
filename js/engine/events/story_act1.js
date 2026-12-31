@@ -328,7 +328,7 @@ decision({
   ],
 });
 decision({
-  id: 'bank_date', kind: 'story', title: 'Every coin', scene: 'hall', speaker: 'merrow', speakerName: 'Mister Sallow, of the Merrow Bank', order: -2, urgent: true, fired: 'engine',
+  id: 'bank_date', kind: 'story', title: 'Every coin', scene: 'hall', speaker: 'merrow', speakerName: 'Mister Sallow, of the Merrow Bank', order: -2, urgent: true, first: true, fired: 'engine',
   text: `Mister Sallow has come a day early for the Feast, with the ledger under his arm. He opens it at the page that you signed, and turns it round. "Every coin," it says, in your writing. There are {debt} still to pay. He doesn't say anything. He has taken off his hat, and is holding it, like somebody waiting for news of a friend.`,
   options: [
     { id: 'silver', label: 'Sell him the silver', hint: 'Your mother\'s. It would very nearly cover it.',

@@ -1,13 +1,14 @@
 // What the screen may know, in words and numbers, so that nothing outside the engine reads B's private fields.
 // Times are in seconds at 1x speed. Shares run from 0 to 1. Side 0 is the player's, side 1 the enemy's.
 import { TYPES, TPS, G, ORD, SPELLS, INTENT, K } from '../data/combat.js';
-import { ORDER, TRAIT, STATE, LANE_NAME, GROUND, GROUND_NAME, SKYLINE, SKY_NAME, WALLS, HABIT, SAY, WAVE } from '../data/battle-lines.js';
+import { ORDER, TRAIT, STATE, FEAR, GREY, MOOD, LANE_NAME, GROUND, GROUND_NAME, SKYLINE, SKY_NAME, WALLS, HABIT, SAY, WAVE } from '../data/battle-lines.js';
 import { T, front, support, reserves, laneHas, inMelee, isCav, onWall, resolve, morCap } from './core.js';
 import { answers } from './moves.js';
 import { titleOf, weight, edge, sayOf } from './tell.js';
 import { costOf, readyAt, blocked, isRelease, engaged } from './orders.js';
 import { emberCost, spellRefusal, drakeRefusal } from './spells.js';
 import { hushed } from './lines.js';
+import { mainBlame } from './morale.js';
 
 const secs = (B, at) => Math.max(0, at - B.tick) / TPS;
 const LANES = [0, 1, 2];
@@ -21,6 +22,10 @@ function stateOf(B, u) {
   if (u.row === 4) return 'up';
   return STATE[u.post] ? u.post : 'steady';
 }
+const wordOf = (B, s, state) => (s === 1 && B.sides[1].persona === 'grey' && GREY.STATE[state]) || STATE[state];
+// how much fight an army has left: 0 when it breaks, not when the last man is down
+const fightOf = (B, s) => Math.max(0, Math.min(1, (Math.min(1, resolve(B, s)) - B.set.breakAt[s]) / Math.max(0.05, 1 - B.set.breakAt[s])));
+const moodOf = (B, s) => { const v = fightOf(B, s); return MOOD[B.sides[s].persona === 'grey' ? 'grey' : 'living'][v > 0.62 ? 0 : v > 0.36 ? 1 : v > 0.16 ? 2 : 3]; };
 function card(B, u) {
   if (!u) return null;
   const t = T(u), state = stateOf(B, u);
@@ -28,7 +33,7 @@ function card(B, u) {
     id: u.id, src: u.src, side: u.side, type: u.type, name: t.name, title: titleOf(B, u), trait: TRAIT[u.type] || '', lane: u.lane, row: u.row, y: u.y, order: u.q,
     men: Math.round(u.men), full: u.men0, start: Math.round(u.start), xp: u.xp,
     heart: t.mor ? Math.max(0, Math.min(1, u.mor / u.morMax)) : null, heartCap: t.mor ? morCap(u) / u.morMax : null,
-    tired: u.fat / 100, state, word: STATE[state],
+    tired: u.fat / 100, state, word: wordOf(B, u.side, state),
     fighting: u.st === 'ok' && inMelee(B, u), moving: u.mvT === B.tick || u.st === 'rout', shooting: B.tick - u.fireT < 5, wall: u.st === 'ok' && onWall(B, u),
   };
 }
@@ -57,7 +62,7 @@ export function battleInfo(B) {
   const side = (s) => {
     const S = B.sides[s];
     return {
-      name: S.name, me: S.is, share: Math.min(1, resolve(B, s)), breaks: B.set.breakAt[s], led: !S.ai, form: S.form,
+      name: S.name, me: S.is, share: Math.min(1, resolve(B, s)), breaks: B.set.breakAt[s], mood: moodOf(B, s), dead: S.persona === 'grey', led: !S.ai, form: S.form,
       companies: us.filter((u) => u.side === s && u.st === 'ok').length + S.wait.length, column: S.wait.length,
       cp: S.cp, cpMax: S.cpMax, cpRate: rateOf(S), ember: S.ember, emberSpent: S.emberSpent, spellWait: secs(B, S.spellCd),
       commander: { lane: S.cmd.st === 'ok' ? S.cmd.lane : null, state: S.cmd.st, exposed: S.cmd.exposed > B.tick, skill: S.cmd.skill, traits: S.cmd.traits.slice() },
@@ -71,7 +76,9 @@ export function battleInfo(B) {
     return {
       name: LANE_NAME[l], weight: load, edge: edge(load[0], load[1]), held: both((s) => laneHas(B, s, l)),
       front: both((s) => card(B, front(B, s, l))), support: both((s) => card(B, support(B, s, l))),
-      state: both((s) => { const f = front(B, s, l); return STATE[f ? stateOf(B, f) : us.some((u) => u.side === s && u.lane === l && u.st === 'rout') ? 'rout' : 'none']; }),
+      state: both((s) => { const f = front(B, s, l); return wordOf(B, s, f ? stateOf(B, f) : us.some((u) => u.side === s && u.lane === l && u.st === 'rout') ? 'rout' : 'none'); }),
+      // why a wavering front wavers, in two words, and whether a wall is counted in a side's number here
+      fear: both((s) => { const f = front(B, s, l); return f && f.wav ? FEAR[mainBlame(f)] || '' : ''; }), walled: both((s) => us.some((u) => u.side === s && u.lane === l && u.st === 'ok' && onWall(B, u))),
       melee: engaged(B, front(B, 0, l), front(B, 1, l)),
       ward: both((s) => secs(B, L.ward[s])), burning: secs(B, L.fire),
       wall: w ? { side: w.side, share: w.max[l] ? w.hp[l] / w.max[l] : 0, stands: w.hp[l] > 0, gate: l === 1 } : null,

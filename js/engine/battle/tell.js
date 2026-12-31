@@ -1,8 +1,8 @@
 // The battle in words, all of it read from what is really there: who a company is, how each lane stands, one sentence for this
 // moment, and afterwards why it ended as it did (from B.tale, which the rules write down as things happen).
 import { K, XP, TPS, G } from '../data/combat.js';
-import { NOW, WHY, MOMENT, WHO, companyName, companyKind, fill } from '../data/battle-lines.js';
-import { front, reserves, laneHas, worth, onWall, inYard, keeps, wallOf, gateOpen, depth, inMelee } from './core.js';
+import { NOW, WHY, MOMENT, WHO, GREY, companyName, companyKind, fill } from '../data/battle-lines.js';
+import { front, inMelee, reserves, laneHas, worth, onWall, inYard, keeps, wallOf, gateOpen, depth } from './core.js';
 
 export function titleOf(B, u) {
   const kind = companyKind(u.type);
@@ -20,8 +20,12 @@ export function weight(B, s, l) {
 }
 export function edge(a, b) { return a > b * 1.2 ? 'ours' : b > a * 1.2 ? 'theirs' : 'even'; }
 
-const LANES = [0, 1, 2];
+const LANES = [0, 1, 2], isDead = (B) => B.sides[1].persona === 'grey';
+const NOW_GREY = Object.assign({}, NOW, GREY.NOW);
 export function sayOf(B) {
+  return sayWith(B, isDead(B) ? NOW_GREY : NOW);
+}
+function sayWith(B, NOW) {
   if (B.res) return NOW.over;
   if (B.phase !== 'fight' || B.tick < K.FORM) return NOW.forming;
   // who can be sent now, and whether more are on their way: nobody is told to send men they do not have
@@ -67,20 +71,31 @@ export function whyOf(B) {
   if (B.set.lines) return standWhy(B, won);
   if (reason === 'dusk') return w ? (won ? WHY.dusk.wall : WHY.dusk.lostWall) : won ? WHY.dusk.won : WHY.dusk.lost;
   if (reason === 'dawn') return won ? WHY.dawn.won : WHY.dawn.lost;
-  if (reason === 'retreat' && !first) return won ? WHY.quit : WHY.left;
-  if (reason === 'retreat' && !won) return B.res.resolve[0] > B.set.breakAt[0] + 0.15 ? WHY.left : WHY.leftLate;
+  if (reason === 'retreat' && !won) return backWhy(B, first);
+  if (reason === 'retreat' && !first) return WHY.quit;
   if (!first) return won ? WHY.plain.foe : WHY.plain.own;
-  const cause = WHY[first[5]] ? first[5] : 'worn', l = first[3];
-  let a = fill(WHY.first[own], l), b = fill(WHY[cause][own], l, 0, who(first[6])), c = '';
+  const cause = WHY[first[5]] ? first[5] : 'worn', l = first[3], say = (k) => (won && isDead(B) && GREY.WHY[k]) || WHY[k][own];
+  let a = fill(say('first'), l), b = fill(say(cause), l, 0, who(first[6])), c = '';
   b = b.charAt(0).toLowerCase() + b.slice(1);
   // what made it final: the truest of these that has not been said yet
   const S = B.sides[loser], V = B.sides[1 - loser], left = B.units.some((u) => u.side === loser && u.row === 2 && u.st === 'ok') || S.wait.length > 0, next = mine.find((x) => x[3] !== l);
-  if (V.val0 > S.val0 * 1.35) c = WHY.numbers[own];
-  else if (cause !== 'struck' && B.tale.some((x) => x[1] === 'struck' && x[2] === loser && x[0] <= first[0] + 150)) c = WHY.captain[own];
-  else if (won && (V.reads || 0) >= 5) c = WHY.read.foe;
-  else if (!left && (reason === 'rout' || reason === 'destroyed')) c = WHY.noReserve[own];
-  else if (next) c = fill(WHY.spread[own], next[3]).replace(/^A/, 'a');
+  if (V.val0 > S.val0 * 1.35) c = say('numbers');
+  else if (cause !== 'struck' && B.tale.some((x) => x[1] === 'struck' && x[2] === loser && x[0] <= first[0] + 150)) c = say('captain');
+  else if (won && (V.reads || 0) >= 5) c = say('read');
+  else if (!left && (reason === 'rout' || reason === 'destroyed')) c = say('noReserve');
+  else if (next) c = fill(say('spread'), next[3]).replace(/^A/, 'a');
   return a + ', ' + b + (c ? ', ' + c : '') + '.';
+}
+// The worst a dragon or a firestorm did to this side; the dragon before any fire
+const burntOf = (B, s) => B.tale.filter((x) => x[1] === 'burnt' && x[2] === s).sort((a, b) => (b[5] === 'drake') - (a[5] === 'drake') || b[6] - a[6])[0] || null;
+// You called them back: what had happened by then, and how it stood
+function backWhy(B, first) {
+  const S = WHY.back, fire = burntOf(B, 0), [r, t] = B.res.resolve, met = B.units.some((u) => u.side === 0 && u.meleeT > 0) || B.sides[0].lost > 0;
+  let a = S.plain;
+  if (fire) a += fill(S[fire[5]], fire[3]).trimEnd() + (!first || first[0] < fire[0] ? '' : first[3] === fire[3] ? S.andIt : fill(S.andBroke, first[3]));
+  else if (first) a += fill(S.broke, first[3]);
+  else if (!met) return a + S.early;
+  return a + '.' + (r <= B.set.breakAt[0] + 0.15 ? S.late : r > t + 0.08 ? S.ahead : t > r + 0.08 ? S.behind : S.even);
 }
 // The last stand is told by its lanes: what was held, and how far back.
 function standWhy(B, won) {
@@ -99,15 +114,19 @@ export function turnsOf(B) {
     if (k === 'charge') w = who(x[6]);
     if (k === 'through') w = who(x[6]);
     if (B.set.lines && MOMENT.stand[k]) { const text = fill(MOMENT.stand[k], x[3]); if (!took[text]) { took[text] = 1; out.push({ at: x[0], t: Math.floor(x[0] / TPS), lane: x[3] < 0 ? null : x[3], text }); } return; }
+    if (k === 'burnt') { k = x[5]; w = String(x[6]); }
     if (k === 'rebuff') { side = side === 'own' ? 'foe' : 'own'; w = who(x[6]); }
-    const text = fill(MOMENT[k][side], x[3], x[3], w);
+    const text = fill((side === 'foe' && isDead(B) && GREY.MOMENT[k]) || MOMENT[k][side], x[3], x[3], w);
     if (took[text]) return;
     took[text] = 1; out.push({ at: x[0] + (k === 'broke' ? 0.5 : 0), t: Math.floor(x[0] / TPS), lane: x[3] < 0 ? null : x[3], text });
   };
   const broke = T0.filter((x) => x[1] === 'broke' && x[2] === loser), first = broke[0];
-  if (B.set.lines) { for (const k of ['lost', 'gate', 'wall', 'struck']) for (const x of T0) if (x[1] === k && x[2] === 1 - B.set.attacker) take(x); return out.sort((a, b) => a.at - b.at).map((x) => ({ t: x.t, lane: x.lane, text: x.text })); }
+  if (B.set.lines) { for (const k of ['lost', 'gate', 'wall', 'struck']) for (const x of T0) if (x[1] === k && x[2] === 1 - B.set.attacker) take(x); take(burntOf(B, 0)); take(burntOf(B, 1)); return out.sort((a, b) => a.at - b.at).map((x) => ({ t: x.t, lane: x.lane, text: x.text })); }
   for (const k of ['through', 'gate', 'struck', 'trap']) if (out.length < 1) take(T0.find((x) => x[1] === k && x[2] === loser));
-  if (first) { take(first); if (first[5] === 'charge') take(T0.filter((x) => x[1] === 'charge' && x[2] === loser && x[3] === first[3] && x[0] <= first[0]).pop()); }
+  take(burntOf(B, loser));
+  if (first) take(first);
+  take(burntOf(B, 1 - loser));
+  if (first) { if (first[5] === 'charge') take(T0.filter((x) => x[1] === 'charge' && x[2] === loser && x[3] === first[3] && x[0] <= first[0]).pop()); }
   take(T0.find((x) => x[1] === 'rebuff' && x[2] === loser));
   take(broke[broke.length - 1]);
   take(T0.find((x) => x[1] === 'last' && x[2] === loser));

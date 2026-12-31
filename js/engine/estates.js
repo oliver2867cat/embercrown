@@ -4,9 +4,9 @@ import { action, init, step, on, emit, clamp, say, cue, tell, raise } from './co
 import { chance } from './rng.js';
 import { ESTATES } from './data/ids.js';
 import { FAVOUR, FAVOUR_EVERY } from './data/favours.js';
-import { RANKS } from './data/ranks.js';
+import { RANKS, RANK_LORDS, RANK_MARRIAGE } from './data/ranks.js';
 import { difficulty, START, VOW } from './data/difficulty.js';
-import { blest, heldIds, lawOf, estateTargets, estateWhy, estateStep, moved, manpowerCap, manpowerRegen, rankOf, armyLimits, vowEstate } from './ledger.js';
+import { blest, heldIds, lawOf, estateTargets, estateWhy, estateStep, moved, manpowerCap, manpowerRegen, rankOf, titleShift, armyLimits, vowEstate } from './ledger.js';
 import { lacking, nameOf, seasonsText, round1 } from './provinces-info.js';
 
 export const BOON_AT = 75, CRISIS_AT = 25;
@@ -137,20 +137,23 @@ export function nameInfo(S) {
       text: ['It keeps provinces quiet, conquered ones most of all. It fades a little every year.', d > 70 ? 'The Commons and the Lords are both afraid of you.' : d > 40 ? 'The Commons are afraid of you.' : 'The Lords respect a firm hand.'] },
   };
 }
-export function rankInfo(S) {
+// from: the rank held before, for the page that announces a new title: `news` is what it changes
+export function rankInfo(S, from) {
   const r = rankOf(S), now = RANKS[r.rank], next = RANKS[r.rank + 1] || null, lim = armyLimits(S), own_ = heldIds(S).length, counted = Math.floor(r.vassals / 2);
   const armies = (n, size) => (n === 1 ? 'One army' : n === 2 ? 'Two armies' : 'Three armies') + ' of up to ' + size + ' companies';
   const g = [];
   if (next) {
     if (next.armies > now.armies) g.push('A second army');
     if (next.size > now.size) g.push('Armies hold ' + (next.size - now.size === 1 ? 'one more company' : next.size - now.size + ' more companies'));
-    g.push('Lords +3, for as long as you hold it');
+    g.push('Lords +' + RANK_LORDS + ', for as long as you hold it');
+    g.push('An offer of marriage counts ' + RANK_MARRIAGE + ' more with every house');
   }
   return {
     rank: r.rank, title: now.title, next: next && next.title, count: r.n,
     needs: next ? [{ text: 'Provinces', have: r.n, want: next.min, met: r.n >= next.min, note: counted ? own_ + ' of your own, and ' + counted + ' for the land of your vassals' : 'Two provinces held by a vassal count as one.',
       sum: 'You have ' + r.n + (counted ? ': ' + own_ + ' of your own, and ' + counted + ' for the land of your vassals.' : '.') }] : [],
-    grants: g, holds: [armies(lim.armies, lim.size)],
+    grants: g, holds: [armies(lim.armies, lim.size)].concat(r.rank ? ['Lords +' + RANK_LORDS * r.rank, 'An offer of marriage counts ' + RANK_MARRIAGE * r.rank + ' more'] : []),
+    news: r.rank ? titleShift(S, Math.max(0, Math.min(r.rank - 1, from === undefined ? r.rank - 1 : from)), r.rank) : [],
   };
 }
 export { armyLimits, rankOf };

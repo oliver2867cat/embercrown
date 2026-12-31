@@ -60,8 +60,8 @@ export function normalize(B, ev) {
       if (!ef) { for (const v of B.units) if (v.side === e && v.lane === tl && v.st === 'ok' && v.row !== 2) { ef = v; break; } }
       const of = front(B, s, tl);
       u.lane = tl; u.post = 'adv'; u.run = 0;
-      if (of) { u.row = 3; u.y = ef.y; shock(B, ef, K.FLANK_SHOCK); ef.flankT = t; blow(B, e, tl, 'flank', u.type); ev.push({ k: 'flank', u: u.id, target: ef.id, l: tl }); }
-      else { u.row = 0; const past = s === 0 ? u.y >= ef.y : u.y <= ef.y; if (past) { u.y = ef.y; shock(B, ef, K.FLANK_SHOCK); blow(B, e, tl, 'flank', u.type); ev.push({ k: 'flank', u: u.id, target: ef.id, l: tl, rear: true }); } }
+      if (of) { u.row = 3; u.y = ef.y; shock(B, ef, K.FLANK_SHOCK, true, 'flank'); ef.flankT = t; blow(B, e, tl, 'flank', u.type); ev.push({ k: 'flank', u: u.id, target: ef.id, l: tl }); }
+      else { u.row = 0; const past = s === 0 ? u.y >= ef.y : u.y <= ef.y; if (past) { u.y = ef.y; shock(B, ef, K.FLANK_SHOCK, true, 'flank'); blow(B, e, tl, 'flank', u.type); ev.push({ k: 'flank', u: u.id, target: ef.id, l: tl, rear: true }); } }
       continue;
     }
     if (u.post === 'charge' && !front(B, e, u.lane)) { u.post = 'adv'; u.run = 0; }

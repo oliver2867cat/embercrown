@@ -46,7 +46,7 @@ sheet({
   render(s, u, a) {
     const I = ask('provinceInfo', null, S, a[0]);
     if (!I) return para('No map shows it.');
-    return '<div class="prov-sheet">' + banner(I) + (I.yours ? mine(I) : (I.garrison ? section('Who guards it', '<div class="panel">' + para(I.garrison.text) + '</div>') : '') + section('What stands there', plots(I))) + nature(I) + '</div>';
+    return '<div class="prov-sheet">' + banner(I) + (I.scar ? '<p class="scar">' + icon(I.scar.k === 'burned' ? 'firestorm' : 'warning', { size: 18 }) + '<span>' + esc(I.scar.text) + '</span></p>' : '') + (I.yours ? mine(I) : (I.garrison ? section('Who guards it', '<div class="panel">' + para(I.garrison.text) + '</div>') : '') + section('What stands there', plots(I))) + nature(I) + '</div>';
   },
   foot(s, u, a) {
     const I = ask('provinceInfo', null, S, a[0]), other = I && !I.yours && I.owner !== 'grey' && S.houses && S.houses[I.owner] && has('sheet', 'house');

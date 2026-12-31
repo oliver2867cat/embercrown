@@ -69,6 +69,7 @@ canvas { touch-action: none; }
 .top-net { min-height: 1.2em; color: var(--ink-3); }
 .top-net.good, .good > .effect-text, .stat-delta.good { color: var(--good); }
 .top-net.bad, .bad > .effect-text, .stat-delta.bad { color: var(--bad); }
+#top.bare .top-stock { visibility: hidden; }        /* before the first council */
 .top-stock.dry .figure { color: var(--bad); animation: ec-pulse 1800ms ease-in-out infinite; animation-play-state: var(--ambient-play); }
 .top-menu { color: var(--ink-2); }
 .top-date:active, .top-stock:active { background: var(--stone-3); }

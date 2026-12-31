@@ -4,7 +4,7 @@ import { K, G, DT, WALL } from '../data/combat.js';
 import {
   T, rr, clamp, setDepth, depth, front, support, reserves, isOpen, isHol, isRanged, morCap, resolve, onWall, fatEnv, snuffed, note,
 } from './core.js';
-import { breakBatch } from './morale.js';
+import { breakBatch, drain, blameLoss, forgive } from './morale.js';
 import { addUnit } from './setup.js';
 import { normalize, moveLane, moveOthers } from './move.js';
 import { fightLane, shoot } from './fight.js';
@@ -92,7 +92,7 @@ function upkeep(B, ev) {
     B.sides[s].deep = at >= 0 ? 1 : 0;
   }
   for (const u of B.units) {
-    if (u.st !== 'ok') { u.lossT = u.lossM = u.dealtT = 0; continue; }
+    if (u.st !== 'ok') { u.lossT = u.lossM = u.dealtT = 0; u.lossB = 0; continue; }
     const ty = T(u), s = u.side, fighting = u.meleeT === t;
     // fatigue
     if (ty.sta) {
@@ -112,23 +112,24 @@ function upkeep(B, ev) {
         if (u.row === 0 && fighting) { const sp = support(B, s, u.lane); if (sp && !isRanged(sp)) m *= K.RANKS_BEHIND; }
         if (B.sides[s].cmd.st === 'ok' && B.sides[s].cmd.lane === u.lane && !ty.paid) m *= K.BANNER;
         if (onWall(B, u)) m *= WALL.MOR;
-        u.mor -= m;
+        u.mor -= m; blameLoss(u, m);
       }
       if (u.dealtT > 0 && !isOpen(B, u)) u.mor += K.M_WIN * u.dealtT;
-      if (u.flankT === t) u.mor -= K.FLANK_DRAIN * DT;
-      if (u.fat >= K.SPENT_AT) u.mor -= K.SPENT_DRAIN * DT;
-      if (ty.paid && res[s] < K.PAID_AT) u.mor -= K.PAID_DRAIN * DT;
-      if (u.coldT === t && !ty.embersteel) u.mor -= K.GREY_COLD * DT;
-      if (snuffed(B, u)) u.mor -= K.PALL_DRAIN * DT;
-      if (deep[s]) u.mor -= K.BASE_DRAIN * DT;
+      if (u.flankT === t) drain(u, 'flank', K.FLANK_DRAIN);
+      if (u.fat >= K.SPENT_AT) drain(u, 'tired', K.SPENT_DRAIN);
+      if (ty.paid && res[s] < K.PAID_AT) drain(u, 'paid', K.PAID_DRAIN);
+      if (u.coldT === t && !ty.embersteel) drain(u, 'fear', K.GREY_COLD);
+      if (snuffed(B, u)) drain(u, 'fear', K.PALL_DRAIN);
+      if (deep[s]) drain(u, 'back', K.BASE_DRAIN);
       else if (t - u.meleeT > K.REGEN_AFTER_MELEE && t - u.shotT > K.REGEN_AFTER_SHOT) u.mor += K.REGEN * DT;
       const cap = morCap(u);
       if (u.mor > cap) u.mor = cap;
       if (u.unb > t && u.mor < 1) u.mor = 1;
+      if (u.blame && t % 10 === 0) forgive(u);
       const wav = u.mor < K.WAVER + (u.wav ? 5 : 0) ? 1 : 0;      // for the screen: a unit is steady again only 5 points later
       if (wav !== u.wav) { u.wav = wav; ev.push({ k: wav ? 'waver' : 'steady', u: u.id, l: u.lane }); }
     } else if (ty.mor && u.row === 2) { const lim = morCap(u) * K.RESERVE_CAP; if (u.mor < lim) u.mor = Math.min(lim, u.mor + K.REGEN_RESERVE * DT); }
-    u.lossT = 0; u.lossM = 0; u.dealtT = 0;
+    u.lossT = 0; u.lossM = 0; u.dealtT = 0; u.lossB = 0;
     if ((t + u.i * 13) % K.TIDE_T === 0) u.luck = rr(B, K.TIDE_LO, K.TIDE_HI);
     // a wavering unit under pressure may break at any moment
     if (ty.mor && u.row !== 2 && (t + u.i * 7) % 10 === 0 && u.mor > 0 && u.mor < K.SHAKY && u.unb <= t && (fighting || t - u.shotT < 30)

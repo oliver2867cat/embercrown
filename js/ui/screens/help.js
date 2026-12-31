@@ -1,6 +1,6 @@
 // How to rule, the season sheet, and the lesson bubble. Help says nothing that the story has not said yet: a topic about
 // something locked is not in the list until it opens.
-import { S, U, settings, sheet, command, dialogDef, dispatch, afterRender, set, render } from '../app.js';
+import { S, U, settings, sheet, command, dialogDef, dispatch, afterRender, set, render, matter } from '../app.js';
 import { E, ask } from '../../engine-entry.js';
 import { btn, foot, row, rows, section, para, seal, say, esc, icon, chip, meter, moreChip } from '../dom.js';
 import { newsList } from './cards.js';
@@ -19,7 +19,7 @@ const TOPICS = [
   ['council', 'The council', 'Four people sit at your table. Each sees to a part of the realm for as long as they serve you well enough, and each will tell you what they would do. They like to be heard.\nThey do not agree, they are not always right, and they are not all fond of each other.', () => ''],
   ['whispers', 'The Whisper Ledger', 'The ledger keeps what is said about one night, line by line, under the name of whoever it concerns. It does not say what is true. That is for you.\nOnce a season you may have somebody looked into. When you are sure, you may accuse them, and then you had better be right.', () => '', () => !!ask('ledgerInfo', null, S)],
   ['map', 'The map', 'Each town and its land is a province. The burning lines are your borders. Tap a province to see who holds it, how its people feel, and what may be built there.\nUnrest above 50 is trouble and above 75 is close to revolt. Food, light taxes, a garrison and time all bring it down.', () => ''],
-  ['host', 'Armies and battles', 'An army is made of companies. Fill its ranks where you have barracks, then send it across the map one province at a time.\nA battle has three lanes. Foot soldiers stand in front and archers behind. Spears that hold their ground stop a charge, horsemen ride down archers, and a line that is struck from the side does not stand for long. A wall counts for whoever stands on it, until it breaks.\nIf the battles go too fast for you, the menu can stop the clock at every warning.', () => show(beatsHtml()), () => open('host')],
+  ['host', 'Armies and battles', 'An army is made of companies. Fill its ranks where you have barracks, then send it across the map one province at a time.\nA battle has three lanes. Foot soldiers stand in front and archers behind. Spears that hold their ground stop a charge, horsemen ride down archers, and a line that is struck from the side does not stand for long. A wall counts for whoever stands on it, until it breaks. As long as it counts, a small wall stands beside the number.\nThe dots beside a company show what it has learned by fighting: trained, veteran, elite. With every dot it hits harder, tires later and stands longer.\nEmber can be burned in a battle, and what is burned is gone from your store. Firestorm burns their men where they stand, two seconds later, and some of yours if they are fighting there. Ward shelters one part of your line from fire, arrows and charges for ten seconds. Courage keeps your whole line from running for six seconds.\nIf the battles go too fast for you, the menu can stop the clock at every warning.', () => show(beatsHtml()), () => open('host')],
   ['threat', 'When somebody comes for your land', 'They are seen a season before. The map shows an arrow, and the news says how many are coming, who stands there, and what would turn them back: more companies, higher walls, a gift, or peace.\nIf they come all the same, and the town has no walls, your army there fights them. You can take command yourself, or leave it to your captains.\nWalls hold them off for a season or more: that is a siege. If your army is shut in, tap the town, then Break out, and it fights them before the gate. An army of yours from outside can beat them, too. Cinderfell is the one place that you must not lose.', () => ''],
   ['envoys', 'Envoys', 'The other houses remember how you have treated them. An envoy can carry a gift, a truce, a pact or a demand, and the odds are written down before you send anybody.\nA friend at your border is worth more than a wall.', () => '', () => open('envoys')],
   ['hearth', 'The Hearth', 'The fire under your hall gives a little Ember every season. The Hearthwarden can ask things of it: a better harvest, a quiet realm, a sight of far places. Each asks for Ember, and Ember is slow to come.', () => '', () => open('hearth')],
@@ -49,7 +49,7 @@ sheet({
       (bad.length ? section('What threatens you', '<div class="before threats">' + rows(bad) + '</div>') : '') +
       section('The news at dawn', R && R.lines.length ? newsList(R.lines) : '<p class="quiet-line">Nothing worth waking you for.</p>') +
       (soon.length ? section('Finished by the end of the season', para(soon.map(f => f.text).join('\n'))) : '') +
-      (K ? section('Your crown', rows([row({ lead: seal('crown', { size: 44, charge: S.opts.sigil }), title: K.title.charAt(0).toUpperCase() + K.title.slice(1), sub: K.holds.join('. ') + '.' }),
+      (K ? section('Your crown', rows([row({ lead: seal('crown', { size: 44, charge: S.opts.sigil }), title: K.title.charAt(0).toUpperCase() + K.title.slice(1), sub: K.holds[0] + '.', u: 'sheet:rank', go: true }),
         K.next ? row({ title: 'Next: ' + K.next, sub: need ? need.note : '', value: need ? need.have + ' of ' + need.want : undefined }) : '']) + (need ? '<p class="small aside-note">Counted in provinces held.</p>' : '')) : '') +
       rows([row({ title: 'Read the chronicle', u: 'sheet:chronicle', go: true })]);
   },
@@ -59,7 +59,7 @@ sheet({
 // A lesson is one line beside the thing it speaks of. It covers nothing it speaks of, blocks nothing, and never lies over a
 // card (a battle is the exception: that is where its lessons are). Places are marked with data-lesson; what has a command of
 // its own is found by that.
-const HOME = { top: '#top', season: '.season-btn', 'battle:line': '#battle .bs-block.mine', 'battle:go': '#battle .bs > .foot', 'battle:lanes': '#battle .bt-lanes', 'battle:orders': '#battle .bt-orders.base', 'battle:warning': '#battle .bt-ticker.warn' };
+const HOME = { top: '#top', season: '.season-btn', 'battle:line': '#battle .bs-block.mine', 'battle:go': '#battle .bs > .foot', 'battle:lanes': '#battle .bt-lanes', 'battle:orders': '#battle .bt-orders.base', 'battle:warning': '#battle .bt-ticker.warn', 'battle:powers': '#battle .bt-orders.powers', 'battle:dragon': '#battle [data-o="drake"]' };
 let teaching = null, box = null, ring = null, waited = 0;
 function find(at) {
   const safe = at.replace(/["\\]/g, ''), el = document.querySelector('[data-lesson="' + safe + '"]') || document.querySelector(HOME[at] || '#stage [data-u="' + safe + '"]');
@@ -80,9 +80,9 @@ function bring(l) {
   if (!el || brought.has(l.id)) return;
   brought.add(l.id);
   const top = el.getBoundingClientRect().top - w.top;
-  if (w.pane && (!inView(el) || top > 0.42 * (w.bottom - w.top))) w.pane.scrollTop += el.getBoundingClientRect().top - w.top - 76;
+  if (w.pane && (!inView(el) || top > 0.42 * (w.bottom - w.top))) w.pane.scrollTop += el.getBoundingClientRect().top - w.top - (l.at === 'battle:line' && box ? box.offsetHeight + 28 : 76);        // that lesson lies at the top of the page, and its line stands below it
 }
-function put() { if (!box) return; box.remove(); ring.remove(); box = ring = teaching = null; }
+function put() { document.getElementById('stage').classList.remove('taught'); if (!box) return; box.remove(); ring.remove(); box = ring = teaching = null; }
 function lay() {
   if (!teaching) return;
   const el = find(teaching.at);
@@ -99,14 +99,29 @@ function lay() {
   box.style.bottom = above ? stage.bottom - edge + 12 + 'px' : 'auto';
   box.style.setProperty('--x', x - 12 + 'px');
 }
+// What a lesson points to may still be rising into its place, and may grow or shrink while the lesson stands (a warning with an advice of
+// one line, then of two): so it is looked at for as long as the lesson is there, and the frame goes with it.
+let followed = null;
+function follow() {
+  if (followed) return;
+  let last = '', n = 0;
+  followed = () => {
+    if (!teaching || !box) { followed = null; return; }
+    if (n++ < 40 || n % 4 === 0) { const el = find(teaching.at), r = el && el.getBoundingClientRect(), now = r ? [r.left, r.top, r.width, r.height, box.offsetHeight].map(v => Math.round(v * 2)).join() : ''; if (now !== last) { last = now; lay(); } }
+    requestAnimationFrame(followed);
+  };
+  requestAnimationFrame(followed);
+}
+// A lesson may lie over a card if it belongs to that very matter: then the answers wait until it has been read.
+const onCard = v => (v.card === 'decision' ? (S.court[matter()] || {}).id || null : null);
 function teach(v) {
+  const over = S && onCard(v);
   const panel = document.querySelector('#screen .mp');
-  const free = S && !S.over && settings.lessons && !U.sheets.length && !(U.tab === 'realm' && U.realm && U.realm.law) && (v.card ? v.card === 'battle' : !(panel && panel.offsetHeight)) && !document.querySelector('.curtain') && document.getElementById('dialog').hidden;
-  const next = !free ? null : ask('lessons', [], S).filter(l => { const el = find(l.at); return el && (inView(el) || !brought.has(l.id)); })[0];
+  const free = S && !S.over && settings.lessons && !U.sheets.length && !(U.tab === 'realm' && U.realm && U.realm.law) && (v.card ? v.card === 'battle' || !!over : !(panel && panel.offsetHeight)) && !document.querySelector('.curtain') && document.getElementById('dialog').hidden;
+  const next = !free ? null : ask('lessons', [], S).filter(l => { const el = (!over || l.card === over) && find(l.at); return el && (inView(el) || !brought.has(l.id)); })[0];
   if (!next) { put(); if (S && document.querySelector('.curtain') && !waited) waited = setTimeout(() => { waited = 0; render(); }, 1700); return; }
   if (!teaching || teaching.id !== next.id) {
     put();
-    bring(next);
     teaching = next;
     const stage = document.getElementById('stage');
     ring = Object.assign(document.createElement('i'), { className: 'lesson-ring' });
@@ -114,8 +129,10 @@ function teach(v) {
     box.setAttribute('role', 'note');
     box.innerHTML = '<div class="lesson-said">' + seal(next.seat, { size: 36 }) + '<p>' + say(next.text) + '</p></div><div class="lesson-acts">' + btn({ kind: 'quiet', label: 'Skip the lessons', u: 'confirm:skiplessons' }) + btn({ label: 'Got it', u: 'lesson:ok' }) + '</div>';
     stage.appendChild(ring); stage.appendChild(box);
-    requestAnimationFrame(lay); setTimeout(lay, 320);          // what it points to may still be finding its place
+    bring(next);
+    follow();
   }
+  document.getElementById('stage').classList.toggle('taught', !!over);
   lay();
 }
 afterRender(teach);

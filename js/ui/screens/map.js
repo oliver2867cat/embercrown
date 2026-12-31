@@ -40,7 +40,7 @@ function remember(o) { U.map = Object.assign(U.map || {}, table.cam, o); saveU()
 // ---------------------------------------------------------------------------------------------
 // The panel
 const relation = o => { const h = S.houses && S.houses[o]; return h && STAND[h.status] ? { text: STAND[h.status][0], tone: STAND[h.status][1], icon: 'envoy' } : null; };
-const strength = a => { const z = sizeOf(S, a); return a.owner === 'player' ? count(z.n) : z.n ? 'About ' + count(z.n) + ', by the Marshal\u2019s reckoning' : 'Nobody has counted it'; };
+const strength = a => { const z = sizeOf(S, a); return a.owner === 'player' ? count(z.n) : (z.line || (z.n ? 'About ' + count(z.n) : 'Nobody has counted it')).replace(/'/g, '\u2019'); };
 const armyRow = a => '<button type="button" class="mp-army"' + tap({ u: 'select:army:' + a.id }) + '>' + sigil(a.owner === 'rebels' ? 'unknown' : a.owner, { size: 28, charge: a.owner === 'player' ? S.opts.sigil : undefined }) +
   '<span class="mp-army-text"><b>' + esc(cap(a.name || 'army of ' + houseName(S, a.owner)).replace(/'/g, '\u2019')) + '</b><span>' + esc(strength(a).split(',')[0]) + (a.owner === 'player' ? (a.siege ? ' \u00B7 at a siege' : a.moved ? ' \u00B7 has marched' : ' \u00B7 ready') : '') + '</span></span>' + icon('chevron-right', { size: 18, cls: 'row-go' }) + '</button>';
 
@@ -67,7 +67,7 @@ function provincePanel(id) {
   }
   const ring = besieger && yours ? list2(ask('dangers', [], S)).find(d => d && d.p === id && d.k === 'siege' && d.brief) : null;
   const line = besieger ? '<p class="mp-line' + (ring ? ' threat' : '') + (besieger.owner === 'player' ? '' : ' bad') + '">' + icon('siege', { size: 18 }) + '<span>' + esc(besieger.owner === 'player' ? 'Your army lies before its walls.' : cap(houseName(S, besieger.owner)) + ' ' + (/s$|kin$/.test(houseName(S, besieger.owner)) ? 'have laid' : 'has laid') + ' siege to it.') + (ring ? '<small>' + esc(ring.brief) + '</small>' : '') + '</span></p>'
-    : I.mist && I.mist.step >= 2 && I.mist.text ? '<p class="mp-line' + (I.mist.step >= 3 ? ' bad' : '') + '">' + icon('fog', { size: 18 }) + '<span>' + esc(I.mist.text) + '</span></p>'
+    : I.mist && I.mist.step >= 2 && I.mist.text ? '<p class="mp-line' + (I.mist.step >= 3 ? ' bad' : '') + '">' + icon('fog', { size: 18 }) + '<span>' + esc(I.mist.brief || I.mist.text) + '</span></p>'
     : I.crew ? '<p class="mp-line">' + icon('build', { size: 18 }) + '<span>' + esc(I.crew.text) + '</span></p>' : '';
   const trouble = dead || besieger ? [] : list2(ask('dangers', [], S)).filter(d => d && d.p === id && !(I.mist && /mist|fall|grey/.test(d.k || ''))).slice(0, 2);
   // the way out of a place that cannot be held
@@ -87,7 +87,7 @@ function provincePanel(id) {
     if (!r) acts.push(btn({ label: dead ? 'What is known' : 'Province', u: 'sheet:province:' + id }));
   }
   return '<div class="mp-head">' + iconBtn({ icon: 'chevron-left', label: 'Previous province', u: 'step:-1' }) + '<div class="mp-names"><h2>' + esc(D.name) + '</h2><p>' + (dead ? 'The Grey \u00B7 dead land' : esc(holder) + ' \u00B7 ' + TERRAIN[D.terrain] + (seat ? (yours && id === 'cinderfell' ? ' \u00B7 your seat' : !yours && root && root.clientWidth < 380 ? '' : ' \u00B7 a seat') : '')) + '</p></div>' +
-    iconBtn({ icon: 'chevron-right', label: 'Next province', u: 'step:1' }) + iconBtn({ icon: 'close', label: 'Put it away', u: 'select:none' }) + '</div>' + chips(list, { rows: 2 }) + line + trouble.map(d => '<p class="mp-line threat' + (d.bad || d.fatal ? ' bad' : '') + '">' + icon('warning', { size: 18 }) + '<span>' + esc(d.text) + (d.brief ? '<small>' + esc(d.brief) + '</small>' : '') + '</span></p>').join('') + here.slice(0, 3).map(armyRow).join('') + leave + '<div class="mp-acts n' + acts.length + '">' + acts.join('') + '</div>';
+    iconBtn({ icon: 'chevron-right', label: 'Next province', u: 'step:1' }) + iconBtn({ icon: 'close', label: 'Put it away', u: 'select:none' }) + '</div>' + chips(list, { rows: 2 }) + (I && I.scar && !dead ? '<p class="mp-line scar">' + icon(I.scar.k === 'burned' ? 'firestorm' : 'warning', { size: 18 }) + '<span>' + esc(I.scar.text) + '</span></p>' : '') + line + trouble.map(d => '<p class="mp-line threat' + (d.bad || d.fatal ? ' bad' : '') + '">' + icon('warning', { size: 18 }) + '<span>' + esc(d.text) + (d.brief ? '<small>' + esc(d.brief) + '</small>' : '') + '</span></p>').join('') + here.slice(0, 3).map(armyRow).join('') + leave + '<div class="mp-acts n' + acts.length + '">' + acts.join('') + '</div>';
 }
 
 // an army shut in by a siege has one way out, and it is through its own gate
@@ -100,8 +100,8 @@ function roadTo(a, m) {
 }
 const KIND = { march: p => 'March to ' + p, mist: p => 'March into the mist at ' + p, attack: p => 'Attack ' + p, siege: p => 'Lay siege to ' + p };
 function armyPanel(a, moves, to) {
-  const yours = a.owner === 'player', z = siegeOf(S, a), at = placeName(a.at), I = ask('armyInfo', {}, S, a.id);
-  const head = '<div class="mp-head">' + sigil(a.owner === 'rebels' ? 'unknown' : a.owner, { size: 40, charge: yours ? S.opts.sigil : undefined }) + '<div class="mp-names left"><h2>' + esc(cap(a.name || 'army of ' + houseName(S, a.owner)).replace(/'/g, '\u2019')) + '</h2><p>' +
+  const yours = a.owner === 'player', called = cap(a.name || 'army of ' + houseName(S, a.owner)).replace(/'/g, '\u2019'), z = siegeOf(S, a), at = placeName(a.at), I = ask('armyInfo', {}, S, a.id);
+  const head = '<div class="mp-head">' + sigil(a.owner === 'rebels' ? 'unknown' : a.owner, { size: 40, charge: yours ? S.opts.sigil : undefined }) + '<div class="mp-names left' + (called.length > 21 ? ' long' : '') + '"><h2>' + esc(called) + '</h2><p>' +
     esc(yours ? count(a.units.length) + ' at ' + at : cap(houseName(S, a.owner)) + ' \u00B7 at ' + at) + '</p></div>' + iconBtn({ icon: 'close', label: 'Put it away', u: 'select:prov:' + a.at }) + '</div>';
   if (!yours) {
     const known = S.houses && S.houses[a.owner], r = enemyOf(S, a.owner) && has('sheet', 'attack') ? reacher({ id: a.at }) : null;
@@ -111,8 +111,8 @@ function armyPanel(a, moves, to) {
     // it can leave by the table too: a place picked there is offered in the place of lifting the siege
     const away = moves.find(m => m.p === to && m.p !== a.at), storm = has('sheet', 'attack') ? { u: 'sheet:attack:' + a.id + ':' + z.p } : { a: { type: 'siege', army: a.id, k: 'assault' } };
     if (away) return head + '<p class="mp-line bad">' + icon('siege', { size: 18 }) + '<span>' + esc('Marching away ends the siege of ' + placeName(z.p) + '.') + '</span></p><div class="mp-acts n1">' + btn({ kind: 'primary', wide: true, label: KIND[away.kind](placeName(to)), u: away.kind === 'march' ? 'marchto:' + a.id + ':' + to : 'sheet:attack:' + a.id + ':' + to }) + '</div>';
-    return head + '<p class="mp-line">' + icon('siege', { size: 18 }) + '<span>' + esc('It lies before ' + placeName(z.p) + '. ' + (z.turns ? cap(z.turns === 1 ? 'one season' : z.turns + ' seasons') + ' so far, and about ' + z.left + ' more.' : 'The siege has just begun.')) + '</span></p>' +
-      '<div class="mp-acts n2">' + btn(Object.assign({ kind: 'primary', label: 'Storm the walls' }, storm)) + btn({ label: 'Lift the siege', a: { type: 'siege', army: a.id, k: 'lift' } }) + '</div>';
+    return head + '<p class="mp-line">' + icon('siege', { size: 18 }) + '<span>' + esc('It lies before ' + placeName(z.p) + '. ' + (z.turns ? cap(z.turns === 1 ? 'one season' : z.turns + ' seasons') + ' so far.' : 'The siege has just begun.') + ' If you only wait, the gates open in about ' + (z.left === 1 ? 'one season' : z.left + ' seasons') + '.') + '</span></p>' +
+      (z.off ? '<p class="mp-line">' + icon('hourglass', { size: 18 }) + '<span>' + esc(z.off) + '</span></p>' : '') + '<div class="mp-acts n2">' + btn(Object.assign({ kind: 'primary', label: 'Storm the walls' }, z.off ? { why: z.off } : storm)) + btn({ label: 'Lift the siege', a: { type: 'siege', army: a.id, k: 'lift' } }) + '</div>';
   }
   const open = has('sheet', 'army') ? btn({ label: 'See its companies', u: 'sheet:army:' + a.id }) : '';
   if (a.moved || !moves.length) return head + '<p class="mp-line">' + icon(a.moved ? 'hourglass' : 'info', { size: 18 }) + '<span>' + esc(a.moved ? 'This army has marched this season.' : I.off || 'There is nowhere it can march from here this season.') + '</span></p>' + (open ? '<div class="mp-acts n1">' + open + '</div>' : '');

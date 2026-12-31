@@ -194,6 +194,12 @@ const known = Object.create(null);          // scene -> 'ready' | the scene that
 
 // A screen's own picture behind its head: the words stand on it and the page scrolls it away.  { scene, html, cls, live: motes }
 export const hero = o => '<div class="' + cx('hero', o.cls) + '">' + art(o.scene, { still: !o.live }) + '<div class="hero-in">' + o.html + '</div></div>';
+// How a battle would go: { percent, word, sure, early }. The number is always there, at the ends too: a word alone was read as a figure of speech.
+export function oddsBar(o) {
+  if (!o || o.early) return '<div class="odds wait' + (o ? ' weighing' : '') + '"><p><b>The captains are weighing it</b></p><span class="odds-bar"><i></i></span></div>';
+  const v = o.percent, w = (o.word === 'Even odds' || o.word === 'Long odds' || o.word === 'Hopeless' ? o.word : o.word + ' victory') + ' \u00B7 ' + v + '%';
+  return '<div class="odds ' + (v >= 62 ? 'fair' : v >= 20 ? 'risky' : 'poor') + (o.sure === false ? ' weighing' : '') + '"><p><b>' + w + '</b><span>' + (o.sure === false ? 'they are still counting' : 'if the captains fight it') + '</span></p><span class="odds-bar" role="img" aria-label="' + w + '"><i style="width:' + Math.max(2, v) + '%"></i></span></div>';
+}
 // A thing (a building, a work, a miracle) struck in metal.  state: done | cur | open | locked | plain
 export const medal = (name, state, size) => '<span class="medal ' + (state || 'plain') + '" style="--m:' + (size || 44) + 'px">' + icon(ICON_FOR[name] || name, { size: Math.round((size || 44) * 0.52) }) + '</span>';
 // What a thing costs, in words, with whatever is short in the colour of a loss.  cost: { gold, grain, mat, ember, seasons }, have: S.res
@@ -246,8 +252,10 @@ export function causeLine(c) {
   return c.line || 'Because you chose \u201C' + c.took + '\u201D' + (c.when ? ' in ' + c.when.charAt(0).toLowerCase() + c.when.slice(1) : '') + '.';
 }
 const LEND = l => 'The bank would lend you ' + l.n + ', at ' + l.rate + '% a season.';
+// An answer that changes no number says so, beside those that do; and when none does, one line says it for all of them.
+const STORY = { text: 'Only the story', tone: 'neutral', icon: 'chronicle', why: 'No number moves. But people remember what you say.' }, FREE = 'Nothing here costs anything. It is about what you say.';
 function option(op, pick, many) {
-  const on = op.id === pick, urged = op.urged || [], list = shown(op.chips), more = op.more && !hidden(), warn = hidden() ? [] : op.warn || [];
+  const on = op.id === pick, urged = op.urged || [], list = op.story && !hidden() ? [STORY] : shown(op.chips), more = op.more && !hidden(), warn = hidden() ? [] : op.warn || [];
   return '<button type="button" class="' + cx('option', on && 'on', op.off && !op.lend && 'off', op.lend && 'lend', pick && !on && 'aside') + '" role="radio" aria-checked="' + on + '" data-u="pick:' + esc(op.id) + '">' +
     '<span class="opt-head"><span class="opt-label">' + say(op.label) + '</span><span class="opt-seals">' + urged.map(u => speaker(u.seat, { size: 28, title: u.name })).join('') + '</span></span>' +
     (op.off ? '<span class="opt-reason">' + icon(op.lend ? 'gold' : 'lock', { size: 16 }) + '<span>' + say(op.off) + (op.lend ? ' ' + LEND(op.lend) : '') + '</span></span>' : '') + (op.hint ? '<span class="opt-hint">' + say(op.hint) + '</span>' : '') +
@@ -266,11 +274,13 @@ function decisionFoot(d, pick) {
 }
 // d: an entry of courtInfo(S). o: { pick: option id or null, count: '1 of 2', charge }
 export function decisionCard(d, o) {
-  const opt = o || {}, many = d.options.length > 3;
+  const opt = o || {}, many = d.options.length > 3, done = d.done;
   return stageCard({
     cls: cx('decision', 'n' + d.options.length, opt.pick && 'picked'), title: d.title, scene: d.scene, look: opt.look, count: opt.count, asks: opt.asks || 'explain', name: opt.name, tip: opt.tip, who: d.speakerName,
     mark: speaker(d.speaker, { size: 44, charge: opt.charge }), ribbon: causeLine(d.cause), text: d.text, foot: decisionFoot(d, opt.pick),
-    answers: '<div class="answers" role="radiogroup" aria-label="Your answer">' + d.options.map(op => option(op, opt.pick, many)).join('') + '</div>',
+    // what had happened before the question came: the same whatever is answered, so it stands with the news and not with the answers
+    after: done ? '<div class="changed already"><h2 class="section-title">This has already happened</h2>' + effectRows(done.chips) + done.warn.map(w => '<span class="' + cx('opt-warn', w.tone) + '">' + icon(w.tone === 'good' ? 'info' : 'warning', { size: 18 }) + '<span>' + say(w.text) + '</span></span>').join('') + '</div>' : '',
+    answers: (d.story && !hidden() ? '<p class="free">' + FREE + '</p>' : '') + '<div class="answers" role="radiogroup" aria-label="Your answer">' + d.options.map(op => option(op, opt.pick, many)).join('') + '</div>',
   });
 }
 // Choosing changes the card where it stands: the chosen answer opens upward, the others fold. Returns false if it cannot.

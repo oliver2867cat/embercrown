@@ -25,11 +25,11 @@ export function impact(B, a, d, ev, w8 = 1, flank = 0, str = strength(a), counte
   const ward = L.ward[d.side] > t ? K.WARD_CHARGE : 1;
   const kills = raw * (1 - brace) * ward / (td.def * (1 + XP.def * d.xp) / 10);
   const n = applyLoss(B, d, kills, 'charge', a);
-  shock(B, d, K.SHOCK * w8 * ta.chg * imp * open * (1 - brace) * ward * (rear ? 1.5 : 1));
+  shock(B, d, K.SHOCK * w8 * ta.chg * imp * open * (1 - brace) * ward * (rear ? 1.5 : 1), true, 'charge');
   let refl = 0;
   if (br && td.brc >= 0.6 && isCav(a) && !rear) {
     refl = applyLoss(B, a, raw * brace * K.REFLECT / (ta.def / 10), 'charge', d);
-    shock(B, a, K.REFLECT_SHOCK * brace);
+    shock(B, a, K.REFLECT_SHOCK * brace, true, 'rebuff');
     a.dis = t + K.DISORDER_T; a.post = 'adv';
   } else if (w8 >= 1 && !flank) { a.post = 'press'; a.pt = t + K.MOMENTUM_T; }
   a.run = 0;
@@ -74,7 +74,7 @@ export function volley(B, u, tg, mult, massed, ev) {
   const d = tg.u;
   const arm = t.cls === 'eng' ? Math.min(armEff(B, d), 1.2) : armEff(B, d);
   const n = applyLoss(B, d, base / arm, 'arrow', u);
-  if (t.cls === 'eng') shock(B, d, K.ENGINE_SHOCK);
+  if (t.cls === 'eng') shock(B, d, K.ENGINE_SHOCK, true, 'engine');
   ev.push({ k: t.cls === 'eng' ? 'shot' : 'volley', from: u.id, to: d.id, l: u.lane, kills: Math.round(n), massed });
   return n;
 }

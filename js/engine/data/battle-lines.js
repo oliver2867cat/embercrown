@@ -13,48 +13,49 @@ export const WHO = {
 // lanes as the player sees them; {m} is a second lane. Lines with {name} are used only for a company that has a name.
 export const TELL = {
   charge: {
-    any: ['Their {who} are forming on your {l}.', 'Horns {at}. Their {who} will charge.', '{name} will charge {at}.'],
-    bully: ['The shouting has stopped. Watch your {l}.'],
-    proud: ['Their {who} dress ranks on your {l}. Unhurried.'],
-    reaver: ['They are racing each other for your {l}.'],
-    stonekin: ['Axes up on your {l}. They will run.'],
-    zealot: ['They kneel, rise, and face your {l}.'],
-    banker: ['Paid men are lining up on your {l}.'],
-    hunter: ['Their {who} slip out toward your {l}.'],
+    any: ['Their {who} are about to charge your {l}.', 'Horns {at}. Their {who} will charge.', '{name} will charge {at}.'],
+    bully: ['No more shouting. They will charge your {l}.'],
+    proud: ['Proud and slow, their {who} will charge your {l}.'],
+    reaver: ['They race each other to charge your {l}.'],
+    stonekin: ['Axes up. They will charge your {l}.'],
+    zealot: ['They kneel, rise, and will charge your {l}.'],
+    banker: ['Paid men are about to charge your {l}.'],
+    hunter: ['Their {who} will charge your {l}. No horns.'],
   },
   press: {
-    any: ['They are closing up to push your {l}.', 'They mean to press your {l}.'],
-    bully: ['Shoulders down. They will shove your {l}.'],
-    proud: ['They expect your {l} to give way.'],
-    banker: ['They have priced your {l}. Expect a push.'],
-    stonekin: ['The axes close up on your {l}.'],
-    zealot: ['One drum. They will push your {l}.'],
+    any: ['They close up, to push your {l} back.', 'They are about to push your {l} hard.'],
+    bully: ['They put their shoulders down to shove your {l}.'],
+    proud: ['They will push your {l}, and expect no trouble.'],
+    banker: ['Their paid men will push your {l} back.'],
+    stonekin: ['Shoulder to shoulder, they will push your {l}.'],
+    zealot: ['A drum beats. They will push your {l}.'],
   },
   recharge: {
-    any: ['Their {who} wheel round on your {l}.', 'Their {who} pull back {at} to return.'],
-    proud: ['Their {who} want your {l} twice.'],
+    any: ['Their {who} turn to charge your {l} again.', 'Their {who} will charge again {at}.'],
+    proud: ['Another charge {at}. Their {who} insist.'],
   },
   volley: {
-    any: ['Bows are drawing on your {l}.', 'Their archers nock {at}.'],
-    hunter: ['It goes quiet. Arrows for your {l}.'],
+    any: ['Their archers are aiming at your {l}.', 'Arrows are coming for your {l}.'],
+    hunter: ['It goes quiet. Arrows will hit your {l}.'],
     banker: ['Arrows for your {l}, paid in advance.'],
   },
   fall: {
-    any: ['They give ground {at}, out of order.', 'They stumble back {at}. Backs turned.'],
-    reaver: ['They leave {at} with their loot.'],
+    any: ['They back away {at}, out of order.', 'They turn round {at}, and walk back.'],
+    reaver: ['They run back {at} with their loot.'],
   },
   reserve: {
-    any: ['A fresh company marches up {at}.', 'Their reserve is on the road {at}.'],
+    any: ['A fresh company marches up {at}.', 'Fresh men of theirs come up {at}.'],
     banker: ['More hired men come up {at}.'],
+    grey: ['More of them are coming {at}.'],
   },
   strike: {
-    any: ['Their {who} mean to round your {l}.', 'Riders {at}, going wide. Mind your flank.'],
+    any: ['Their {who} are riding round your {l}.', 'Horsemen will hit your {l} from the side.'],
     proud: ['Their {who} are going round your {l}.'],
   },
   rally: {
-    any: ['They are calling their runaways back {at}.', 'Someone is steadying their line {at}.'],
-    bully: ['They are being shouted into line {at}.'],
-    zealot: ['A lantern goes up {at}. They gather.'],
+    any: ['They are calling their runaways back {at}.', 'Someone is giving them new courage {at}.'],
+    bully: ['They are shouted back into line {at}.'],
+    zealot: ['A lantern {at}. They find courage again.'],
   },
   allout: {
     any: ['Drums. Their whole line is coming.'],
@@ -62,91 +63,91 @@ export const TELL = {
     zealot: ['The hymn stops. Here they all come.'],
   },
   relief: {
-    any: ['They are changing companies {at}.', 'Tired men step out {at}.'],
-    banker: ['The next shift is taking over {at}.'],
+    any: ['Fresh men replace their tired ones {at}.', 'They swap tired men for fresh {at}.'],
+    banker: ['Fresh paid men take over {at}.'],
   },
   tired: {
-    any: ['They lean on their spears {at}.', 'They are out of breath {at}.'],
-    bully: ['No shouting left {at}. They are spent.'],
-    stonekin: ['Even the axes hang low {at}.'],
+    any: ['They stop to rest {at}.', 'They are out of breath {at}.'],
+    bully: ['Too tired to shout {at}. They rest.'],
+    stonekin: ['Tired arms {at}. Their axes hang low.'],
   },
   still: { any: ['They have stopped {at}. All at once.', 'Nothing moves {at}. They only stand there.'] },
   skirmish: {
-    any: ['Their archers run forward {at}, without cover.', 'Bows stand in the open {at}.'],
-    hunter: ['Hunters step out of cover {at}.'],
+    any: ['Their archers run forward {at}, without cover.', 'Their archers stand unguarded {at}.'],
+    hunter: ['Their bowmen step into the open {at}.'],
   },
   captain: {
-    any: ['Their captain rides to the front {at}.', 'Their banner is up front {at}.'],
-    proud: ['A white horse up front {at}.'],
+    any: ['Their captain rides to the front {at}.', 'Their captain is fighting {at}, in front.'],
+    proud: ['Their captain shows off in front {at}.'],
     bully: ['Their captain is up front {at}, roaring.'],
   },
-  mass: { any: ['They mass {mt}. The {l} is thin.', 'They crowd together {mt}. The {l} empties.'] },
+  mass: { any: ['Gathering {mt}, they leave the {l} weak.', 'Crowding {mt}, they leave the {l} weak.'] },
   feint: {
-    any: ['They run {at}, but in good order.', 'They give way {at}. Much too neatly.'],
-    hunter: ['They fall back {at}. It looks easy.'],
-    reaver: ['They run {at}, looking round.'],
+    any: ['They run {at}. Perhaps a trap.', 'They run too neatly {at}. A trap.'],
+    hunter: ['They want you to follow {at}.'],
+    reaver: ['They run {at}, hoping you will follow.'],
   },
   drums: {
-    any: ['War drums {at}. Your men are listening.', 'They beat their shields {at}.'],
-    zealot: ['A hymn {at}. Your men go quiet.'],
-    grey: ['Something calls out of the mist {at}.', 'Your men hear voices {at}.'],
+    any: ['War drums {at}. Your men grow afraid.', 'They beat shields to scare you {at}.'],
+    zealot: ['Their hymn frightens your men {at}.'],
+    grey: ['Something calls {at}. Your men grow afraid.', 'Voices frighten your men {at}.'],
   },
-  close: { any: ['They are folding round your {l}.', 'Both ends of their line close on your {l}.'] },
+  close: { any: ['They are closing round your {l}.', 'Soon your {l} will be surrounded.'] },
   crowd: {
-    any: ['They pile in, rank on rank, {at}.', 'Everyone behind is pushing {at}.'],
-    grey: ['More of them lean in {at}.'],
+    any: ['More and more of them push {at}.', 'All their men push at once {at}.'],
+    grey: ['More of them push from behind {at}.'],
   },
-  hunt: { any: ['Horsemen slip past toward your bows {at}.', 'Their {who} ride for your archers {at}.'], hunter: ['Someone is stalking your bowmen {at}.'] },
-  pitch: { any: ['Smoking kettles on the wall {at}.'] },
+  hunt: { any: ['Their horsemen hunt your archers {at}.', 'Their {who} ride for your archers {at}.'], hunter: ['Horsemen creep toward your archers {at}.'] },
+  pitch: { any: ['They will pour boiling pitch {at}.'] },
   sally: { any: ['Their gate is opening. They are coming out.'] },
-  ladders: { any: ['Ladders are going up {at}.', 'They bring ladders to the wall {at}.'], grey: ['They climb over one another {at}.'] },
-  ram: { any: ['They swing a tree trunk at your gate.'], grey: ['They lean on your gate. The bar bends.'] },
+  ladders: { any: ['Ladders are going up {at}.', 'They bring ladders to the wall {at}.'], grey: ['They are climbing your wall {at}.'] },
+  ram: { any: ['They are smashing your gate with a tree trunk.'], grey: ['They push against your gate. It is bending.'] },
   breach: { any: ['They are coming in through your gate.', '{name} are running at the open gate.'], grey: ['They walk in where the gate was.'] },
   yard: { any: ['They are running back into the yard.', 'They leave the gate and make for the yard.'] },
-  gap: { any: ['They are trying to close the gap.', '{name} fill the gap with shields.'] },
-  firestorm: { any: ['The air over your {l} is shimmering.'], zealot: ['Their Keepers are chanting at your {l}.'] },
-  drake: { any: ['A shadow is circling over your {l}.'], proud: ['The dragon has seen your {l}.'] },
-  surge: { any: ['The mist quickens on your {l}.', 'They are walking faster on your {l}.'] },
-  pall: { any: ['A hush settles over your {l}.', 'Breath smokes on your {l}. It is quiet.'] },
+  gap: { any: ['They are blocking the broken gate.', '{name} block the gate with shields.'] },
+  firestorm: { any: ['Fire is gathering over your {l}.'], zealot: ['Their Keepers are calling fire on your {l}.'] },
+  drake: { any: ['The dragon is coming for your {l}.'], proud: ['Their dragon will burn your {l}.'] },
+  surge: { any: ['They are about to rush your {l}.', 'They walk faster now, straight at your {l}.'] },
+  pall: { any: ['A killing cold is settling on your {l}.', 'Cold is creeping into your {l}. Men shiver.'] },
 };
 // What a move did when nobody answered it (event `intent` that landed, against the player).
 export const LANDED = {
-  relief: 'Fresh men stand {at} now. Too late.', tired: 'They have their breath back {at}.', still: 'They start again {at}, faster than before.',
-  skirmish: 'Arrows from close by {at}.', captain: 'Their captain has steadied them {at}.', mass: 'They come in double strength {mt}.',
-  drums: 'The noise gets into your men {at}.', close: 'They have your {l} in a sack.', crowd: 'Your {l} is being pushed off its feet.',
-  hunt: 'Horsemen are in among your archers {at}.', pitch: 'Boiling pitch {at}.', sally: 'They came out and hit you at the gate.',
-  ladders: 'They are up the ladders {at}.', ram: 'The gate shakes on its hinges.', breach: 'They are through. Your men fall back.', yard: 'They stand in the yard, behind carts.', gap: 'The gap is closed with shields.', pall: 'The cold goes through your {l}.',
+  relief: 'They have fresh men {at} now.', tired: 'They have their breath back {at}.', still: 'They start again {at}, faster than before.',
+  skirmish: 'Their arrows hit hard {at}.', captain: 'Their captain gave them courage {at}.', mass: 'They come in double strength {mt}.',
+  drums: 'The noise has frightened your men {at}.', close: 'Your {l} is surrounded.', crowd: 'They push your {l} with all their weight.',
+  hunt: 'Horsemen are in among your archers {at}.', pitch: 'Boiling pitch falls on your men {at}.', sally: 'They came out and hit you at the gate.',
+  ladders: 'They are up the ladders {at}.', ram: 'Your gate took a hard blow.', breach: 'They are through. Your men fall back.', yard: 'They have reached the yard and stand there.', gap: 'Their shields block the gate now.', pall: 'The cold takes the courage out of your {l}.',
 };
 
 // Shown when the player's answer was the right one (event `read`, by `why`).
 export const READ = {
-  spears: 'The spears were set. The charge breaks.',
-  ward: 'The ward takes the worst of it.',
+  spears: 'Your line held. Their charge broke on it.',
+  ward: 'Your ward took the worst of it.',
   volley: 'Your arrows met them on the way.',
   rear: 'You caught them walking backwards.',
-  shieldwall: 'They pushed a wall. The wall won.',
+  shieldwall: 'They pushed, and your shields held.',
   shields: 'Shields up in time. Arrows wasted.',
-  column: 'You caught them in column {at}.',
+  column: 'You hit them on the march {at}.',
   outranged: 'Your line stepped back. Their arrows fell short.',
-  pressed: 'No one hears a captain under a push.',
-  slipped: 'They rode round and found no flank.',
-  fire: 'The fire fell where you used to be.',
-  pall: 'The cold passed and they stood.',
-  relief: 'You hit them while they changed places.', tired: 'You did not let them breathe.', still: 'You struck while they stood still.',
-  skirmish: 'You caught their archers in the open.', captain: 'Their captain is driven off the front.', mass: 'You struck where they were thin.',
-  feint: 'You did not follow. The trap stays empty.', drums: 'Your men shout louder than the drums.', close: 'You stepped out before the sack closed.',
+  pressed: 'You pushed, and nobody there found new courage.',
+  slipped: 'They rode round you and hit nobody.',
+  fire: 'Most of the fire missed your men.',
+  pall: 'The cold passed, and your men stood.',
+  relief: 'You hit them while they changed places.', tired: 'You hit them while they were resting.', still: 'You struck while they stood still.',
+  skirmish: 'You caught their archers in the open.', captain: 'You drove their captain back.', mass: 'You struck where they were weak.',
+  feint: 'You did not follow. The trap stays empty.', drums: 'Your men shout back, and stand.', close: 'You stepped back before they surrounded you.',
   crowd: 'Fresh men in time. The line stands.', hunt: 'Your bowmen are safe. The horsemen paid.', pitch: 'The pitch fell on empty ground.',
-  sally: 'You met them in their own gate.', ladders: 'The ladders are down again.', ram: 'The ram lies in the road.', yard: 'You caught them with their backs turned.', gap: 'You were through before they could close it.', breach: 'They ran into an empty gate.', gapHeld: 'The gap is full of shields. They stop.',
+  sally: 'You met them in their own gate.', ladders: 'The ladders are down again.', ram: 'Your gate is safe for now.', yard: 'You caught them with their backs turned.', gap: 'You were through before they blocked the gate.', breach: 'They ran in, and nobody was there.', gapHeld: 'Your shields block the gate. They stop.',
 };
 
 // Turning points. own: it happened to the player's side; foe: to the enemy.
 export const TURN = {
-  waver: { own: 'Your {l} is about to break. Rally it.', foe: 'Their {who} are wavering {at}.' },
-  waverHelp: { own: 'Your {l} is about to break. Send the reserve.', foe: 'Their {who} are wavering {at}.' },
+  waver: { own: 'Your {l} is about to break. Rally it.', foe: 'Their {who} are losing courage {at}.' },
+  waverHelp: { own: 'Your {l} is about to break. Send the reserve.', foe: 'Their {who} are losing courage {at}.' },
   rout: { own: 'Your {who} have broken {at}.', foe: 'Their {who} have broken {at}.' },
   destroyed: { own: 'Your {who} are gone.', foe: 'Their {who} are gone.' },
-  flank: { own: 'Your {who} are round their flank {at}.', foe: 'They are round the side on your {l}.' },
-  relief: { own: 'Fresh {who} take over {at}.', foe: 'They have changed their front {at}.' },
+  flank: { own: 'Your {who} got round their side {at}.', foe: 'They hit your {l} from the side.' },
+  relief: { own: 'Fresh {who} take over {at}.', foe: 'They have sent in fresh men {at}.' },
   rally: { own: 'Your {who} have turned back to fight.', foe: 'Their {who} have turned round again.' },
   braced: { own: 'Their horsemen broke on your {who}.', foe: 'Your horsemen broke on their {who}.' },
   step: { own: 'Your {who} walk into the gap {at}.', foe: 'They have filled the gap {at}.' },
@@ -157,15 +158,15 @@ export const TURN = {
   street: { own: 'Your {l} goes back to the streets.', foe: 'They go back to the streets.' },
   lost: { own: 'Your {l} is lost.', foe: 'Their {l} is lost.' },
   breath: 'They stop. Bring people up while you can.',
-  arrive: { own: 'More of your column comes up.', foe: 'More of them come up the road.' },
+  arrive: { own: 'More of your men come up.', foe: 'More of them come up the road.' },
   ally: { own: 'Friendly banners on the road behind you.', foe: 'New banners behind their line.' },
   defect: { own: 'Some of theirs have crossed to you.', foe: 'Some of your own have changed sides.' },
-  wall: { own: 'The wall is down on your {l}.', foe: 'There is a breach {at}.' },
+  wall: { own: 'The wall is down on your {l}.', foe: 'Their wall is broken {at}.' },
   gate: { own: 'Your gate is down.', foe: 'Their gate is down.' },
   struck: { own: 'Your commander is down.', foe: 'Their captain is down.' },
   half: { own: 'Half the fight has gone out of you.', foe: 'Half the fight has gone out of them.' },
   edge: { own: 'Your army is close to breaking.', foe: 'They are close to breaking.' },
-  base: { own: 'Your backs are to the wall {at}.', foe: 'They have nowhere left to go {at}.' },
+  base: { own: 'Your men cannot go back further {at}.', foe: 'They have nowhere left to go {at}.' },
   going: { own: 'Your army is breaking. Rally them now.', foe: 'They are breaking. Do not let go.' },
   saved: { own: 'They stand again. It is not over.', foe: 'They have found their feet again.' },
   trap: { own: 'A trap {at}. Your men are caught.', foe: 'They ran into your trap {at}.' },
@@ -229,7 +230,7 @@ export const RANK = { telegraph: 3, end: 3, cmd: 3, read: 2, rout: 2, destroyed:
 // The ticker's line for one event, or null when the event is only for the canvas and the sound. me: the player's side index (0).
 export function lineFor(B, e) {
   const u = e.u !== undefined ? B.units.find((x) => x.id === e.u) : null, w = u ? WHO[u.type] : '', side = (s) => (s === 0 ? 'own' : 'foe');
-  const T = (key, s, l, who) => put(TURN[key][side(s)], l, who);
+  const dead = B.sides[1].persona === 'grey', T = (key, s, l, who) => put((dead && s !== 0 && GREY.TURN[key]) || TURN[key][side(s)], l, who);
   switch (e.k) {
     case 'telegraph': return e.s === 1 ? e.text || null : null;
     case 'intent': return e.s === 1 && e.ok && B.sides[1].ai ? landedLine(e.intent, e.l, e.m) : null;
@@ -255,7 +256,7 @@ export function lineFor(B, e) {
     case 'cmd': return T('struck', e.s);
     case 'mark': return typeof TURN[e.what] === 'string' ? TURN[e.what] : T(e.what, e.s, e.l);
     case 'drake': return e.phase === 'wounded' ? TURN.drakeHurt : e.phase === 'gone' ? TURN.drakeGone : null;
-    case 'end': { const won = e.winner === 0, L = B.set.kind === 'stand' ? LAST.stand[won ? 'won' : 'lost'][e.reason] : null; if (L) return L; return won && e.reason === 'retreat' && LAST.quit[B.sides[1].persona] ? LAST.quit[B.sides[1].persona] : (won ? LAST.won : LAST.lost)[e.reason] || ''; }
+    case 'end': { const won = e.winner === 0, L = B.set.kind === 'stand' ? LAST.stand[won ? 'won' : 'lost'][e.reason] : null; if (L) return L; return won && e.reason === 'retreat' && LAST.quit[B.sides[1].persona] ? LAST.quit[B.sides[1].persona] : (won && dead && GREY.LAST[e.reason]) || (won ? LAST.won : LAST.lost)[e.reason] || ''; }
     default: return null;
   }
 }
@@ -289,7 +290,7 @@ export const ORDER = {
   fall: { name: 'Fall back', full: 'Fall back', help: 'Give ground. Fire and arrows land where you were.' },
   reserve: { name: 'Reserve', full: 'Send the reserve', help: 'A fresh company goes to this lane now.' },
   rally: { name: 'Rally', full: 'Rally', help: 'Steadies a lane that is about to break. Turns back runaways.' },
-  firestorm: { name: 'Firestorm', full: 'Firestorm', help: 'Burns what stands still, two seconds later.' },
+  firestorm: { name: 'Firestorm', full: 'Firestorm', help: 'Burns them two seconds later, and your own front if it is fighting.' },
   ward: { name: 'Ward', full: 'Ember ward', help: 'Ten seconds of shelter from fire, arrows and charges.' },
   courage: { name: 'Courage', full: 'Kindle courage', help: 'No one breaks for six seconds. The whole line.' },
   drake: { name: 'Dragon', full: 'Call the dragon', help: 'It burns a lane six seconds after its shadow.' },
@@ -297,7 +298,7 @@ export const ORDER = {
 // The Marshal's advice while a warning is up: what beats what, by the order that would do it. `met`: the lane is doing it already.
 // `none`: nothing you have there helps. battle/moves.js chooses which of them is true at this moment.
 export const ANSWER = {
-  charge: { hold: 'Hold. Set the shields before they come.', loose: 'Shoot, and meet them with arrows.', charge: 'Charge first, while they dress their ranks.' },
+  charge: { hold: 'Hold. Set the shields before they come.', loose: 'Shoot, and meet them with arrows.', charge: 'Charge first, while they are still lining up.' },
   recharge: { hold: 'Hold before they turn.', loose: 'Shoot as they come round.' },
   press: { hold: 'Hold. They will break on the shields.' },
   volley: { hold: 'Hold. Shields up.', charge: 'Charge, and be gone when the arrows fall.', ward: 'Raise a ward.', fall: 'Fall back. Let the arrows fall short.' },
@@ -314,7 +315,7 @@ export const ANSWER = {
   mass: { charge: '{Go} where they are thin.' },
   feint: { hold: 'Do not follow. Hold where you stand.' },
   drums: { rally: 'Rally them before their hearts sink.', courage: 'Kindle courage before their hearts sink.' },
-  close: { fall: 'Fall back, out of the sack.' },
+  close: { fall: 'Fall back, before the ring closes.' },
   crowd: { reserve: 'Send the reserve. One line will not stand it.' },
   hunt: { reserve: 'Send the reserve to cover your bowmen.', loose: 'Shoot at them, if nobody can come.' },
   pitch: { fall: 'Fall back from under it.' },
@@ -369,8 +370,8 @@ export const NOW = {
   theirs: 'They are about to break {at}.', theirsPress: 'They are about to break {at}. Press there.', win2: 'You are winning {at} and {mt}.', lose2: 'They are stronger {at} and {mt}.', win3: 'You are winning everywhere. Do not stop.', lose3: 'They are stronger everywhere. Something must change.',
   mixed: 'You are winning {at}. Your {m} is hard pressed.', win: 'You are winning {at}. The rest is even.', lose: 'Your {l} is hard pressed. The rest is even.',
   tired: 'Your {l} is tired. Send fresh men there.', tiredSoon: 'Your {l} is tired. Fresh men come in a moment.', tiredNone: 'Your {l} is tired, and nobody is left to send.', even: 'Your line is holding. Nobody gives way yet.',
-  closing: 'The lines are closing. Nobody has struck yet.', apart: 'The lines stand apart. Bows do the talking.', wall: 'They are at the foot of your wall.', wallOurs: 'You are at the foot of their wall.',
-  gateMine: 'Your gate is open. Hold the gap, or fall back.', gateTheirs: 'Their gate is open. Charge through it now.', yardMine: 'They are inside the gate. The yard must hold.', yardTheirs: 'They are standing in the yard. Press them.',
+  closing: 'The lines are closing. Nobody has struck yet.', apart: 'The lines stand apart. Only arrows can reach.', wall: 'They are at the foot of your wall.', wallOurs: 'You are at the foot of their wall.',
+  gateMine: 'Your gate is open. Hold there, or fall back.', gateTheirs: 'Their gate is open. Charge through it now.', yardMine: 'They are inside the gate. The yard must hold.', yardTheirs: 'They are standing in the yard. Press them.',
   crackMine: 'Your gate is splitting. It will not last long.', crackTheirs: 'Their gate is splitting. Keep at it.',
   lost: 'Your {l} is lost. Lose one more and it is over.', back: 'The wall is down {at}. The streets must hold.', hush: 'They have stopped. Bring people up while you can.', over: 'It is over.',
 };
@@ -379,7 +380,7 @@ export const WHY = {
   first: { own: 'Your {l} broke first', foe: 'Their line {at} broke first' },
   charge: { own: 'under a charge of their {who}', foe: 'under a charge of your {who}' }, push: { own: 'under a hard push', foe: 'when you pushed hard' },
   flank: { own: 'when they came round its side', foe: 'when you came round its side' }, arrow: { own: 'under their arrows', foe: 'under your arrows' },
-  fire: { own: 'under their fire', foe: 'in your fire' }, drake: { own: 'under the dragon', foe: 'under the dragon' }, trap: { own: 'in the trap it had walked into', foe: 'in a trap' },
+  fire: { own: 'after their firestorm had burned it', foe: 'after your firestorm had burned it' }, drake: { own: 'after their dragon had burned it', foe: 'after your dragon had burned it' }, spill: { own: 'after your own fire had burned it too', foe: 'after their own fire had burned it too' }, trap: { own: 'in the trap it had walked into', foe: 'in a trap' },
   rebuff: { own: 'after it had pushed against locked shields', foe: 'on your locked shields' }, struck: { own: 'when your commander fell', foe: 'when their captain fell' },
   drums: { own: 'out of plain fear', foe: 'out of plain fear' }, close: { own: 'when they closed round it', foe: 'when you closed round it' }, crowd: { own: 'under the weight of men behind men', foe: 'under your weight' },
   hunt: { own: 'after horsemen got in among the bows', foe: 'after your horsemen got in among the bows' }, pitch: { own: 'under boiling pitch', foe: 'under boiling pitch' }, sally: { own: 'when they came out of the gate', foe: 'when you came out of the gate' },
@@ -390,7 +391,12 @@ export const WHY = {
   numbers: { own: 'and there were simply more of them', foe: 'and you were simply more' }, spread: { own: 'and the fear went on to your {l}', foe: 'and the others saw it and ran' },
   read: { own: '', foe: 'and you saw their moves coming' },
   plain: { own: 'Your army came apart without one lane giving way first.', foe: 'Their army came apart without one lane giving way first.' },
-  quit: 'They left the field when it began to cost too much.', left: 'You left the field while there was still an army to save.', leftLate: 'You left the field when your line was already coming apart.',
+  quit: 'They left the field when it began to cost too much.', 
+  // you called them back: what had happened by then, and how it stood
+  back: {
+    plain: 'You called them back', early: ' before the lines had met.', drake: ' after their dragon had burned your {l}', fire: ' after their firestorm had burned your {l}', broke: ' after your {l} had broken', andIt: ' and it broke', andBroke: ' and your {l} had broken',
+    late: ' Your line was already coming apart.', ahead: ' You were doing better than they were.', even: ' Neither side was winning yet.', behind: ' They were winning.',
+  },
   dusk: { won: 'They could not break you before dark.', wall: 'They did not get over your wall before dark.', lost: 'You could not break them before dark.', lostWall: 'You did not get past their wall before dark.' },
   stand: {
     stop: ' until they stopped.', light: ' until it grew light.', wallHeld: 'The wall held', noWall: 'There was no wall, and the streets held',
@@ -406,8 +412,31 @@ export const MOMENT = {
   broke: { own: 'Your {who} broke {at}.', foe: 'Their {who} broke {at}.' }, struck: { own: 'Your commander fell.', foe: 'Their captain fell.' }, trap: { own: 'Your {l} walked into a trap.', foe: 'They walked into your trap {at}.' },
   gate: { own: 'Your gate gave way.', foe: 'Their gate gave way.' }, wall: { own: 'Your wall came down {at}.', foe: 'Their wall came down {at}.' }, charge: { own: 'Their {who} charged home {at}.', foe: 'Your {who} charged home {at}.' },
   rebuff: { own: 'Your {who} threw their charge back {at}.', foe: 'Their {who} threw your charge back {at}.' }, last: { own: 'You sent your last reserve {at}.', foe: 'They sent their last reserve {at}.' }, going: { own: 'Your whole line began to give way.', foe: 'Their whole line began to give way.' },
+  // {who} is the number of men it cost
+  drake: { own: 'Their dragon burned your {l}: {who} men.', foe: 'Your dragon burned them {at}: {who} men.' }, fire: { own: 'Their firestorm burned your {l}: {who} men.', foe: 'Your firestorm burned them {at}: {who} men.' },
 };
 export const fill = (t, l, m, who) => { const x = put(t, l, who, m); return x.charAt(0).toUpperCase() + x.slice(1); };
+
+// Where the enemy is the Grey: the dead have no fear, do not break and do not run. They come apart. The same places as above, only
+// what differs; everything else is said as of anybody.
+export const GREY = {
+  TURN: {
+    waver: 'Their {who} are coming apart {at}.', waverHelp: 'Their {who} are coming apart {at}.', rout: 'Their {who} have come apart {at}.', destroyed: 'Their {who} have come apart {at}.', relief: 'More of them step in {at}.', rally: 'Their {who} are up again {at}.',
+    half: 'Half of them lie still.', edge: 'Not many of them are left.', going: 'They are coming apart. Keep at them.', saved: 'They hold together again. It is not over.',
+  },
+  LAST: { rout: 'They have come apart. None of them turned round.', retreat: 'They walk back into the mist.' },
+  NOW: { theirsGoing: 'They are coming apart. Keep at them.', theirs: 'They are coming apart {at}.', theirsPress: 'They are coming apart {at}. Press there.' },
+  WHY: {
+    first: 'Their line {at} came apart first', beside: 'cut down where it stood', tired: 'cut down where it stood', worn: 'cut down where it stood', drums: 'cut down where it stood', pall: 'cut down where it stood', struck: 'cut down where it stood',
+    spread: 'and the rest came apart after it', noReserve: 'and no more of them were coming',
+  },
+  MOMENT: { broke: 'Their {who} came apart {at}.', going: 'They began to come apart everywhere.', last: 'The last of them came up {at}.' },
+  STATE: { waver: 'coming apart', rout: 'fallen' },
+};
+// Said once, the first time a wall is counted in the numbers: yours, or theirs
+export const WALLED = { own: 'Your wall makes your numbers bigger. Hold it.', foe: 'Their wall makes their numbers bigger. Break it.' };
+// The word beside an army that has lost some of its fight, from light to grave
+export const MOOD = { living: ['', 'shaken', 'failing', 'breaking'], grey: ['', 'thinner', 'few left', 'falling'] };
 
 // ---------- names and states ----------
 export const LANE_NAME = ['Left', 'Centre', 'Right'];
@@ -420,8 +449,13 @@ export const FORM = {
   deep: { name: 'Deep', line: 'Your two best companies on foot, one behind the other, in the centre.' },
 };
 export const STATE = {
-  steady: 'steady', hold: 'holding', ready: 'dressing ranks', charge: 'charging', press: 'pressing', fall: 'falling back',
+  steady: 'steady', hold: 'holding', ready: 'lining up', charge: 'charging', press: 'pressing', fall: 'falling back',
   wheel: 'crossing over', pursue: 'giving chase', waver: 'wavering', rout: 'routed', up: 'coming up', reserve: 'in reserve', rest: 'resting', none: 'empty',
+};
+// What took the courage of a company that wavers, in two words that stand under the bar (battle/morale.js keeps the count)
+export const FEAR = {
+  loss: 'losses', tired: 'tired', fear: 'afraid', ran: 'others ran', flank: 'outflanked', arrow: 'arrows', fire: 'fire', spill: 'your own fire', drake: 'the dragon', charge: 'the charge', push: 'pushed hard', crowd: 'pushed hard', close: 'surrounded',
+  hunt: 'horsemen', pitch: 'boiling pitch', sally: 'surprised', open: 'surprised', trap: 'the trap', rebuff: 'thrown back', gate: 'the gate', wall: 'the wall', ladders: 'the ladders', lost: 'a lane lost', back: 'no way back', struck: 'leader down', paid: 'only hired', engine: 'their engines',
 };
 // The last stand: what the bar over the field says of each wave, and the lines with which they come and with which people come up
 export const WAVE = { 1: 'The first of them.', 2: 'More of them than before.', last: 'The last of them, and the most.', rest: 'They have stopped.' };

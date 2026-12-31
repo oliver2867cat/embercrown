@@ -94,7 +94,7 @@ export function landMove(B, s, I, ev) {
   const hurt = (u, share, sh, what, src) => {
     if (!u) return;
     const n = applyLoss(B, u, u.men * share, what === 'pitch' ? 'pitch' : 'melee', src);
-    shock(B, u, sh); blow(B, u.side, l, what, src ? src.type : '');
+    shock(B, u, sh, true, what); blow(B, u.side, l, what, src ? src.type : '');
     ev.push({ k: 'loss', u: u.id, n: Math.round(n), cause: what });
   };
   switch (I.kind) {
@@ -105,7 +105,7 @@ export function landMove(B, s, I, ev) {
       const sp = support(B, s, l);
       if (!ef || !bows(sp)) return none;
       volley(B, sp, { u: ef, mul: 1 }, K.SKIRMISH, true, ev);
-      if (!(ef.post === 'hold' && T(ef).shield)) shock(B, ef, K.SKIRMISH_SHOCK);
+      if (!(ef.post === 'hold' && T(ef).shield)) shock(B, ef, K.SKIRMISH_SHOCK, true, 'arrow');
       blow(B, e, l, 'arrow'); return done;
     }
     case 'captain': f.mor = Math.min(morCap(f), f.mor + K.CAPTAIN_MOR); f.brave = t + K.BRAVE_T; return done;
@@ -114,7 +114,7 @@ export function landMove(B, s, I, ev) {
       if (!sp || !g || !eg) return none;
       sp.lane = b; sp.row = 4; sp.dest = support(B, s, b) ? 0 : 1; sp.dbl = t + 120; sp.hes = 0; sp.run = 0;
       order(B, s, 'charge', b, ev, { free: true });
-      if (!braced(B, eg)) shock(B, eg, K.MASS_SHOCK);
+      if (!braced(B, eg)) shock(B, eg, K.MASS_SHOCK, true, 'push');
       blow(B, e, b, 'crowd'); return done;
     }
     case 'feint': {
@@ -124,26 +124,26 @@ export function landMove(B, s, I, ev) {
     }
     case 'drums': {
       const half = B.lanes[l].calm[e] > t || (ef && ef.unb > t) ? 0.4 : 1;
-      shock(B, ef || f, ef ? K.DRUMS_SHOCK * half : 0);
-      const es = support(B, e, l); if (es) shock(B, es, K.DRUMS_SUPPORT * half);
+      shock(B, ef || f, ef ? K.DRUMS_SHOCK * half : 0, true, 'fear');
+      const es = support(B, e, l); if (es) shock(B, es, K.DRUMS_SUPPORT * half, true, 'fear');
       blow(B, e, l, 'drums'); return ef ? done : none;
     }
     case 'close': if (!ef || !inMelee(B, f) || ef.fallT >= I.t0) return none; hurt(ef, K.CLOSE_LOSS, K.CLOSE_SHOCK, 'close', f); return done;
-    case 'crowd': if (!ef || !inMelee(B, f)) return none; shock(B, ef, K.CROWD_SHOCK); f.brave = t + K.BRAVE_T; blow(B, e, l, 'crowd'); return done;
+    case 'crowd': if (!ef || !inMelee(B, f)) return none; shock(B, ef, K.CROWD_SHOCK, true, 'crowd'); f.brave = t + K.BRAVE_T; blow(B, e, l, 'crowd'); return done;
     case 'hunt': {
       const es = support(B, e, l), r = B.units.find((u) => u.id === I.unit);
       if (!bows(es) || !r || r.st !== 'ok' || r.row !== 2) return none;
-      hurt(es, K.HUNT_LOSS, K.HUNT_SHOCK, 'hunt', r); if (ef) shock(B, ef, K.HUNT_SHOCK / 4);
+      hurt(es, K.HUNT_LOSS, K.HUNT_SHOCK, 'hunt', r); if (ef) shock(B, ef, K.HUNT_SHOCK / 4, true, 'hunt');
       es.reload = Math.max(es.reload, t + 60); r.rest = t + K.REST_HORSE; r.fat = Math.min(100, r.fat + 20); return done;
     }
     case 'pitch': if (!ef || !atFoot(ef) || !standing(B, l)) return none; hurt(ef, K.PITCH_LOSS, K.PITCH_SHOCK, 'pitch', f); return done;
     case 'sally': if (!ef || !atFoot(ef) || !standing(B, l)) return none; hurt(ef, K.SALLY_LOSS, K.SALLY_SHOCK, 'sally', f); return done;
-    case 'ladders': if (!w || !standing(B, l) || !atFoot(f)) return none; w.climb[l] = t + K.CLIMB_T; if (ef) shock(B, ef, K.CLIMB_SHOCK); return done;
+    case 'ladders': if (!w || !standing(B, l) || !atFoot(f)) return none; w.climb[l] = t + K.CLIMB_T; if (ef) shock(B, ef, K.CLIMB_SHOCK, true, 'ladders'); return done;
     case 'breach': {
       const run = { free: true };
       if (!w || !ef) return order(B, s, 'charge', l, ev, run);
       if (w.yard) { order(B, s, 'charge', l, ev, run); if (ef.fallT >= I.t0) { shut(B); wellRead(B, e, 'breach', l, ev); } return none; }                  // the blow falls on an empty gate
-      if (ef.post === 'hold') { shock(B, f, K.PRESS_REBUFF); f.dis = t + K.DISORDER_T; blow(B, s, l, 'rebuff'); note(B, 'rebuff', s, l, f.type, '', ef.type); shut(B); wellRead(B, e, 'gapHeld', l, ev, ef, I.t0); return none; }
+      if (ef.post === 'hold') { shock(B, f, K.PRESS_REBUFF, true, 'rebuff'); f.dis = t + K.DISORDER_T; blow(B, s, l, 'rebuff'); note(B, 'rebuff', s, l, f.type, '', ef.type); shut(B); wellRead(B, e, 'gapHeld', l, ev, ef, I.t0); return none; }
       hurt(ef, K.BREACH_LOSS, K.BREACH_FEAR, 'gate', f); note(B, 'through', e, l, ef.type, '', f.type);
       f.post = 'press'; f.pt = t + K.PRESS_T;
       if (ef.st === 'ok' && ef.mor > 0) giveGround(B, l, ev);           // nobody told them anything: they are driven back into the yard
@@ -162,23 +162,23 @@ export function struck(B, e, kind, lane, ev) {
   const s = 1 - e, t = B.tick, L = B.lanes[lane], A = B.sides[s].ai, I = A ? A.intent : null, f = front(B, s, lane), ef = front(B, e, lane);
   if (kind === 'charge' && (L.trap[s] > t || (I && I.kind === 'feint' && I.l === lane))) {
     L.trap[s] = 0;
-    if (ef) { applyLoss(B, ef, ef.men * K.TRAP_LOSS, 'melee', f); shock(B, ef, K.TRAP_SHOCK); ef.dis = t + K.DISORDER_T; blow(B, e, lane, 'trap'); note(B, 'trap', e, lane, ef.type); ev.push({ k: 'trap', s: e, l: lane }); }
+    if (ef) { applyLoss(B, ef, ef.men * K.TRAP_LOSS, 'melee', f); shock(B, ef, K.TRAP_SHOCK, true, 'trap'); ef.dis = t + K.DISORDER_T; blow(B, e, lane, 'trap'); note(B, 'trap', e, lane, ef.type); ev.push({ k: 'trap', s: e, l: lane }); }
     if (I && I.kind === 'feint') { A.intent = null; ev.push({ k: 'intent', s, id: I.id, intent: 'feint', l: lane, ok: false }); }
     return;
   }
   if (!I || (I.l !== lane && kind !== 'courage') || (STRIKES[I.kind] || []).indexOf(kind) < 0) return;
-  const sp = support(B, s, I.l), lose = (u, share, sh) => { if (!u) return; const n = applyLoss(B, u, u.men * share, 'melee', ef); shock(B, u, sh); ev.push({ k: 'loss', u: u.id, n: Math.round(n), cause: 'caught' }); };
+  const sp = support(B, s, I.l), lose = (u, share, sh) => { if (!u) return; const n = applyLoss(B, u, u.men * share, 'melee', ef); shock(B, u, sh, true, 'open'); ev.push({ k: 'loss', u: u.id, n: Math.round(n), cause: 'caught' }); };
   switch (I.kind) {
     case 'relief': case 'tired': case 'still': case 'mass': if (f) { lose(f, K.OPEN_LOSS, K.OPEN_SHOCK); f.open = t + K.OPEN_T; blow(B, s, lane, 'open'); } break;
     case 'yard': case 'gap': if (f) { lose(f, K.GATE_LOSS, K.OPEN_SHOCK); f.open = t + K.OPEN_T; blow(B, s, lane, 'gate'); } break;
     case 'skirmish': lose(sp, K.CAUGHT, K.CAUGHT_SHOCK); if (sp) sp.reload = t + 60; break;
-    case 'captain': hazard(B, s, K.CAPTAIN_HIT, ev); if (f) shock(B, f, 6); break;
+    case 'captain': hazard(B, s, K.CAPTAIN_HIT, ev); if (f) shock(B, f, 6, true, 'struck'); break;
     case 'close': if (f) f.dis = t + 30; break;
-    case 'crowd': if (f) { shock(B, f, 6); f.dis = t + K.DISORDER_T; } break;
+    case 'crowd': if (f) { shock(B, f, 6, true, 'rebuff'); f.dis = t + K.DISORDER_T; } break;
     case 'hunt': { const r = B.units.find((u) => u.id === I.unit); if (r) { applyLoss(B, r, r.men * K.HUNT_PAID * (kind === 'loose' ? 0.6 : 1), 'melee', ef); r.rest = t + K.REST_HORSE; } break; }
     case 'ladders': lose(f, 0.08, 8); break;
     case 'ram': lose(f, kind === 'firestorm' ? 0 : 0.08, 6); break;
-    case 'sally': if (f) shock(B, f, 10); hitWall(B, 1, K.SALLY_GATE * B.set.wall.max[1], ev); break;
+    case 'sally': if (f) shock(B, f, 10, true, 'open'); hitWall(B, 1, K.SALLY_GATE * B.set.wall.max[1], ev); break;
     default: break;
   }
   if (f && f.post === 'ready') f.post = 'adv';
@@ -194,7 +194,7 @@ export function trapsOver(B, s, ev) {
     if (!L.trap[s] || L.trap[s] > B.tick) continue;
     L.trap[s] = 0;
     const f = front(B, s, l), ef = front(B, 1 - s, l);
-    if (ef && ef.post === 'hold') { if (f) shock(B, f, K.FEINT_COOL); wellRead(B, 1 - s, 'feint', l, ev, ef, B.sides[s].feinted - K.TRAP_T); }
+    if (ef && ef.post === 'hold') { if (f) shock(B, f, K.FEINT_COOL, true, 'open'); wellRead(B, 1 - s, 'feint', l, ev, ef, B.sides[s].feinted - K.TRAP_T); }
   }
 }
 

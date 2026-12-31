@@ -203,6 +203,7 @@
 .build.on { margin: 4px 0; background: linear-gradient(180deg, var(--stone-4), var(--stone-3)); box-shadow: var(--rim-cold), var(--glow-2); } .build.on + .build { box-shadow: none; }
 .build-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; } .build-text > b { font: var(--type-title-s); font-size: 1.125rem; font-weight: 400; letter-spacing: var(--track-title); } .build-about { font: var(--type-ui); line-height: 1.4; color: var(--ink-prose); } .build-effects .effect { min-height: 28px; }
 .build-pays { font: var(--type-small); color: var(--gold-400); }
+.prov-sheet > .scar { display: flex; gap: 8px; margin-top: 12px; font: var(--type-ui); line-height: 1.4; color: var(--ink-1); } .prov-sheet > .scar svg { flex: none; margin-top: 1px; color: var(--ember-400); }        /* what was done to it, for a year */
 .mist-line { display: flex; gap: 10px; } .mist-line svg { flex: none; color: var(--frost); } .mist-line.bad b { color: var(--bad); }
 .build.never { min-height: 60px; } .build.never b { color: var(--ink-3); } .build-why { font: var(--type-small); color: var(--ink-3); }
 .foot.tall { flex-wrap: wrap; } .foot-line { flex: 0 0 100%; font: var(--type-small); color: var(--ink-2); } .foot-line.warn { color: var(--warn); }

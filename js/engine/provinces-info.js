@@ -1,6 +1,6 @@
 // What can be built where, for how much and to what end, and everything a screen may say about one province.
 // Words and whole numbers only: the sums are in ledger.js.
-import { seasonOf, SEASONS, emit } from './core.js';
+import { seasonOf, yearOf, SEASONS, emit } from './core.js';
 import { PROVINCES } from './data/provinces.js';
 import { TERRAIN, FEATURE, ECON, YIELD, BUILDING, WALLS, MAX_LEVEL, BUILD_DISCOUNT, TAKEN, BECOMES_CORE } from './data/buildings.js';
 import { BUILDINGS } from './data/ids.js';
@@ -125,6 +125,11 @@ function worth(S, id, b) {
     default: return 'Unrest -' + YIELD.watchCalm[L] + ', garrison +' + 15 * L + '%';
   }
 }
+// What was done to a place shows for a year: { k: 'burned' | 'sacked', t, text } or null. t is null where the reign does not know the season.
+export function scarOf(S, id) {
+  const p = S.prov[id], told = (k, t, text) => (t !== null && (S.t - t > 4 || t > S.t) ? null : { k, t, text: text + (t === null ? '' : ' in the ' + SEASONS[seasonOf(t)].toLowerCase() + ' of Year ' + yearOf(t)) + '.' }), seen = (S.seenEv || {}).dragon_comes;
+  return ((S.flags || {}).dragon_burned === id && p.owner !== 'grey' && told('burned', typeof seen === 'number' ? seen : null, 'Burned by the dragon')) || (p.owner === 'player' && p.how === 'sack' && told('sacked', S.t - (p.held || 0), 'Sacked by your own soldiers')) || null;
+}
 export const unrestWord = u => (u < 25 ? 'calm' : u < 50 ? 'restless' : u < 75 ? 'troubled' : 'close to revolt');
 
 export function crewInfo(S, id) {
@@ -182,7 +187,7 @@ export function provinceInfo(S, id) {
     return r;
   });
   I.build = I.buildings;
-  I.mist = I.leave = I.call = null;
+  I.mist = I.leave = I.call = null; I.scar = scarOf(S, id);
   emit('provinceInfo', S, { I, p: id });                                                          // the mist, giving it up (north/falls.js), its young men (war/actions.js)
   if (!yours) return I;
   const target = unrestTarget(S, id), y = yieldOf(S, id), cap = popCap(S, id), wp = wallPrice(S, id), n = Math.round, off = canFortify(S, id);

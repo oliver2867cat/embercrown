@@ -66,9 +66,9 @@ function stake(S, d) {
 }
 function tell(S, d) {
   if (d.k === 'siege') {
-    const c = seen(S, besiegers(S, d.p).filter(a => S.houses[a.owner])), inside = armiesAt(S, d.p).some(a => a.owner === 'player' && fighters(S, a).length);
+    const all = besiegers(S, d.p).filter(a => a.owner !== 'player'), them = all.filter(a => S.houses[a.owner]), mob = all.length > them.length, c = seen(S, all), two = them.some(a => a.owner !== them[0].owner), inside = armiesAt(S, d.p).some(a => a.owner === 'player' && fighters(S, a).length);
     if (!c.n) return;
-    d.n = c.n; d.brief = said(c) + (c.n === 1 && !c.drake ? ' lies' : ' lie') + ' before it. ' + (inside ? 'Your army ' + (d.p === SEAT ? 'is shut in with you' : 'there is shut in') + '. It can break out and fight them, and if it wins, the siege is over.' : 'An army of yours that goes there and beats them saves it.') + (inside ? ' A truce would end it, too.' : ' So would a truce.'); d.more = d.brief;
+    d.n = c.n; d.brief = said(c) + (c.n === 1 && !c.drake ? ' lies' : ' lie') + ' before it. ' + (inside ? 'Your army ' + (d.p === SEAT ? 'is shut in with you' : 'there is shut in') + '. It can break out and fight them, and if it wins, the siege is over.' : 'An army of yours that goes there and beats them saves it.') + (mob ? ' Some of them are rebels, and they would not go home for a truce.' : inside ? ' A truce' + (two ? ' with each of them' : '') + ' would end it, too.' : ' So would a truce' + (two ? ' with each of them.' : '.')); d.more = d.brief;
     return;
   }
   const raid = d.k === 'raid', a = raid ? null : comer(S, d);

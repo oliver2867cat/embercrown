@@ -3,7 +3,7 @@
 import { S, U, card, command, dispatch, matter, run, saveU, render, lookOf, settings } from '../app.js';
 import { E, ask } from '../../engine-entry.js';
 import { audio } from '../audio.js';
-import { stageCard, cinema, decisionCard, outcomeCard, btn, foot, art, chip, seal, speaker, mark, num, signed, say, esc, icon } from '../dom.js';
+import { stageCard, cinema, decisionCard, outcomeCard, btn, foot, art, seal, speaker, mark, num, signed, say, esc, icon } from '../dom.js';
 import { rulerName } from './title.js';
 import { marker } from '../words.js';
 
@@ -38,10 +38,10 @@ command('act.on', () => { if (performance.now() - risen < 1200) return; U.seenAc
 card({
   id: 'rankup', kind: 'cinema', key: () => String(S.rank),
   render() {
-    const R = ask('rankInfo', { title: '', holds: [], needs: [] }, S), need = (R.needs || [])[0];
+    const R = ask('rankInfo', { title: '', holds: [], needs: [] }, S, U.seenRank), need = (R.needs || [])[0];
     return cinema({
       scene: 'feast', cls: 'rankup', title: cap(R.title), kicker: 'The heralds cry it from the gate',
-      body: '<p class="rank-cry">' + say(rulerName(S.opts) + ', ' + R.title + '.') + '</p>' + (R.holds.length ? '<div class="chips centred">' + R.holds.map(text => chip({ text, icon: 'army' })).join('') + '</div>' : '') +
+      body: '<p class="rank-cry">' + say(rulerName(S.opts) + ', ' + R.title + '.') + '</p>' + ((R.news || []).length ? '<ul class="rank-news">' + R.news.map(text => '<li>' + say(text) + '</li>').join('') + '</ul>' : '') +
         (R.next ? '<p class="rank-next">Next: ' + say(R.next) + '.' + (need ? '\n Hold ' + num(need.want) + ' provinces. ' + need.sum : '') + '</p>' : ''),
       foot: foot({ right: btn({ kind: 'primary', label: 'Continue', wide: true, u: 'rank.on' }) }),
     }).replace('<div class="cinema-in">', '<div class="cinema-in"><span class="rank-seal">' + seal('crown', { size: 96, charge: S.opts.sigil }) + '</span>');

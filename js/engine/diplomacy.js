@@ -31,11 +31,12 @@ effect('rel', {
   describe(S, e, ctx) { const w = nameFor(S, e, ctx); return w ? chip(w.name + ' ' + signed(Math.round(e.rel)), tone(e.rel), w.icon) : null; },
   apply(S, e, ctx) { for (const h of housesOf(S, e, ctx)) addRel(S, h, e.rel); },
 });
+// The last company of a house stays: what it is said to lose is what it has to lose.
 effect('power', {
   valid: num('power'),
   describe(S, e, ctx) {
-    const w = nameFor(S, e, ctx), n = Math.abs(e.power);
-    return w && n ? chip(w.name + (e.power < 0 ? ' loses ' : ' gains ') + (n === 1 ? 'a company' : n + ' companies'), tone(-e.power), w.icon) : null;
+    const w = nameFor(S, e, ctx), one = w && w.l.length === 1 ? w.l[0] : null, d = Math.round(e.power), n = one && d < 0 ? Math.min(-d, Math.max(0, S.houses[one].power - 1)) : Math.abs(d);
+    return w && n ? chip(w.name + (d < 0 ? verb(one, ' loses ', ' lose ') : verb(one, ' gains ', ' gain ')) + (n === 1 ? 'a company' : n + ' companies'), tone(-d), w.icon) : null;
   },
   apply(S, e, ctx) { for (const h of housesOf(S, e, ctx)) { S.houses[h].power = Math.max(1, S.houses[h].power + Math.round(e.power)); if (S.armies) muster(S, h); } },
 });
@@ -203,17 +204,26 @@ const VARIANTS = { gift: [{ n: 50 }, { n: 100 }, { n: 200 }], marriage: [{ who: 
 // (nothing is named that is as high as it goes already)
 const FULL = 1.5;                       // an army three times theirs counts for no more than that
 function helpOf(S, h, kind) {
-  if (kind === 'truce') return 'What would change it: battles won against them, and every season that the war goes on. A gift does not count in a war.';
+  if (kind === 'truce') return 'A gift does not count in a war.';
   const x = S.houses[h], gift = x.rel < 100, word = S.honor < 100, army = Math.log2(Math.max(1, fieldMV(S)) / Math.max(1, houseMV(S, h))) < FULL, l = (kind === 'pact' ? [gift && 'a gift', word && 'being known to keep your word'] : kind === 'call' ? [gift && 'a gift'] :
     kind === 'alliance' ? [gift && 'gifts', word && 'Honour', !atWar(S).some(f => x.wars.indexOf(f) >= 0) && 'an enemy that you share'] : kind === 'marriage' ? [gift && 'gifts', word && 'Honour', rankOf(S).rank < RANKS.length - 1 && 'a higher crown'] :
       kind === 'tribute' ? [army && 'a much larger army than theirs', S.dread < 100 && 'Dread'] : [!(seatHeld(S, h) && halved(S, h)) && 'their land in your hands', army && 'a much larger army than theirs']).filter(Boolean);
   return l.length ? 'What would change it: ' + (l.length > 1 ? l.slice(0, -1).join(', ') + (l.length > 2 || /^a much/.test(l[0]) || kind === 'pact' ? ',' : '') + ' and ' : '') + l[l.length - 1] + '.' : null;
+}
+// The sum under a truce, for somebody who has never seen it: what moves it, in the rules' own numbers, and which way the gold goes and why.
+const movesOf = () => { const M = ENVOY.truce.says; return 'What moves this sum: every season of war +' + N.exhWar + '. A battle won in the open +' + M.won + ', lost -' + M.lost + '. A town taken from them +' + M.took + ', a town lost to them -' + M.gave + '.'; };
+function payOf(S, h, a) {
+  const E = ENVOY.truce, x = S.houses[h], asks = x.flags.asks !== undefined, from = E.tribute + (asks ? E.asks : 0), n = peacePrice(S, h, 'truce');
+  if (total(scoreOf(S, h, 'truce', a).lines) >= from) return 'They have had so much the worst of it that they pay you for the peace. That begins at ' + from + '.';
+  if (!n) return 'They have been hoping for a truce, so it costs you nothing.';
+  return (x.score < 0 ? 'They are winning, so peace has its price' : 'They have not asked for peace, so it has its price') + '. At ' + from + ' or more they would pay you instead.' + (x.flags.truces ? ' Every truce you have had from them makes the next one dearer.' : '');
 }
 export function terms(S, h, kind, a) {
   const off = offerOff(S, h, kind, a), s = scoreOf(S, h, kind, a), score = s.need === null ? null : total(s.lines), chips = prospects(S, h, kind, a), c = kind === 'war' ? warCost(S, h) : null;
   const label = kind === 'gift' ? LABEL.gift + ' of ' + a.n + ' gold' : kind === 'marriage' ? (a.who === 'liora' ? 'Offer Liora\'s hand' : 'Offer your own hand') : LABEL[kind];
   return {
     kind, label, hint: c ? c.why : HINT[kind], off, can: !off, score, need: s.need, yes: s.need === null || score >= s.need, word: verdict(score, s.need), help: !off && s.need !== null && score < s.need ? helpOf(S, h, kind) : null,
+    moves: kind === 'truce' ? movesOf() : null, pay: kind === 'truce' ? payOf(S, h, a) : null,
     lines: s.lines.map(l => ({ text: l.text, n: r1(l.n) })).sort((x, y) => Math.abs(y.n) - Math.abs(x.n)), chips: chips.yes, refused: chips.no, args: a, act: Object.assign({ type: 'envoy', house: h, kind }, a),
   };
 }

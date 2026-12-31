@@ -109,7 +109,11 @@ land('pop', e => num(e, 'pop'), (S, e, at) => ({ text: signed(Math.round(e.pop *
 land('fort', e => num(e, 'fort'), (S, e, at) => ({ text: 'Walls ' + signed(Math.round(e.fort)) + at, tone: tone(e.fort), icon: 'fort' }),
   (S, p, e) => { p.fort = clamp(p.fort + Math.round(e.fort), 0, WALLS.length); if (p.build && p.build.fort && p.fort >= WALLS.length) refund(S, p); });
 const building = k => e => (BUILDINGS.indexOf(e[k]) >= 0 ? null : 'unknown building: ' + e[k]);
-land('raze', building('raze'), (S, e, at) => ({ text: BUILDING[e.raze].name + ' lost' + at, tone: 'bad', icon: BUILDING[e.raze].icon }),
+// Where one place is meant it is known what stands there: nothing is lost that never was, and a higher level only goes back by one.
+land('raze', building('raze'), (S, e, at, ctx) => {
+  const p = e.p === 'ctx' ? (ctx || {}).p : e.p === 'seat' ? 'cinderfell' : e.p, n = own(S.prov || {}, p) ? lvl(S.prov[p], e.raze) : 1, B = BUILDING[e.raze];
+  return n ? { text: B.name + (n > 1 ? ' back to level ' + (n - 1) : ' lost') + at, tone: 'bad', icon: B.icon } : null;
+},
   (S, p, e) => { const n = lvl(p, e.raze); if (n > 1) p.b[e.raze] = n - 1; else delete p.b[e.raze]; });
 // free, at once; the Work a third level needs is waived, but not the land's own terms: terrain and room
 land('grant', building('grant'), (S, e, at) => ({ text: BUILDING[e.grant].name + (e.lv > 1 ? ' at level ' + e.lv : '') + at, tone: 'good', icon: BUILDING[e.grant].icon }),

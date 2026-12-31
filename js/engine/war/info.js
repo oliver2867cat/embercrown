@@ -15,7 +15,7 @@ import { TERRAIN } from '../data/buildings.js';
 import { INTO, LATE } from '../data/north.js';
 import { deadNear, mist } from '../north/gloom.js';
 import { armiesOf, armyById, besiegers, fighters, foesAt, fullMen, companyName, garrisonUnits, hostile, leaderOfArmy, mv, placesOf, siegeLeft, siegeLength, thinned } from './armies.js';
-import { cap1, chance, estimate, foeName, groundInfo, known, oddsOf, placeOf, skyAt, skyInfo, troops, wallLine, whyPoor } from './intel.js';
+import { cap1, chance, estimate, foeName, groundInfo, known, oddsOf, placeOf, reckoned, skyAt, skyInfo, troops, wallLine, whyPoor } from './intel.js';
 import { intoInfo, joiners, moveOff, planAttack, planDefence, reach, yours, TIRED } from './plans.js';
 import { HIRED, late, price, raiseOff, recruitOff, training } from './recruit.js';
 import { choicesAt, mistNote, mistPeople } from './conquest.js';
@@ -51,14 +51,16 @@ function stateLine(S, a) {
   if (a.owner !== 'player') return hostile(S, a.owner, 'player') ? 'An enemy, in ' + placeOf(a.at) + '.' : 'In ' + placeOf(a.at) + '.';
   return a.moved ? 'Has marched this season.' : fighters(S, a).length ? 'Ready to march.' : 'Still in training.';
 }
+// May an army that lies before a town storm it today? null, or why not. The button on the map asks this before it opens a page.
+const stormOff = (S, a) => (a.moved ? 'It has marched this season. You can storm in the next.' : planAttack(S, a.id, a.siege.p, 'assault', false).off || null);
 export function armyInfo(S, id) {
   const a = armyById(S, id);
   if (!a) return null;
   const own = a.owner === 'player', out = {
     id: a.id, name: cap1(a.name), owner: a.owner, ownerName: own ? '' : cap1(foeName(S, a.owner)), at: a.at, atName: placeOf(a.at), moved: !!a.moved, line: stateLine(S, a),
-    siege: a.siege ? { p: a.siege.p, turns: a.siege.turns, need: siegeLength(S, a.siege.p, a.owner), left: siegeLeft(S, a) } : null, off: null, foe: hostile(S, a.owner, 'player'),
+    siege: a.siege ? { p: a.siege.p, turns: a.siege.turns, need: siegeLength(S, a.siege.p, a.owner), left: siegeLeft(S, a), off: own ? stormOff(S, a) : null } : null, off: null, foe: hostile(S, a.owner, 'player'),
   };
-  if (!own) return Object.assign(out, { force: estimate(S, id), off: 'That army is not yours to order.' });
+  if (!own) { const e = estimate(S, id); return Object.assign(out, { force: Object.assign(e, { line: reckoned(e.est.length + e.unknown, e.by) }), off: 'That army is not yours to order.' }); }
   const L = armyLimits(S), sum = f => a.units.reduce((n, u) => n + (UNIT[u.type][f] || 0), 0);
   return Object.assign(out, {
     off: a.moved ? TIRED : null, n: a.units.length, men: a.units.reduce((n, u) => n + u.men, 0), full: a.units.reduce((n, u) => n + fullMen(u.type), 0), value: Math.round(mv(fighters(S, a))),
@@ -165,7 +167,8 @@ export function battlePreview(S, id, to, both) {
   if (pl.declares) out.warn.push(chip('This begins a war with ' + foeName(S, pl.declares), 'warn', 'attack'));
   if (seasonOf(S.t) === 3 && o !== 'player' && !friendly(S, o)) out.warn.push(chip('Winter abroad costs men', 'warn', 'army'));
   if (!storm.off) {
-    Object.assign(out, field(S, storm.f), { why: storm.f.into ? null : whyPoor(S, storm.f, !ring.off && fort > 0 && !storm.gates) });
+    Object.assign(out, field(S, storm.f));
+    out.why = storm.f.into ? null : whyPoor(S, storm.f, !ring.off && fort > 0 && !storm.gates, out.odds && out.odds.sure !== false ? out.odds.percent : undefined);
     const walls = storm.f.wall > 0;
     if (storm.f.into) out.warn.push(chip('-' + storm.f.into + ' Ember', 'warn', 'ember'));
     if (storm.gates) { const g = garrisonUnits(S, to), men = g.reduce((n, u) => n + u.men, 0); out.behind = { n: g.length, men, line: g.length + (g.length === 1 ? ' company' : ' companies') + ', about ' + Math.round(men / 10) * 10 + ' men, will not come out to this fight. They will still be on the walls after it.' }; }
@@ -207,6 +210,13 @@ function summary(S) {
   };
 }
 const EMPTY_HINT = { spare: 'Those who had a house here may have it again.', occupy: 'A company, and a fire in every chimney.', sack: 'Lead, bells, hinges. Nobody is left to mind.' };
+// What a town will do to the income: good only if it brings something from the first day. If it costs at first and brings later, or the other
+// way round, the sign is neither good nor bad, and says for itself how that comes about.
+export function moneyChip(N) {
+  const s = n => (n > 0 ? '+' : '') + n, c = chip(s(N.now) + ' gold a season now, ' + s(N.later) + ' in a year', N.now >= 0 && N.later >= 0 ? (N.now + N.later > 0 ? 'good' : 'neutral') : N.now <= 0 && N.later <= 0 ? 'bad' : 'neutral', 'gold');
+  if (N.now < 0) c.why = 'To govern it costs ' + -N.now + ' gold a season more than it brings, ' + (N.later > 0 ? 'until it has settled down. In about a year it should bring you ' + N.later + ' a season.' : N.later === 0 ? 'until it has settled down. In about a year it should pay for itself.' : 'and in a year it will still cost you ' + -N.later + '.');
+  return c;
+}
 export function aftermathInfo(S) {
   if (S.battle && S.battle.res) return summary(S);
   const A = S.aftermath;
@@ -216,10 +226,10 @@ export function aftermathInfo(S) {
   const sign = (n, word, icon) => (n ? [chip(word + ' ' + (n > 0 ? '+' : '-') + Math.abs(n), n > 0 && word !== 'Dread' ? 'good' : word === 'Dread' ? 'neutral' : 'bad', icon)] : []);
   const dead = A.from === 'grey', L = dead ? mistNote(S, p) : null;
   const options = only.map(k => {
-    const T = TAKEN[k], N = bringsIn(S, p, k), money = [chip((N.now >= 0 ? '+' : '') + N.now + ' gold a season now, ' + (N.later >= 0 ? '+' : '') + N.later + ' in a year', N.later > 0 ? 'good' : 'bad', 'gold')];
+    const T = TAKEN[k], N = bringsIn(S, p, k), money = [moneyChip(N)];
     if (dead) return { k, label: CHOICES[k].label, hint: EMPTY_HINT[k], off: null, warn: [], chips: [chip('About ' + Math.max(1, Math.round(10 * mistPeople(S, p, k))) + '00 people come back', 'neutral', 'people')].concat(k === 'sack' ? [chip('+' + INTO.strip + ' gold', 'good', 'gold'), chip('+' + INTO.strip + ' materials', 'good', 'mat')] : !L.left && Object.keys(L.b || {}).length ? [chip('One building still stands', 'good', 'build')] : [], money) };
     return {
-      k, label: CHOICES[k].label, hint: CHOICES[k].hint, off: null, warn: k === 'sack' ? [chip('Every other house ' + TAKEN.sack.others, 'warn', 'eye')] : k === 'spare' && A.from !== 'rebels' ? [chip('Without a company there, he may write to ' + from, 'warn', 'lords')] : k === 'occupy' ? [chip('Unrest +' + TAKEN.occupy.alone + ' while no company stands there', 'warn', 'unrest')] : [],
+      k, label: CHOICES[k].label, hint: CHOICES[k].hint, off: null, warn: k === 'sack' ? [chip('Every other house ' + TAKEN.sack.others, 'warn', 'eye')] : k === 'spare' && A.from !== 'rebels' ? [chip('Without a company there, its lord may open the gates to ' + from, 'warn', 'lords')] : k === 'occupy' ? [chip('Unrest +' + TAKEN.occupy.alone + ' while no company stands there', 'warn', 'unrest')] : [],
       chips: money.concat(k === 'sack' ? [chip('+' + gold + ' gold', 'good', 'gold'), chip('+' + Math.round(2 * pr.pop) + ' materials', 'good', 'mat'), chip('One in four dead or fled', 'bad', 'people')] : []).concat(sign(T.honor, 'Honour', 'honour'), sign(T.dread, 'Dread', 'dread'),
         [chip('Unrest ' + T.unrest, T.unrest > 30 ? 'bad' : 'neutral', 'unrest')], A.from === 'rebels' ? [] : [chip(cap1(from) + ' ' + T.rel, 'bad', A.from)]),
     };

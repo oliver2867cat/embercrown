@@ -406,7 +406,7 @@ const KEPT = [
 ];
 const HOMEWARD = [{ commons: 6, if: (S, c) => sworn(S, c.p) }, { honor: 5, if: (S, c) => sworn(S, c.p) }].concat(...IDS.map(p => [{ flag: 'kept_back', if: (S, c) => c.p === p && sworn(S, p) }, { unflag: 'swore_' + p, if: (S, c) => c.p === p }, { unflag: 'swore_back', if: (S, c) => c.p === p && flag(S, 'swore_back') === p }]));
 const homeText = (S, c) => placeLine(S, 'home', { p: c.p, from: c.foe, h: c.h, how: c.how }) + (sworn(S, c.p) || flag(S, 'swore_back') === c.p ? ' ' + nth(c, KEPT) : '');
-const kept = [{ loyalty: 6, seat: 'all', if: (S, c) => sworn(S, c.p) }];
+const kept = [{ loyalty: 6, seat: 'all', if: (S, c) => sworn(S, c.p), done: true }];
 faced({
   id: 'town_home', kind: 'chain', fired: 'engine', once: false, cooldown: 0, order: 3, scene: 'dawn', cause: false,
   when: (S, c) => !!c.p && owns(S, c.p) && c.how !== 'sack',

@@ -8,7 +8,7 @@ import { TERRAIN, FEATURE, ECON, YIELD, EXCHANGE, DEBT, TAKEN } from './data/bui
 import { LAW } from './data/laws.js';
 import { UNIT } from './data/units.js';
 import { WAR_NUM } from './data/war.js';
-import { RANKS, ARMY_SIZE, ARMY_SIZE_MAX } from './data/ranks.js';
+import { RANKS, RANK_LORDS, RANK_MARRIAGE, ARMY_SIZE, ARMY_SIZE_MAX } from './data/ranks.js';
 import { WORK } from './data/works.js';
 import { EMBER, MIRACLE_NUM, WARDSTONE } from './data/miracles.js';
 import { difficulty, VOW } from './data/difficulty.js';
@@ -223,7 +223,7 @@ export function upkeep(S) {
   const supply = Math.round((units * (big - 1) + away) * (done(S, 'roads') ? ECON.roads.supply : 1));          // what it costs to feed and shoe many, and those who are far from home
   units = Math.round(units);
   const interest = up(S.debt.owed * bankRate(S));
-  const wool = S.wool && S.wool.until > S.t ? S.wool.n : 0;                              // sold to the bank years ahead (events/story_act1.js)
+  const wool = S.wool && S.wool.until > S.t && bankStands(S) && !mine(S, 'heronsquay') ? S.wool.n : 0;             // sold to the bank years ahead (events/story_act1.js)
   return { units, supply, reach, forts, interest, wool, total: units + supply + reach + forts + interest + wool };
 }
 export function bankRate(S) {
@@ -352,7 +352,8 @@ export function ledger(S) {
   out.grain.forecast = grainForecast(V, 5).seasons;
   out.grain.note = seasonOf(S.t) === 2 ? 'If the harvest is fair. It may come in up to a sixth lighter or heavier.' : null;
   // hunger thins the companies first, and nobody can say by how much: then the line is left out
-  const back = R.short ? 0 : refills(V, S.res.gold + R.gold.net, Math.min(manpowerCap(V), S.manpower + manpowerRegen(V)), true).reduce((n, x) => n + x.gold, 0);
+  const men = R.short ? [] : refills(V, S.res.gold + R.gold.net, Math.min(manpowerCap(V), S.manpower + manpowerRegen(V)), true), back = sum(men, x => x.gold);
+  out.gold.refill = back ? { gold: back, man: sum(men, x => x.man), again: men.some(x => x.u.men / UNIT[x.u.type].men + x.gap < 0.995) } : null;      // again: gaps are left for the season after
   if (back) { out.gold.lines = out.gold.lines.concat({ k: 'refill', label: REFILL, n: -back }); out.gold.net -= back; out.gold.have = Math.max(0, out.gold.have - back); }
   out.gold.arrears = R.hole;
   out.gold.unpaid = R.unpaid;                                                                       // houses you will have to disappoint
@@ -413,10 +414,23 @@ export function rankOf(S) {
   RANKS.forEach((x, i) => { if (n >= x.min) r = i; });
   return { rank: r, n, vassals };
 }
-export function armyLimits(S) {
-  const r = RANKS[rankOf(S).rank], size = Math.min(ARMY_SIZE_MAX, ARMY_SIZE + r.size + (done(S, 'drillyards') ? 1 : 0) + (done(S, 'standinghost') ? 2 : 0));
+// at: a rank to ask about, instead of the one that is held
+export function armyLimits(S, at) {
+  const r = RANKS[at === undefined ? rankOf(S).rank : at], size = Math.min(ARMY_SIZE_MAX, ARMY_SIZE + r.size + (done(S, 'drillyards') ? 1 : 0) + (done(S, 'standinghost') ? 2 : 0));
   const armies = r.armies + (done(S, 'standinghost') ? 1 : 0);
   return { armies, size, units: armies * size };
+}
+// Everything that a title brings, in whole sentences: what is other at rank b than it was at rank a. Used here (estateWhy), in armyLimits and in
+// diplomacy.js (marriage); nothing else asks for the rank.
+const COUNT = ['no', 'one', 'two', 'three', 'four'];
+export function titleShift(S, a, b) {
+  const A = armyLimits(S, a), B = armyLimits(S, b), n = Math.abs(b - a), up_ = b > a, out = [];
+  if (B.armies !== A.armies) out.push(up_ ? 'You may lead ' + COUNT[B.armies] + ' armies now, not ' + COUNT[A.armies] + '.' : 'You may raise no new army while you have ' + COUNT[B.armies] + '. Those you lead stay.');
+  if (B.size !== A.size) out.push('Each army may have ' + B.size + ' companies now, not ' + A.size + '.' + (up_ ? '' : ' Nobody is sent home.'));
+  if (!out.length) out.push('Your armies stay as they were: ' + COUNT[B.armies] + ', of up to ' + B.size + ' companies.');
+  out.push(up_ ? 'The Lords like you better: +' + RANK_LORDS * n + ', for as long as you hold the title.' : 'The Lords like you less: -' + RANK_LORDS * n + '.');
+  out.push('An offer of marriage counts ' + RANK_MARRIAGE * n + (up_ ? ' more' : ' less') + ' with every house.');
+  return out;
 }
 export function estateWhy(S) {
   const W = { commons: [], lords: [], keepers: [] };
@@ -431,7 +445,7 @@ export function estateWhy(S) {
   add('commons', 'They went hungry', S.hungry > 0 ? -15 : 0);
   add('commons', 'Unrest at home', -sum(core, id => P(id).unrest) / Math.max(1, core.length) / 5);
   add('lords', tax.name + ' taxes', tax.lords); add('lords', levyName, levy.lords);
-  add('lords', 'The height of your crown', 3 * rankOf(S).rank);
+  add('lords', 'The height of your crown', RANK_LORDS * rankOf(S).rank);
   add('lords', 'A recent victory', recent(S, S.wonT) ? 4 : 0); add('lords', 'A recent defeat', recent(S, S.lostT) ? -6 : 0);
   add('keepers', 'Shrines', Math.min(12, 1.5 * shrineLevels(S)));
   add('keepers', 'Miracles worked this year', Math.min(9, 3 * recentMiracles(S)));

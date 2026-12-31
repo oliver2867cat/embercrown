@@ -61,7 +61,7 @@ function land(B, s, I, ev) {
       if (f && ef && inMelee(B, f) && braced(B, ef)) { f.dis = t + K.DISORDER_T; wellRead(B, 1 - s, 'shieldwall', l, ev, ef, I.t0); }      // it breaks up on a set line, as a push does
       else {
         for (const u of B.units) if (u.side === s && u.lane === l && u.st === 'ok' && isHol(u)) u.surge = t + K.SURGE_T;
-        if (f && ef && inMelee(B, f)) shock(B, ef, K.PRESS_SHOCK);
+        if (f && ef && inMelee(B, f)) shock(B, ef, K.PRESS_SHOCK, true, 'push');
       }
       break;
     }
@@ -73,7 +73,7 @@ function land(B, s, I, ev) {
         if (aim > -90 && Math.abs(u.y - aim) > G.RING) { out = true; continue; }
         const calm = u.unb > t || B.lanes[l].calm[1 - s] > t;
         if (calm) out = true;
-        shock(B, u, K.PALL_SHOCK * (calm ? 0.5 : 1), false); blow(B, 1 - s, l, 'pall'); u.fat = Math.min(100, u.fat + K.PALL_FAT);
+        shock(B, u, K.PALL_SHOCK * (calm ? 0.5 : 1), false, 'fear'); blow(B, 1 - s, l, 'pall'); u.fat = Math.min(100, u.fat + K.PALL_FAT);
       }
       if (out) wellRead(B, 1 - s, 'pall', l, ev);
       break;

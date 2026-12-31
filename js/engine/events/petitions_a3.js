@@ -499,14 +499,14 @@ decision({
   text: `Harrowdale's barley has failed. It has failed by a third, less two sacks. Aurelia Cope has counted it herself. She has had a cold since August, from standing in your fields with a rattle. But for those two sacks, she'd owe you the large sum. She has just stepped out for some air. "Ten minutes, I should think," says {chancellor}, to the wall.`,
   options: [
     { id: 'leave', label: 'Two sacks. Bad luck', hint: 'They stay exactly where they are.',
-      effects: [{ grain: -8 }, { honor: 7 }, { rel: 6, house: 'merrow' }, { gold: 20, scale: true }],
+      effects: [{ grain: -8, done: true }, { honor: 7 }, { rel: 6, house: 'merrow' }, { gold: 20, scale: true }],
       outcome: `She sits down on one of them. In fifteen years, she says, she has never come back and found them there. She gives you back what you paid her, out of her own purse, and blows her nose.` },
     { id: 'lose', label: 'Lose two sacks', hint: 'You do keep a great many geese.',
-      effects: [{ grain: -8 }, { gold: 100, scale: true }, { honor: -8 }],
+      effects: [{ grain: -8, done: true }, { gold: 100, scale: true }, { honor: -8 }],
       advocate: 'chancellor', advice: { chancellor: 'I might have miscounted. I never have. I feel that I\'m owed one.' },
       outcome: `She counts again. She goes out and has a look at the geese, who are lying down. She pays, in full, in the yard. Next year's price is on the back of the receipt. You'd have to sell her Harrowdale.` },
     { id: 'ask', label: 'Mention it to the farmers', hint: 'Half the large sum would be theirs.',
-      effects: [{ grain: -8 }, { gold: 45, scale: true }, { commons: 8 }, { honor: -4 }],
+      effects: [{ grain: -8, done: true }, { gold: 45, scale: true }, { commons: 8 }, { honor: -4 }],
       outcome: `You haven't got to the end of the sentence. An old man is already on his way out past Aurelia Cope, with something under his coat, wishing her a good evening. He's eighty, and it weighs more than he does.` },
   ],
 });

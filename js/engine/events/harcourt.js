@@ -291,7 +291,7 @@ decision({
 // ------------------------------------------------------------------- the last piece of advice
 const all = S => flag(S, 'harcourt_steward') === 'all', key = S => flag(S, 'harcourt_steward') === 'gate';
 const south = S => flag(S, 'harcourt_end') === 'south' && S.t > seen(S, 'harcourt_answers');
-const PRICE = [{ grain: -16, if: south }, { loseMen: 0.12, if: all }, { gold: -110, scale: true, if: all }];
+const PRICE = [{ grain: -16, if: south, done: true }, { loseMen: 0.12, if: all, done: true }, { gold: -110, scale: true, if: all, done: true }];
 // the readiness that an answer brings to the walls, less six if the bar of the gate has been sawn through
 const WALLS = n => [{ do: 'ready', k: 'walls', n, if: S => !key(S) }, { do: 'ready', k: 'walls', n: n - 6, if: key }];
 decision({

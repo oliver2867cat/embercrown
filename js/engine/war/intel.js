@@ -66,20 +66,27 @@ export function setupOf(S, f, seed) {
 }
 // Why an attack looks no better than it does, in at most two reasons, and what would help most. Said only where the odds are not good.
 const skillOf = side => ((typeof side.cmd === 'string' ? COMMANDERS[side.cmd] : side.cmd) || {}).skill || 3;
-export function whyPoor(S, f, ring) {
-  const x = setupOf(S, f, 1), me = x[f.me], foe = x[f.me === 'att' ? 'def' : 'att'], a = sideValue(me.units), b = sideValue(foe.units), r = a ? b / a : 9, T = TERRAIN[x.terrain] || {}, W = WEATHER[x.weather] || {};
+// how much stronger, in a measure one can picture; null when there is little in it
+const STRONGER = [[3.6, 'they are many times as strong as you'], [2.5, 'they are about three times as strong as you'], [1.75, 'they are about twice as strong as you'], [1.42, 'they are half as strong again as you'],
+  [1.28, 'they are stronger than you by about a third'], [1.15, 'they are stronger than you by about a fifth'], [1.06, 'they are stronger than you by about a tenth']];
+const stronger = r => (STRONGER.filter(x => r >= x[0])[0] || [0, null])[1];
+// percent: your chance, once it is known. Two sides who look nearly alike do not win by turns: whoever is a little better led, or a little
+// stronger, wins most of the time. Nobody expects that, so it is said, from the very number that stands above it.
+export function whyPoor(S, f, ring, percent) {
+  const x = setupOf(S, f, 1), me = x[f.me], foe = x[f.me === 'att' ? 'def' : 'att'], a = sideValue(me.units), b = sideValue(foe.units), r = a ? b * (foe.atk || 1) / (a * (me.atk || 1)) : 9, T = TERRAIN[x.terrain] || {}, W = WEATHER[x.weather] || {};
   const part = c => (a ? sideValue(me.units.filter(u => TYPES[u.type].cls === c)) / a : 0), why = [], help = [], say = l => (l.length > 1 ? l[0] + ', and ' + l[1] : l[0]);
-  if (r >= 1.75) why.push('they are about twice as strong as you'); else if (r >= 1.3) why.push('they are half as strong again as you'); else if (r >= 1.08) why.push('they are a little stronger than you');
+  if (stronger(r)) why.push(stronger(r));
   if (x.walls) why.push('they stand behind walls');
   if (foe.spells && foe.spells.drake) why.push('their dragon will be there');
   if (part('cav') >= 0.34 && T.cavChg < 0.6) why.push('horsemen are little use on this ground');
   if (part('rng') >= 0.34 && (T.mis < 1 || W.mis < 1)) why.push('your archers cannot see far today');
   if (skillOf(foe) - skillOf(me) >= 2) why.push('they have the better captain');
   if (!why.length) why.push(foe.mor > 0 ? 'they fight on their own ground' : 'the two sides are about equal');
-  if (r >= 1.08 || !x.walls) help.push('more companies');
+  if (r >= 1.06 || !x.walls) help.push('more companies');
   if (x.walls && !me.units.some(u => u.type === 'siege')) help.push('siege engines');
   if (x.walls && ring) help.push('a siege instead of a storm');
-  return cap1(say(why.slice(0, 2))) + '. What would help: ' + (help.length > 1 ? help.slice(0, -1).join(', ') + ' or ' + help[help.length - 1] : help[0]) + '.';
+  const enough = percent < 20 && r < 1.75 ? ' That is enough: they would win this battle ' + (percent < 6 ? 'nearly every time' : ['eight', 'nine'][percent < 15 ? 1 : 0] + ' times in ten') + '.' : '';
+  return cap1(say(why.slice(0, 2))) + '.' + enough + ' What would help: ' + (help.length > 1 ? help.slice(0, -1).join(', ') + ' or ' + help[help.length - 1] : help[0]) + '.';
 }
 // The last stand. Ten companies stand on the wall and behind it when it begins; everybody else comes up while it is being fought,
 // friends one after the other. The others come in waves. f.helps: [{ at, text, house, name, units, own? }], own: a share of those of
@@ -190,6 +197,8 @@ const towerNear = (S, p) => [p].concat(neighbours(p)).reduce((n, x) => Math.max(
 const seesAll = (S, a) => a.owner === 'player' || friendly(S, a.owner) || (S.farsight && S.farsight[a.owner] >= S.t) || towerNear(S, a.at) >= 2;
 const tens = n => Math.max(10, Math.round(n / 10) * 10);
 export const reckoner = S => (working(S, 'marshal') ? holder(S, 'marshal').name : 'the captain of the guard');
+// the count of an army that is not yours, in the words that every page uses for it
+export const reckoned = (n, by) => (n ? 'About ' + (n === 1 ? 'one company' : n + ' companies') + ', by ' + by + '\'s reckoning' : 'Nobody has counted it');
 // how much of an army the setup page may show: 0 the count, 1 the front, 2 both lines, 3 everything
 export const scoutOf = (S, a) => (seesAll(S, a) ? 3 : towerNear(S, a.at) ? 2 : 1);
 

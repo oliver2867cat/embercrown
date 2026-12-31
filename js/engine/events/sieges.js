@@ -4,15 +4,19 @@
 //                Six faces, one after another; a reign begins with a different one by its seed.
 //   town_given   raised by towns.js when you give a province up and bring its people south, with ctx { p, people, to }.
 //   taken_alive  raised after a battle you won, when somebody with a name fell into your hands, with ctx { h, p, who, lead } (war/fight.js):
-//                lead is true for the head of a house. Each of the five great ones has a face, the first time; flag taken_<house> counts.
+//                lead is true for the head of a house. Each of the five great ones has a face, the first time. Flag taken_<house> counts,
+//                and taken_<house>_heir for whoever leads it afterwards: it is only "again" for the same person.
+//                A captain who is kept leaves flag kept_<house>_<i> (war/armies.js), and leads nobody until there is peace.
 //
 // The custom effect { do: 'siege', n } is the siege clock: -1 a season sooner, 1 a season later, 'open' the gate stands open.
 // { inc: 'siege_days' } and { inc: 'given_up' } count the days and the towns, so that no face comes twice running.
 // Told again on the closing pages (data/epilogue_more.js): beacon_left, seed_stored, inn_letter, keys_hung, keys_truth, danced_twice.
+import { tell } from '../core.js';
 import { decision } from '../events.js';
 import { flag, status } from '../data/storylib.js';
 import { HOUSES } from '../data/ids.js';
-import { standsIn } from '../data/houses.js';
+import { HOUSE, standsIn } from '../data/houses.js';
+import { WAR_NUM } from '../data/war.js';
 import { faced } from './places.js';
 
 const at = (list, n) => list[((n % list.length) + list.length) % list.length];
@@ -283,24 +287,28 @@ const CAPTAIN = {
   },
 };
 const AGAIN = {
-  title: 'The same stool',
-  text: (S, c) => `It's ${c.who}. Again. The guards have given up crossing their spears, and only hold the tent open. "Is it the same stool?" asks ${c.who}. It is. Somebody has been keeping it. If this goes on, says {marshal}, there'll have to be a hook for the hat.`,
+  title: 'The same tent',
+  text: (S, c) => `It's ${c.who}. Again. The guards have given up crossing their spears, and only hold the tent open. "Is it the same tent?" asks ${c.who}. It is. Somebody has swept it. If this goes on, says {marshal}, there'll have to be a hook for the hat.`,
   a: {
-    sell: { label: 'The same again', hint: goesOn(PAID), effects: [{ gold: 110, scale: true }],
+    sell: { label: 'Send for the money', hint: goesOn(PAID), effects: [{ gold: 110, scale: true }],
       outcome: `The money was on the road already. They had sent it off on the evening before the battle, in case.` },
     home: { label: 'The same road home', hint: goesOn(FREE), effects: [{ honor: 6 }, { rel: 10, house: 'ctx' }],
       outcome: `"We must stop meeting like this," you're told. It isn't much of a joke. But it has been a long day, and everybody in the tent laughs at it until they have to sit down.` },
-    sign: { label: 'In writing, this time', hint: 'And no more battles.', effects: [{ peace: 'ctx' }],
-      outcome: (S, c) => `It's signed standing up. "So I shan't be needing the stool," says ${c.who}. It goes along on the back of a mule, as a present, with its legs in the air.` },
+    sign: { label: 'Peace, in writing', hint: 'And no more battles.', effects: [{ peace: 'ctx' }],
+      outcome: (S, c) => `It's signed standing up. "So I shan't be seeing the tent again," says ${c.who}, and has a last look round it. {marshal} has the hook put up all the same.` },
   },
 };
-const headOf = (S, c) => (flag(S, 'taken_' + c.h) ? 'again' : HEADS[c.h] && !standsIn(S, c.h) && (c.h !== 'dravane' || nest(S)) ? c.h : 'head');
+const heir = (S, h) => (standsIn(S, h) ? '_heir' : '');
+const headOf = (S, c) => (flag(S, 'taken_' + c.h + heir(S, c.h)) ? 'again' : HEADS[c.h] && !standsIn(S, c.h) && (c.h !== 'dravane' || nest(S)) ? c.h : 'head');
 faced({
   id: 'taken_alive', kind: 'house', fired: 'engine', urgent: true, once: false, scene: 'field', when: (S, c) => !!status(S, c.h),
+  // the house has just lost its last town, and there is nobody left to make terms with
+  leaves(S, c, ev) { const t = `${cap(c.who)} was bought free by friends, for ${WAR_NUM.ransom} gold. There is no house left to ask.`; S.res.gold += WAR_NUM.ransom; tell(ev, t, 'good', 'gold'); },
   speaker: (S, c) => c.h || 'none', speakerName: (S, c) => cap(c.who || ''),
   options: [
     { id: 'sell', advice: { chancellor: 'That\'s a season\'s wages, sitting down.' } },
     { id: 'home', advice: { warden: 'Somebody has to go first, child. It\'s generally whoever can afford to.' } },
     { id: 'sign', advice: { marshal: (S, c) => (c.lead ? 'I\'d sooner have it in writing than have it all to do again.' : 'One captain less is worth a company of ours.') } },
-  ].map(o => Object.assign(o, { hidden: HOUSES.map(h => ({ inc: 'taken_' + h, if: (S, c) => !!c.lead && c.h === h })) })),
+  ].map(o => Object.assign(o, { hidden: HOUSES.flatMap(h => ['', '_heir'].map(x => ({ inc: 'taken_' + h + x, if: (S, c) => !!c.lead && c.h === h && heir(S, h) === x })).concat(
+    o.id === 'sign' ? HOUSE[h].captains.map((name, i) => ({ flag: 'kept_' + h + '_' + i, if: (S, c) => !c.lead && c.h === h && c.who === name && status(S, h) === 'war' })) : [])) })),
 }, (S, c) => (c.lead ? headOf(S, c) : 'captain'), Object.assign({ head: HEAD, captain: CAPTAIN, again: AGAIN }, HEADS));

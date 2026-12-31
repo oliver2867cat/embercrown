@@ -133,11 +133,13 @@ action('aftermath', {
   run(S, a, ev) {
     const p = S.aftermath.p, from = S.prov[p].owner;
     S.aftermath = next(S);
-    const loot = take(S, p, a.k, ev), text = fmt(S, { p }, placeLine(S, a.k, { p, from }));
+    const n = ev.length, loot = take(S, p, a.k, ev), text = fmt(S, { p }, placeLine(S, a.k, { p, from }));
+    // no page shows a line of the report outside a season: what the bank and a prisoner have to say about it stands on the page itself
+    const also = ev.slice(n).filter(e => e.t === 'report').map(e => '\n' + e.text).join('');
     // the ruler sees what came of it, like any other answer (not when a second town is waiting with its gates open)
     if (loot && text && !S.outcome && !S.aftermath && !S.over) {
       const sack = a.k === 'sack', chips = [[loot.gold, 'gold', 'gold'], [loot.mat, 'materials', 'mat']].filter(x => sack && x[0] > 0).map(x => ({ text: '+' + x[0] + ' ' + x[1], tone: 'good', icon: x[2] }));
-      S.outcome = { id: 'taken', k: a.k, title: placeOf(p), scene: sack ? 'burning' : has(p, 'ruin') ? 'ruin' : a.k === 'spare' ? 'feast' : pictureOf(S, 'village'), speaker: 'none', said: '\u201C' + CHOICES[a.k].label + '\u201D', text, chips, more: false };
+      S.outcome = { id: 'taken', k: a.k, title: placeOf(p), scene: sack ? 'burning' : has(p, 'ruin') ? 'ruin' : a.k === 'spare' ? 'feast' : pictureOf(S, 'village'), speaker: 'none', said: '\u201C' + CHOICES[a.k].label + '\u201D', text: text + also, chips, more: false };
     }
     prunePending(S);                        // whoever was on his way to fight for it has gone home: nobody may wait for an answer to that
     tableClear(S, ev);

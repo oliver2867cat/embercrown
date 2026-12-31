@@ -111,11 +111,11 @@ function doCharge(B, s, lane, f, ef, ev, opt) {    // returns what the charge tu
   }
   const open = gateOpen(B, lane) && s !== B.set.wall.side;
   if (braced(B, ef)) {                             // broke on a set shield wall
-    shock(B, f, K.PRESS_REBUFF); f.dis = t + K.DISORDER_T; blow(B, s, lane, 'rebuff'); note(B, 'rebuff', s, lane, f.type, '', ef.type);
+    shock(B, f, K.PRESS_REBUFF, true, 'rebuff'); f.dis = t + K.DISORDER_T; blow(B, s, lane, 'rebuff'); note(B, 'rebuff', s, lane, f.type, '', ef.type);
     if (opt.tele) wellRead(B, 1 - s, 'shieldwall', lane, ev, ef, opt.t0);
     return 'rebuffed';
   }
-  f.post = 'press'; f.pt = t + K.PRESS_T; shock(B, ef, K.PRESS_SHOCK * (open ? K.GATE_CHARGE : 1)); blow(B, 1 - s, lane, open ? 'gate' : 'push', f.type);
+  f.post = 'press'; f.pt = t + K.PRESS_T; shock(B, ef, K.PRESS_SHOCK * (open ? K.GATE_CHARGE : 1), true, open ? 'gate' : 'push'); blow(B, 1 - s, lane, open ? 'gate' : 'push', f.type);
   if (open) { const n = applyLoss(B, ef, ef.men * K.GATE_LOSS, 'charge', f); note(B, 'through', 1 - s, lane, ef.type, '', f.type); ev.push({ k: 'loss', u: ef.id, n: Math.round(n), cause: 'gate' }); }
   return 'press';
 }
@@ -129,7 +129,7 @@ function doLoose(B, s, lane, ev, opt) {
     if (tg.col) { tg.u.dis = t + K.DISORDER_T; if (tg.u.tele > t && !fired) wellRead(B, s, 'column', lane, ev); }
     const warded = B.lanes[lane].ward[e] > t;
     if (!(tg.u.post === 'hold' && T(tg.u).shield) && !warded) {
-      shock(B, tg.u, fired ? K.LOOSE_SHOCK_EXTRA : K.LOOSE_SHOCK);
+      shock(B, tg.u, fired ? K.LOOSE_SHOCK_EXTRA : K.LOOSE_SHOCK, true, 'arrow');
       if (!isHol(tg.u) && !inMelee(B, tg.u)) tg.u.sup = t + K.SUPPRESS_T;
     } else if (opt.tele && !fired) wellRead(B, e, 'shields', lane, ev, warded ? null : tg.u, opt.t0);
     if (foe.cmd.lane === lane && !fired) hazard(B, e, foe.cmd.exposed > t ? K.HAZ_VOLLEY_EXPOSED : K.HAZ_VOLLEY, ev);

@@ -360,8 +360,10 @@ export function takeProvince(S, id, how, ev) {
   return loot;
 }
 on('conquest', (S, c, ev) => {
+  const books = c.p === 'heronsquay' && c.to === 'player';
+  if (books && S.wool) { if (S.wool.until > S.t) tell(ev || [], 'The wool that you sold to the bank is yours again.', 'good', 'gold'); S.wool = null; }
   if (!S.debt || !S.debt.owed) return;
-  if (c.p === 'heronsquay' && c.to === 'player') voidDebt(S, ev || [], 'The ledgers of the Merrow Bank are yours. So is the page with your name on it.');
+  if (books) voidDebt(S, ev || [], 'The ledgers of the Merrow Bank are yours. So is the page with your name on it.');
   else if (c.from === 'merrow' && !bankStands(S)) voidDebt(S, ev || [], 'House Merrow is gone, and your debt with it.');      // now, so that no account shows interest on it
 });
 on('validate', (S, problems) => { if (!S.res || !S.prov || !S.laws || !S.debt) problems.push('The save has lost its realm.'); });

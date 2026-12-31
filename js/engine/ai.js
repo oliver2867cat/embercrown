@@ -246,5 +246,6 @@ function somethingHappens(S, ev) {
   if (d.gold) S.res.gold += d.gold;
   if (d.mat) S.res.mat = Math.max(S.res.mat, Math.min(matCap(S), S.res.mat + d.mat));
   if (d.feud) { x.flags.feud = { with: d.feud.with, until: S.t + 1 + d.feud.for }; beginFeud(S, d.h, d.feud.with); }
-  tell(ev, d.text, d.gold || d.mat ? 'good' : 'neutral', d.gold ? 'gold' : d.mat ? 'mat' : d.h, null, TODO[d.wish || (d.feud ? 'feud' : d.power ? 'power' : '')]);
+  const last = S.grey && typeof S.grey.hostAt === 'number' && S.t + 1 >= S.grey.hostAt;                 // read on the last evening: there is nothing to be done about it any more
+  tell(ev, d.text, d.gold || d.mat ? 'good' : 'neutral', d.gold ? 'gold' : d.mat ? 'mat' : d.h, null, last ? null : TODO[d.wish || (d.feud ? 'feud' : d.power ? 'power' : '')]);
 }

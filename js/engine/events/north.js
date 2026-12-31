@@ -330,10 +330,12 @@ decision({
       outcome: `By the next morning there are forty of them, on forty doors, in forty kinds of handwriting. One is on yours.` },
   ],
 });
+// She came home after everybody had been told, so she was not on the steps that day.
+const awayThen = S => ['she_comes_back', 'liora_comes_back'].some(id => chose(S, id) && seen(S, id) > seen(S, 'who_knows'));
 decision({
   id: 'liora_learns', kind: 'story', title: 'What were their names', scene: 'hall', speaker: 'liora', order: 5, urgent: true,
   trigger: S => revealed(S) && home(S) && !!flag(S, 'liora_fire') && !!chose(S, 'who_knows') && S.t > seen(S, 'who_knows'),
-  text: S => (flag(S, 'told_realm') ? `She stood behind you on the steps when you told them all, and she hasn't said a word since. Now she has counted back. ` : `She knows. ${who(S, 'warden') === 'thessaly' ? `Thessaly` : `Cook`} told her, or the hermit did, or she can count. `) + `You can see it from the far end of the hall. She walks the whole length of it, between the tables, with everybody watching, and stops in front of you, and asks quite quietly what their names were.`,
+  text: S => (flag(S, 'told_realm') && !awayThen(S) ? `She stood behind you on the steps when you told them all, and she hasn't said a word since. Now she has counted back. ` : `She knows. ${who(S, 'warden') === 'thessaly' ? `Thessaly` : `Cook`} told her, or the hermit did, or she can count. `) + `You can see it from the far end of the hall. She walks the whole length of it, between the tables, with everybody watching, and stops in front of you, and asks quite quietly what their names were.`,
   options: [
     { id: 'names', label: 'Read them to her', hint: 'The hermit has them, on a list.',
       effects: [{ honor: 5 }], hidden: [{ flag: 'named_them' }, { inc: 'bond' }],

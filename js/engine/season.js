@@ -6,7 +6,7 @@ import { ESTATES } from './data/ids.js';
 import { difficulty } from './data/difficulty.js';
 import { HOUSE } from './data/houses.js';
 import { SAY as NORTH_SAY } from './data/north.js';
-import { heldIds, rankOf, reckon, afterWorks, creditLimit, up, status, ledger, lastEvening } from './ledger.js';
+import { heldIds, rankOf, titleShift, reckon, afterWorks, creditLimit, up, status, ledger, lastEvening } from './ledger.js';
 import { bankCallDue, bankCallAmount } from './economy.js';
 
 const N = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
@@ -53,8 +53,8 @@ step(800, 'advance', (S, ev) => {
   if (r > S.rank) {
     const top = Math.max(S.topRank || 0, S.rank || 0);                 // a reign begun before topRank was kept knows only its rank
     for (let n = top + 1; n <= r; n++) chron(S, 'You became ' + RANKS[n].title + '.', 'event');
-    if (r > top) { S.topRank = r; raise(S, 'new_crown', { n: r }, true, ev); } else tell(ev, 'You hold enough land again to be ' + RANKS[r].title + '.', 'good', 'crown');
-  } else if (r < S.rank) tell(ev, 'You no longer hold enough land to be ' + RANKS[S.rank].title + '.', 'bad', 'crown');
+    if (r > top) { S.topRank = r; raise(S, 'new_crown', { n: r }, true, ev); } else tell(ev, 'You hold enough land again to be ' + RANKS[r].title + '.', 'good', 'crown', null, titleShift(S, S.rank, r).join(' '));
+  } else if (r < S.rank) tell(ev, 'You no longer hold enough land to be ' + RANKS[S.rank].title + '. You are ' + RANKS[r].title + ' again.', 'bad', 'crown', null, titleShift(S, S.rank, r).join(' '));
   S.rank = r;
   if (bankCallDue(S)) raise(S, 'bank_call', { n: bankCallAmount(S) }, true, ev);
   emit('seasonStart', S, { t: S.t }, ev);

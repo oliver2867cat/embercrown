@@ -7,6 +7,7 @@
 //   from     the first season in which they may ask for tribute, or come for a province (the first year teaches, then they press);
 //            null: they never make war on you of their own accord      raids   they come to rob, never to stay
 import { standsIn } from './houses.js';
+import { RANK_MARRIAGE } from './ranks.js';
 export const POWER = {
   varkald: { host: 6, grow: 0.5, most: 10, back: 1, value: 14, trade: 6, rel: -30, aggr: 80, greed: 70, pride: 50, trust: 20, fear: 70, burn: 0, from: 5 },
   merrow: { host: 6, grow: 0.5, most: 11, back: 1, value: 15, trade: 14, rel: 0, aggr: 30, greed: 90, pride: 40, trust: 60, fear: 40, burn: 2, from: 7 },
@@ -59,10 +60,10 @@ export const ENVOY = {
   gift: { 50: 5, 100: 10, 200: 18, every: 4, wish: 2 },
   pact: { base: 35, rel: 0.5, honour: 1, border: 10, atWar: 10, wish: 10, for: 12, again: 4, gold: 25, perProvince: 5 },   // for so many seasons; how soon it may be renewed; what the envoy carries
   alliance: { base: -10, rel: 0.5, honour: 1, enemy: 15, greyTook: 10, fought: 25, wed: 10, truth: 20, hollinQuenched: 20, hollinBound: -10, sarnQuenched: -30, sarnKeepers: 0.5, age: 4, honor: 25, dread: 85 },
-  marriage: { base: -5, rel: 0.5, honour: 1, rank: 10, pride: 5, gain: 25, safe: -40, commons: 40, dread: 50 },
+  marriage: { base: -5, rel: 0.5, honour: 1, rank: RANK_MARRIAGE, pride: 5, gain: 25, safe: -40, commons: 40, dread: 50 },
   tribute: { base: -10, rel: 0.25, honour: 1, power: 1, pride: 4, aggr: 60, strength: 0.8 },
   submit: { base: -40, minor: -20, rel: 0.5, honour: 0.5, power: 1.5, pride: 2, seat: 40, half: 20, grey: 15 },
-  truce: { yes: 20, tribute: 50, asks: 40, gold: 40, perProvince: 8, more: 0.5 },     // gold only if they have not asked for it themselves; half as much again for every truce they have had from you before
+  truce: { yes: 20, tribute: 50, asks: 40, gold: 40, perProvince: 8, more: 0.5, says: { won: 10, lost: 10, took: 25, gave: 15 } },     // says: what a battle in the open (war/fight.js) and a town (war/conquest.js) do to the sum, for the line that explains it; gold only if they have not asked for it themselves; half as much again for every truce they have had from you before
   call: { honor: 75 },
 };
 export const ENVOYS = ['gift', 'pact', 'alliance', 'marriage', 'truce', 'call', 'tribute', 'submit', 'war'];     // in the order they are shown

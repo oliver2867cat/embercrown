@@ -146,7 +146,8 @@ on('conquest', (S, c, ev) => {
   // they were asked to hold it, and there is a book
   if (p === 'lastlight' && c.from === 'player' && S.flags.stand === 'lastlight') raise(S, 'two_hundred', {}, true, ev);
   if (c.from !== 'player') {
-    news(S, ev, words(first ? SAY.fellFirst : SAY.fell, { p: nameOf(p) }), 'bad', 'fog', first ? SAY.notYours : null);
+    const too = !first && S.grey.falls.some(f => f.p !== p && f.t === S.t && f.from !== 'player');                     // the second in one season: the roads have been spoken of
+    news(S, ev, words(first ? SAY.fellFirst : too ? SAY.fellToo : SAY.fell, { p: nameOf(p) }), 'bad', 'fog', first ? SAY.notYours : null);
     chron(S, words(SAY.chronicle, { p: nameOf(p) }), 'omen');
     if (S.t >= NORTH.swallows) raise(S, 'grey_swallows', { p, h: c.from }, true, ev);
   }
@@ -188,6 +189,7 @@ on('provinceInfo', (S, x) => {
   if (!S.grey || S.prov[x.p].owner === 'grey') return;
   const p = x.p, m = mist(S, p), soon = m > 0 && mine(S, p) && coming(S, p);
   if (m) x.I.mist = { step: m, word: MIST[m].word, text: words(soon ? (p === SEAT ? SAY.soonHall : SAY.soon) : MIST[m].text, { p: nameOf(p) }) + (soon ? ' ' + remedy(S, p) : ''), soon };
+  if (soon) x.I.mist.brief = words(p === SEAT ? SAY.soonHall : SAY.soon, { p: nameOf(p) }) + ' ' + /^[^.]*\./.exec(remedy(S, p))[0];           // for the map, where there is little room
   x.I.leave = leaveInfo(S, p);
 });
 action('abandon', {

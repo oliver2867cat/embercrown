@@ -1,6 +1,6 @@
 // Who stands where: armies, their companies, what they are worth, who leads them, and where they go when they are beaten.
 // Nothing here fights. Works without houses, a council or the north, so that it can be tested by itself.
-import { uid, clamp } from '../core.js';
+import { uid, clamp, on } from '../core.js';
 import { UNIT } from '../data/units.js';
 import { TYPES, COMMANDERS, WAR } from '../data/combat.js';
 import { PROVINCES, SEAT, SEAT_OF, neighbours, isProvince } from '../data/provinces.js';
@@ -58,12 +58,13 @@ function nameFor(S, owner) {
   if (owner === 'player') return ARMY_NAMES.filter(n => taken.indexOf(n) < 0)[0] || ARMY_NAMES[0];
   const H = HOUSE[owner];
   if (!H) return owner === 'rebels' ? 'a crowd with spears' : 'the Hollowed';
-  return taken.indexOf(H.host) < 0 ? H.host : H.captains.map(c => c + '\'s company').filter(n => taken.indexOf(n) < 0)[0] || H.host;
+  return taken.indexOf(H.host) < 0 ? H.host : H.captains.filter((c, i) => !kept(S, owner, i)).map(c => c + '\'s company').filter(n => taken.indexOf(n) < 0)[0] || H.host;
 }
 function cmdFor(S, owner) {
   const taken = armiesOf(S, owner).map(a => a.cmd), first = owner === 'player' ? 'marshal' : 'leader';
   if (taken.indexOf(first) < 0) return first;
-  for (let i = 0; ; i++) if (taken.indexOf('c' + i) < 0) return 'c' + i;
+  const H = HOUSE[owner], held = i => !!H && kept(S, owner, i % H.captains.length) && H.captains.some((c, k) => !kept(S, owner, k));       // nobody leads from over your gate
+  for (let i = 0; ; i++) if (taken.indexOf('c' + i) < 0 && !held(i)) return 'c' + i;
 }
 // units: a list of company types or of { type, men, xp }. Returns the army, or null when there is nobody to put in it.
 export function newArmy(S, o) {
@@ -174,13 +175,16 @@ export const alive = u => u.men > 0 && u.men >= fullMen(u.type) * WAR_NUM.disban
 // ---------------------------------------------------------------------------------------- who leads
 const commander = id => (Object.prototype.hasOwnProperty.call(COMMANDERS, id) ? COMMANDERS[id] : COMMANDERS.guard);
 const GUARD = () => ({ id: 'guard', name: 'the captain of the guard', skill: COMMANDERS.guard.skill, traits: [], cmd: 'guard' });
+// Flag kept_<house>_<i>: the captain who sits over your gate (the card taken_alive), and leads nobody until that house has peace.
+const kept = (S, h, i) => !!(S.flags && S.flags['kept_' + h + '_' + i]);
+on('peace', (S, x) => { for (const k of Object.keys(S.flags || {})) if (k.indexOf('kept_' + x.house + '_') === 0) delete S.flags[k]; });
 // { id, name, skill, traits, cmd }: cmd is what the battle engine is told
 export function leaderOfArmy(S, a) {
   if (a.owner === 'player') return playerCaptain(S, a.cmd, a);
   const W = WAR[a.owner] || WAR.rebels, H = HOUSE[a.owner], first = a.cmd === 'leader', c = first ? W.leader : W.captain;
-  const i = first ? 0 : Number(String(a.cmd).slice(1)) || 0;
+  const i = !H || first ? 0 : (Number(String(a.cmd).slice(1)) || 0) % H.captains.length;
   // Whoever has a name is in the story, on their side as on yours: no roll of the dice kills them (kept). The head of a house is taken instead (prize).
-  return { id: a.cmd, name: H ? (first ? leaderOf(S, a.owner) : H.captains[i % H.captains.length]) : '', skill: c.skill, traits: c.traits, cmd: H ? Object.assign({ skill: c.skill, traits: c.traits, kept: true }, first ? { prize: true } : {}) : first ? 'leader' : 'captain' };
+  return { id: a.cmd, name: !H ? '' : first ? leaderOf(S, a.owner) : kept(S, a.owner, i) ? '' : H.captains[i], skill: c.skill, traits: c.traits, cmd: H ? Object.assign({ skill: c.skill, traits: c.traits, kept: true }, first ? { prize: true } : {}) : first ? 'leader' : 'captain' };
 }
 // S.hurt[id]: the season from which somebody can lead again. S.captains[slot] = { n: how many have led this army before, t: since when }.
 export const laidUp = (S, id) => !!(S.hurt && S.hurt[id] > S.t);

@@ -65,8 +65,8 @@ function offer(x, on) {
   const e = x.e, v = verdict(e), cls = 'offer ' + x.key.split('-')[0] + (on ? ' on' : '') + (e.off ? ' off' : '');
   return '<div class="' + cls + '"><button type="button" class="offer-head" aria-expanded="' + on + '" data-u="offer:pick:' + x.key + '"><span class="offer-name">' + esc(x.name) + '</span>' + (e.off ? icon('lock', { size: 18 }) : v ? '<span class="offer-word ' + (e.yes ? 'good' : v === 'Not quite' ? 'warn' : 'dim') + '">' + v + '</span>' : '') + icon(on ? 'chevron-up' : 'chevron-down', { size: 18, cls: 'row-go' }) + '</button>' +
     (on ? '<div class="offer-in"><p class="offer-hint">' + esc(e.hint) + (e.kind === 'gift' && !e.off ? ' It is your one errand to them this season. Anything more has to wait for the next.' : '') + '</p>' + (x.list.length > 1 ? '<div class="segments" role="radiogroup" aria-label="' + esc(x.name) + '">' + x.list.map((y, i) => '<button type="button" role="radio" aria-checked="' + (i === x.i) + '" class="seg' + (i === x.i ? ' on' : '') + '" data-u="offer:size:' + x.key + ':' + i + '"><span>' + esc(x.key === 'gift' ? y.args.n + ' gold' : HAND[y.args.who]) + '</span></button>').join('') + '</div>' : '') +
-      (e.off ? '<p class="warn">' + esc(e.off) + '</p>' : '') + (e.lines.length ? '<div class="accs plain">' + e.lines.map(l => '<div class="acc"><span class="acc-name">' + esc(l.text) + '</span><span class="acc-n ' + (l.n > 0 ? 'good' : 'bad') + '">' + signedFig(l.n) + '</span></div>').join('') + '</div>' : '') + (e.need !== null ? scale(e) : '') + (e.help ? '<p class="offer-help">' + esc(e.help) + '</p>' : '') +
-      (e.chips.length ? '<p class="offer-if">' + (e.need === null ? 'It means:' : 'If they agree:') + '</p>' + chips(e.chips) : '') + (e.refused.length ? '<p class="offer-if">If they refuse:</p>' + chips(e.refused) : '') + '</div>' : '') + '</div>';
+      (e.off ? '<p class="warn">' + esc(e.off) + '</p>' : '') + (e.lines.length ? '<div class="accs plain">' + e.lines.map(l => '<div class="acc"><span class="acc-name">' + esc(l.text) + '</span><span class="acc-n ' + (l.n > 0 ? 'good' : 'bad') + '">' + signedFig(l.n) + '</span></div>').join('') + '</div>' : '') + (e.need !== null ? scale(e) : '') + (e.moves ? '<p class="offer-help">' + esc(e.moves) + '</p>' : '') + (e.help ? '<p class="offer-help">' + esc(e.help) + '</p>' : '') +
+      (e.chips.length ? '<p class="offer-if">' + (e.need === null ? 'It means:' : 'If they agree:') + '</p>' + chips(e.chips) + (e.pay ? '<p class="offer-help">' + esc(e.pay) + '</p>' : '') : '') + (e.refused.length ? '<p class="offer-if">If they refuse:</p>' + chips(e.refused) : '') + '</div>' : '') + '</div>';
 }
 function chosen(I) {
   const l = offers(I), want = open('house').pick;
@@ -75,7 +75,8 @@ function chosen(I) {
 
 // ---------------------------------------------------------------------------------------------
 // One house
-const MARGIN = { up: 'and warming', down: 'and cooling' };
+// what they think now, and where it goes by itself: an arrow alone was read as what had just happened
+const drift = I => (!I.trend || I.tends === undefined ? 'Left alone, it stays as it is.' : 'Left alone, it ' + (I.trend > 0 ? 'mends' : 'falls') + ' by 1 every season, as far as ' + (signedFig(I.tends) || 0) + '.');
 function between(I) {                              // gold that changes hands, marriages, and whom else they are fighting
   const l = [];
   if (I.demand) l.push(['warning', 'They demand ' + I.demand.n + ' gold a season from you.', 'bad']);
@@ -97,12 +98,12 @@ sheet({
   render(s, u, [h]) {
     const I = ask('houseInfo', null, S, h);
     if (!I) return para('Nobody of that name is known here.');
-    const { l, x } = chosen(I), dir = I.trend > 0 ? MARGIN.up : I.trend < 0 ? MARGIN.down : 'and settled';
+    const { l, x } = chosen(I);
     return '<div class="house-sheet" style="--c:var(--house-' + h + ');--d:var(--house-' + h + '-deep)">' + hero({ scene: SCENE[h] || 'hall', cls: 'house-hero', html: sigil(h, { size: 96 }) + '<p class="house-ruler">' + esc(I.ruler) + '</p><p class="house-temper">' + esc(I.temper) + '</p>' }) +
       '<p class="house-word">' + esc(I.line) + '</p>' + (I.alive ? '<div class="want"><span class="kicker">What they want</span><p>' + esc(I.wants) + '</p></div>' + (I.asks ? notice({ icon: 'envoy', text: 'They would take a truce, if you offered it.' }) : '') + between(I) +
       section('Send an envoy', (I.sent ? '<p class="host-note">' + icon('hourglass', { size: 18 }) + '<span>Your envoy has been to them this season. Another can go in the next.</span></p>' : '') + '<div class="offers">' + l.map(y => offer(y, y === x)).join('') + '</div>') +
-      section('What they think of you', '<div class="panel think"><p class="think-top"><b class="' + toneOf(I.rel) + '">' + signedFig(I.rel) + '</b><span>' + esc(cap1(I.word)) + ', ' + dir + '</span></p>' + regard(I.rel, I.tends) + '<div class="accs plain">' + I.why.slice(0, 5).map(w => '<div class="acc"><span class="acc-name">' + esc(w.text) + '</span><span class="acc-n">' + signedFig(w.n) + '</span></div>').join('') + '</div></div>') +
-      section('What they have', '<div class="lands">' + I.provinces.map(p => '<button type="button" class="land" data-u="select:prov:' + p.p + '">' + icon(p.seat ? 'court' : 'realm', { size: 18 }) + '<span>' + esc(p.name) + '</span></button>').join('') + '</div>' + hostOf(I)) : para('They hold no land any more, and there is nobody left to send word to.')) + '</div>';
+      section('What they think of you', '<div class="panel think"><p class="think-top"><b class="' + toneOf(I.rel) + '">' + signedFig(I.rel) + '</b><span>' + esc(cap1(I.word) + ' now. ' + drift(I)) + '</span></p>' + regard(I.rel, I.tends) + '<div class="accs plain">' + I.why.slice(0, 5).map(w => '<div class="acc"><span class="acc-name">' + esc(w.text) + '</span><span class="acc-n">' + signedFig(w.n) + '</span></div>').join('') + '</div></div>') +
+      section('What they have', '<div class="lands">' + I.provinces.map(p => '<button type="button" class="land" data-u="select:prov:' + p.p + '">' + icon(p.seat ? 'court' : 'realm', { size: 18 }) + '<span>' + esc(p.name) + '</span></button>').join('') + '</div>' + hostOf(I)) : '<p class="house-over">They hold no land any more, and there is nobody left to send word to.</p>') + '</div>';
   },
   foot(s, u, [h]) {
     const I = ask('houseInfo', null, S, h), x = I && I.alive ? chosen(I).x : null;

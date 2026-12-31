@@ -23,13 +23,13 @@ export function breach(B, l, ev) {
   const w = B.set.wall, d = w.side, t = B.tick, gate = l === 1;
   note(B, gate ? 'gate' : 'wall', d, l); blow(B, d, l, gate ? 'gate' : 'wall');
   ev.push(gate ? { k: 'gate', what: 'breaks', side: d, l } : { k: 'wall', l, hp: 0, breached: true });
-  for (const v of B.units) if (v.lane === l && v.st === 'ok') { if (v.side === d) shock(B, v, WALL.BREACH_SHOCK); else lift(v, 5); }
+  for (const v of B.units) if (v.lane === l && v.st === 'ok') { if (v.side === d) shock(B, v, WALL.BREACH_SHOCK, true, 'wall'); else lift(v, 5); }
   if (B.set.lines) { giveGround(B, l, ev); return; }
   if (!gate) return;
   // the turning point of a storm: for a while the way in is open, everybody on the wall knows it, and the ladders are easier too
   w.open = t + K.GATE_T;
   for (const a of [0, 2]) if (w.hp[a] > 0) w.climb[a] = Math.max(w.climb[a], t + K.GATE_T);
-  for (const v of B.units) if (v.st === 'ok' && v.lane !== 1) { if (v.side === d) shock(B, v, K.GATE_SHOCK, false); else lift(v, K.GATE_LIFT); }
+  for (const v of B.units) if (v.st === 'ok' && v.lane !== 1) { if (v.side === d) shock(B, v, K.GATE_SHOCK, false, 'gate'); else lift(v, K.GATE_LIFT); }
   const f = front(B, d, 1);
   if (f) { f.open = t + K.GATE_STUN; f.post = 'adv'; f.pt = t; f.self = 0; }          // thrown out of order: they must be told what to do now
   for (const s of [0, 1]) {                                                          // what was being said about this wall has been overtaken
@@ -50,7 +50,7 @@ export function shut(B) {
 export function crack(B, ev) {
   const w = B.set.wall, f = front(B, w.side, 1);
   ev.push({ k: 'gate', what: 'cracks', side: w.side, l: 1 });
-  if (f) shock(B, f, K.CRACK_SHOCK);
+  if (f) shock(B, f, K.CRACK_SHOCK, true, 'gate');
 }
 
 // The last stand: a lane where nobody is left at the second line is lost, and it stays lost.
@@ -64,7 +64,7 @@ export function keepLanes(B, ev) {
     x.empty = (x.empty || 0) + 1;
     if (x.empty < K.LOST_T) continue;
     L[l] = 2; note(B, 'lost', d, l); ev.push({ k: 'lane', s: d, l, what: 'lost' });
-    for (const v of B.units) if (v.side === d && v.st === 'ok') { shock(B, v, K.LANE_LOST, false); blow(B, d, v.lane, 'lost'); }
+    for (const v of B.units) if (v.side === d && v.st === 'ok') { shock(B, v, K.LANE_LOST, false, 'lost'); blow(B, d, v.lane, 'lost'); }
   }
 }
 export const lanesLost = (B) => (B.set.lines ? B.set.lines.filter((x) => x === 2).length : 0);

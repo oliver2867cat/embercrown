@@ -4,14 +4,15 @@ import { S, U, settings, sheet, command, dialogDef, dispatch, afterRender, set, 
 import { E, ask } from '../../engine-entry.js';
 import { btn, foot, row, rows, section, para, seal, say, esc, icon, chip, meter, moreChip } from '../dom.js';
 import { newsList } from './cards.js';
+import { threatRows } from './seasonend.js';
 import { rulerName } from './title.js';
 
 const open = k => !(ask('locked', {}, S || {})[k]);
 const show = html => '<div class="sample">' + html + '</div>';
 const TOPICS = [
   ['season', 'The season', 'A year is four seasons. Each one begins with the news at dawn, and then the day is yours: hear the matters at court, build, march, send word, in any order you like.\nNothing hurries you. When every matter has been answered, end the season, and the realm lives through what you decided.', () => ''],
-  ['choices', 'Hard choices', 'Tap an answer to see all of it: what it costs, what it brings, and who at your table would take it. Nothing is final until you set your seal on it.\nWhat is shown is exactly what will happen. An hourglass means that something more will follow, some day, that nobody can tell you now.', () => show(chip({ text: 'Commons +6', tone: 'good', icon: 'commons' }) + chip({ text: '-40 gold', tone: 'bad', icon: 'gold' }) + moreChip())],
-  ['stores', 'Your stores', 'Gold pays for nearly everything. Grain feeds your people, and what they do not eat has to last until the next harvest. Materials are timber, stone and iron, for building. Ember comes from the Hearth, slowly.\nThe small number under each is what this season should bring. Tap one to see where it comes from and where it goes.', () => ''],
+  ['choices', 'Hard choices', 'Tap an answer to see all of it: what it costs, what it brings, and who at your table would take it. Nothing is final until you set your seal on it.\nWhat is shown is exactly what will happen. An hourglass means that something more will follow, some day, that nobody can tell you now.\nA round seal beside an answer means that this councillor would take it. Open the answer to read why. They can be wrong, and they can have reasons of their own.\n\u201C+2 more\u201D means that there are two more effects than the line has room for. Open the answer to see them all.', () => show(chip({ text: 'Commons +6', tone: 'good', icon: 'commons' }) + chip({ text: '-40 gold', tone: 'bad', icon: 'gold' }) + moreChip() + '<span class="opt-seals">' + seal('marshal', { size: 28 }) + '</span>')],
+  ['stores', 'Your stores', 'Gold pays for nearly everything. Grain feeds your people, and what they do not eat has to last until the next harvest. Materials are timber, stone and iron, for building. Ember comes from the Hearth, slowly.\nThe small number under each is what the season to come should bring. The news at dawn tells you what the last one did. Tap one to see where it comes from and where it goes.', () => ''],
   ['estates', 'The three estates', 'The Commons, the Lords and the Keepers hold you up, and they seldom want the same thing. From 75 an estate is glad of you and it shows. Under 25 there is trouble, and near the bottom they rise.\nHonour is whether your word is believed. Dread is whether it is feared. Dread keeps order for a while.', () => show('<div class="sample-meter">' + meter({ value: 58, tone: 'commons', marks: [25, 75], label: 'An estate' }) + '</div>')],
   ['oaths', 'Oaths', 'An oath is remembered by everybody who heard it. The Court keeps the list: what you swore, to whom, how it stands, and when it falls due.\nKeeping one brings more than it cost. Breaking one costs you Honour, and the people you swore it to. Your coronation vow is judged on your last day.', () => ''],
   ['council', 'The council', 'Four people sit at your table. Each sees to a part of the realm for as long as they serve you well enough, and each will tell you what they would do. They like to be heard.\nThey do not agree, they are not always right, and they are not all fond of each other.', () => ''],
@@ -40,7 +41,9 @@ sheet({
   id: 'season', size: 'full', help: 'season', title: () => E.seasonName(S.t), sub: () => 'Year ' + E.yearOf(S.t) + ' of the reign of ' + rulerName(S.opts),
   render() {
     const now = E.seasonOf(S.t), R = U.lastReport && U.lastReport.t === S.t ? U.lastReport : null, K = ask('rankInfo', null, S), need = K && (K.needs || [])[0], soon = ask('finishing', [], S);
+    const bad = threatRows(4);
     return '<div class="yearwheel" role="img" aria-label="' + E.seasonName(S.t) + '">' + WHEN.map((w, i) => '<span class="' + (i === now ? 'on' : i < now ? 'gone' : '') + '">' + icon(w, { size: 24 }) + '<i>' + E.seasonName(i) + '</i></span>').join('') + '</div><p class="lead centre">' + WEATHER[now] + '</p>' +
+      (bad.length ? section('What threatens you', '<div class="before threats">' + rows(bad) + '</div>') : '') +
       section('The news at dawn', R && R.lines.length ? newsList(R.lines) : '<p class="quiet-line">Nothing worth waking you for.</p>') +
       (soon.length ? section('Finished by the end of the season', para(soon.map(f => f.text).join('\n'))) : '') +
       (K ? section('Your crown', rows([row({ lead: seal('crown', { size: 44, charge: S.opts.sigil }), title: K.title.charAt(0).toUpperCase() + K.title.slice(1), sub: K.holds.join('. ') + '.' }),
@@ -56,30 +59,58 @@ sheet({
 const HOME = { top: '#top', season: '.season-btn' };
 let teaching = null, box = null, ring = null, waited = 0;
 function find(at) {
+  const sign = SIGNS.filter(s => s[0] === at)[0];
+  if (sign) { const e = document.querySelector(sign[1]); return e && !e.closest('[inert]') ? e : null; }
   const safe = at.replace(/["\\]/g, ''), el = document.querySelector('[data-lesson="' + safe + '"]') || document.querySelector(HOME[at] || '#stage [data-u="' + safe + '"]');
   if (!el || el.closest('[inert]') && !el.closest('#top')) return null;
-  const r = el.getBoundingClientRect(), s = document.getElementById('stage').getBoundingClientRect();
-  return r.width && r.height && r.bottom > s.top + 40 - (at === 'top' ? 40 : 0) && r.top < s.bottom - 10 && getComputedStyle(el).visibility !== 'hidden' ? el : null;
+  const r = el.getBoundingClientRect();
+  return r.width && r.height && getComputedStyle(el).visibility !== 'hidden' ? el : null;
 }
+// The part of the page in which a thing can be seen: its own scrolling pane, or the whole stage.
+function windowOf(el) {
+  const s = document.getElementById('stage').getBoundingClientRect(), pane = el.closest('.scroll, .sheet-body, .answers'), q = pane ? pane.getBoundingClientRect() : s;
+  return { pane, top: Math.max(s.top, q.top), bottom: Math.min(s.bottom, q.bottom) };
+}
+function inView(el) { const r = el.getBoundingClientRect(), w = windowOf(el); return r.top >= w.top - 4 && r.bottom <= w.bottom + 4; }
+// The first time a lesson is given the page goes to what it speaks of. If the ruler scrolls on, the lesson waits there.
+const brought = new Set();
+function bring(l) {
+  const el = find(l.at), w = el && windowOf(el);
+  if (!el || brought.has(l.id)) return;
+  brought.add(l.id);
+  const top = el.getBoundingClientRect().top - w.top;
+  if (w.pane && (!inView(el) || top > 0.42 * (w.bottom - w.top))) w.pane.scrollTop += el.getBoundingClientRect().top - w.top - 76;
+}
+// The signs on the first cards, each explained once, in the same way as everything else is taught.
+const SIGNS = [
+  ['sign-seal', '#card .decision:not(.picked) .opt-seals svg', () => 'A seal beside an answer means that this councillor would take it. Tap the answer to read why.'],
+  ['sign-later', '#card .decision:not(.picked) .chip.later:not([hidden])', () => 'The hourglass means that more will come of this answer, some day. Nobody can tell you what.'],
+];
+const signNow = () => { const x = SIGNS.filter(s => !(settings.tips || {})[s[0]] && document.querySelector(s[1]))[0]; return x ? { id: x[0], at: x[0], sign: x[1], seat: 'whisperer', text: x[2]() } : null; };
 function put() { if (!box) return; box.remove(); ring.remove(); box = ring = teaching = null; }
 function lay() {
   if (!teaching) return;
   const el = find(teaching.at);
   if (!el) { put(); return; }
-  const stage = document.getElementById('stage').getBoundingClientRect(), r = el.getBoundingClientRect(), nav = el.closest('#nav') ? document.getElementById('nav').getBoundingClientRect() : null;
-  const above = r.top - stage.top > stage.height * 0.45, edge = above ? (nav ? nav.top : r.top) : r.bottom, x = Math.max(28, Math.min(stage.width - 28, r.left - stage.left + r.width / 2));
-  Object.assign(ring.style, { left: r.left - stage.left + 'px', top: r.top - stage.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+  const out = !inView(el);
+  box.hidden = ring.hidden = out;
+  if (out) return;
+  const stage = document.getElementById('stage').getBoundingClientRect(), e = el.getBoundingClientRect(), pad = el.closest('#nav, #top') ? 0 : 4, r = { left: Math.max(stage.left + 2, e.left - pad), top: e.top - pad, right: Math.min(stage.right - 2, e.right + pad), bottom: e.bottom + pad }, nav = el.closest('#nav') ? document.getElementById('nav').getBoundingClientRect() : null;
+  const above = r.top - stage.top > stage.height * 0.45, edge = above ? (nav ? nav.top : r.top) : r.bottom, x = Math.max(28, Math.min(stage.width - 28, (r.left + r.right) / 2 - stage.left));
+  Object.assign(ring.style, { left: r.left - stage.left + 'px', top: r.top - stage.top + 'px', width: r.right - r.left + 'px', height: r.bottom - r.top + 'px' });
   box.classList.toggle('above', above);
   box.style.top = above ? 'auto' : edge - stage.top + 12 + 'px';
   box.style.bottom = above ? stage.bottom - edge + 12 + 'px' : 'auto';
   box.style.setProperty('--x', x - 12 + 'px');
 }
 function teach(v) {
-  const free = S && !S.over && settings.lessons && !U.sheets.length && (!v.card || v.card === 'battle') && !document.querySelector('.curtain') && document.getElementById('dialog').hidden;
-  const next = free ? ask('lessons', [], S).filter(l => find(l.at))[0] : null;
+  const panel = document.querySelector('#screen .mp');
+  const free = !(panel && panel.offsetHeight) && S && !S.over && settings.lessons && !U.sheets.length && (!v.card || v.card === 'battle' || v.card === 'decision') && !document.querySelector('.curtain') && document.getElementById('dialog').hidden;
+  const next = !free ? null : v.card === 'decision' ? (S.tut && S.tut.off ? null : signNow()) : ask('lessons', [], S).filter(l => { const el = find(l.at); return el && (inView(el) || !brought.has(l.id)); })[0];
   if (!next) { put(); if (S && document.querySelector('.curtain') && !waited) waited = setTimeout(() => { waited = 0; render(); }, 1700); return; }
   if (!teaching || teaching.id !== next.id) {
     put();
+    bring(next);
     teaching = next;
     const stage = document.getElementById('stage');
     ring = Object.assign(document.createElement('i'), { className: 'lesson-ring' });
@@ -91,10 +122,10 @@ function teach(v) {
   lay();
 }
 afterRender(teach);
-const learnt = () => { const id = teaching && teaching.id; if (id) { put(); dispatch({ type: 'tut', k: 'ok', id }); } };
+const learnt = () => { const t = teaching; if (!t) return; put(); if (t.sign) { set('tips', Object.assign({}, settings.tips, { [t.id]: true })); render(); } else dispatch({ type: 'tut', k: 'ok', id: t.id }); };
 command('lesson', learnt);
 // Doing the thing is the best answer to the lesson about it
-document.addEventListener('click', e => { const id = teaching && teaching.id, el = id && find(teaching.at); if (el && el.contains(e.target) && !(teaching.at === 'top' && e.target.closest('.top-menu, .season-btn'))) setTimeout(() => { if (teaching && teaching.id === id) learnt(); else if (S && ask('lessons', [], S).some(l => l.id === id)) dispatch({ type: 'tut', k: 'ok', id }); }, 0); }, true);
+document.addEventListener('click', e => { const id = teaching && !teaching.sign && teaching.id, el = id && find(teaching.at); if (el && el.contains(e.target) && !(teaching.at === 'top' && e.target.closest('.top-menu, .season-btn'))) setTimeout(() => { if (teaching && teaching.id === id) learnt(); else if (S && ask('lessons', [], S).some(l => l.id === id)) dispatch({ type: 'tut', k: 'ok', id }); }, 0); }, true);
 document.addEventListener('scroll', lay, true);
 globalThis.addEventListener('resize', lay);
 command('lessons', ([k]) => { set('lessons', k === 'on'); if (S) dispatch({ type: 'tut', k: k === 'on' ? 'on' : 'skip' }); else render(); });

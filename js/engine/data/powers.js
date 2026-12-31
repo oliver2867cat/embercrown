@@ -4,17 +4,17 @@
 //   value    the mean muster value of one company        trade   gold a season from a friend
 //   rel      what they think of you on the first day     burn    Ember they feed their own Hearth each season
 //   aggr, greed, pride, trust, fear   temper, 0 to 100
-//   from     the first season in which they may demand tribute (director's calendar: the first years teach, then press);
-//            null: they never make war on you of their own accord
+//   from     the first season in which they may ask for tribute, or come for a province (the first year teaches, then they press);
+//            null: they never make war on you of their own accord      raids   they come to rob, never to stay
 export const POWER = {
-  varkald: { host: 6, grow: 0.5, most: 10, back: 1, value: 14, trade: 6, rel: -30, aggr: 80, greed: 70, pride: 50, trust: 20, fear: 70, burn: 0, from: 8 },
-  merrow: { host: 6, grow: 0.5, most: 11, back: 1, value: 15, trade: 14, rel: 0, aggr: 30, greed: 90, pride: 40, trust: 60, fear: 40, burn: 2, from: 12 },
-  dravane: { host: 14, grow: 1.0, most: 24, back: 2, value: 17, trade: 12, rel: -10, aggr: 60, greed: 40, pride: 95, trust: 50, fear: 20, burn: 2, from: 12 },
+  varkald: { host: 6, grow: 0.5, most: 10, back: 1, value: 14, trade: 6, rel: -30, aggr: 80, greed: 70, pride: 50, trust: 20, fear: 70, burn: 0, from: 5 },
+  merrow: { host: 6, grow: 0.5, most: 11, back: 1, value: 15, trade: 14, rel: 0, aggr: 30, greed: 90, pride: 40, trust: 60, fear: 40, burn: 2, from: 7 },
+  dravane: { host: 14, grow: 1.0, most: 24, back: 2, value: 17, trade: 12, rel: -10, aggr: 60, greed: 40, pride: 95, trust: 50, fear: 20, burn: 2, from: 8 },
   hollin: { host: 8, grow: 0.45, most: 12, back: 1, value: 15, trade: 8, rel: 5, aggr: 15, greed: 20, pride: 50, trust: 90, fear: 30, burn: 0, from: null },
-  sarn: { host: 11, grow: 0.65, most: 18, back: 2, value: 16, trade: 10, rel: 0, aggr: 50, greed: 30, pride: 70, trust: 40, fear: 30, burn: 4, from: 16 },
+  sarn: { host: 11, grow: 0.65, most: 18, back: 2, value: 16, trade: 10, rel: 0, aggr: 50, greed: 30, pride: 70, trust: 40, fear: 30, burn: 4, from: 14 },
   lanternford: { host: 5, grow: 0.2, most: 7, back: 1, value: 15, trade: 12, rel: 10, aggr: 5, greed: 80, pride: 30, trust: 60, fear: 60, burn: 0, from: 16, minor: true },
-  stonekin: { host: 4, grow: 0.1, most: 5, back: 1, value: 20, trade: 5, rel: 0, aggr: 10, greed: 30, pride: 70, trust: 80, fear: 10, burn: 0, from: 16, minor: true },
-  fens: { host: 3, grow: 0.1, most: 4, back: 1, value: 14, trade: 0, rel: -10, aggr: 70, greed: 80, pride: 20, trust: 10, fear: 80, burn: 0, from: 12, minor: true },
+  stonekin: { host: 4, grow: 0.1, most: 5, back: 1, value: 20, trade: 5, rel: 0, aggr: 10, greed: 30, pride: 70, trust: 80, fear: 10, burn: 0, from: 8, minor: true, raids: true },
+  fens: { host: 3, grow: 0.1, most: 4, back: 1, value: 14, trade: 0, rel: -10, aggr: 70, greed: 80, pride: 20, trust: 10, fear: 80, burn: 0, from: 6, minor: true, raids: true },
 };
 
 export const HOUSE_NUM = {
@@ -27,14 +27,26 @@ export const HOUSE_NUM = {
   ask: 0.6,                                // the chance, each winter, that a house which could demand something does
   proud: 1.5,                              // beaten and poorer by a province, it asks for a truce unless its host is this much larger than yours
   patience: 5,                             // seasons a house that asked for a truce waits, unhurt, before the war simply stops
-  word: 12,                                // seasons for which a peace made at court holds a house back (Varkald's: for good)
+  word: 6,                                 // seasons for which a peace made at court holds a house back
   vassalWeak: 0.8, vassalRel: -30, vassalArrears: 2,
   refused: -10, bow: -15, others: -5,      // relation: a demand refused, a demand met, everybody else when you begin a war
   honour: { none: -5, pact: -15, truce: -20, ally: -25, wed: -25, vassal: -15, call: 3 },
   aid: 3,                                  // companies a called ally or vassal sends
   plunder: 80, plunderUnrest: 15,          // what the Baron takes the first time he has Cinderfell at his mercy
-  reavers: { grain: 8, gold: 10, weak: 60, from: 9 },     // the Fens in autumn; under `weak` muster value they come up the river as well
+  reavers: { grain: 8, gold: 10, weak: 60, from: 5 },     // the Fens in autumn; under `weak` muster value they come up the river as well
   quiet: 2, quietMost: 3, doing: 0.6, again: 24,           // how long the map may be still before somebody does something; how soon a deed may come again
+};
+// A neighbour picks a province, says so without meaning to, and comes for it a season later (ai.js). gap: how many quiet seasons
+// before somebody may, and by when somebody must; chance: in between, each season. rel: nobody who likes you this much does it.
+// need: how much stronger than what guards the place they want to be, for a battle, a siege and a raid. sore: seasons a grudge lasts.
+// fear: with this much land you are the one they are afraid of, and then two may come together.
+export const EYE = {
+  gap: { story: [5, 8], standard: [3, 4], iron: [2, 4] }, chance: 0.45, rel: 20, gift: -45, need: { field: 1.2, wall: 1.1, raid: 0.75 }, paid: 3,
+  raid: { share: 0.4, least: 2, most: 4, gold: 35, grain: 14, rel: -5 }, sore: 12, soreRel: -10, fear: 6, together: 0.6, back: 3, safe: 16,
+  swords: 3, twice: 2, stubborn: 1.6,      // the Baron: whom he hires for his second coming, how often he must be beaten, how much longer than others he goes on
+  party: { least: 80, bring: 1.95, more: 2.8 },   // what they send for one province, against what guards it and half your best army
+  small: 4, patient: 18,                   // a realm of so few provinces is robbed before it is conquered, until this season
+  large: -6, largeMost: -30,               // what every province from the fifth on does to your neighbours' regard
 };
 export const FRONT = { from: 16, last: 10, tired: 30, lands: ['redwater', 'candlemarch'], base: 0.10, low: 0.05, high: 0.30, sided: 1.25 };
 // what a relation leans towards (systems.md 9.3)
@@ -44,12 +56,12 @@ export const REST = { pact: 10, ally: 20, vassal: 0, wed: 15, land: -20, trust: 
 export const ENVOY = {
   yes: 50, forsworn: -30, low: 25,
   gift: { 50: 5, 100: 10, 200: 18, every: 4, wish: 2 },
-  pact: { base: 35, rel: 0.5, honour: 1, border: 10, atWar: 10, wish: 10 },
+  pact: { base: 35, rel: 0.5, honour: 1, border: 10, atWar: 10, wish: 10, for: 12, again: 4, gold: 25, perProvince: 5 },   // for so many seasons; how soon it may be renewed; what the envoy carries
   alliance: { base: -10, rel: 0.5, honour: 1, enemy: 15, greyTook: 10, fought: 25, wed: 10, truth: 20, hollinQuenched: 20, hollinBound: -10, sarnQuenched: -30, sarnKeepers: 0.5, age: 4, honor: 25, dread: 85 },
   marriage: { base: -5, rel: 0.5, honour: 1, rank: 10, pride: 5, gain: 25, safe: -40, commons: 40, dread: 50 },
   tribute: { base: -10, rel: 0.25, honour: 1, power: 1, pride: 4, aggr: 60, strength: 0.8 },
   submit: { base: -40, minor: -20, rel: 0.5, honour: 0.5, power: 1.5, pride: 2, seat: 40, half: 20, grey: 15 },
-  truce: { yes: 20, tribute: 50, asks: 40 },
+  truce: { yes: 20, tribute: 50, asks: 40, gold: 30, perProvince: 6 },     // gold only if they have not asked for it themselves
   call: { honor: 75 },
 };
 export const ENVOYS = ['gift', 'pact', 'alliance', 'marriage', 'truce', 'call', 'tribute', 'submit', 'war'];     // in the order they are shown
@@ -85,6 +97,20 @@ export const SAY = {
     sarn: 'Sarn has declared war on you, and is praying for you.', lanternford: 'Lanternford has declared war on you. It is in the minutes.', stonekin: 'The Stonekin have come up out of the mountain. They call it a debt.', fens: 'The Drowned Fens have declared war, more or less. They took the messenger\'s horse.',
   },
   gather: '{host} is gathering in {at}, one march from {p}.',
+  eye: { war: '{host} is gathering in {at}, one march from {p}. They will come next season, unless something changes their mind.', raid: 'Riders from {h} have been seen above {p}, counting barns. They will be back next season, and not to count.' },
+  together: '{h} and {x} have sworn to stand together. They say that you have grown too large.',
+  off: {
+    pact: '{h} has your word now. {host} has gone home from the border of {p}.', gift: 'Your gift reached {h} in time. {host} will not come to {p}.', wall: '{host} has seen the new wall at {p}, and gone home.',
+    men: '{host} has counted the spears at {p} again, and gone home.', else: '{host} has thought better of {p}, and gone home.',
+  },
+  refusedIt: '{h} has not had the gold it asked you for. There may be war over it in the spring.',
+  offRaid: 'The riders from {h} have not been seen above {p} again. They found somewhere easier.',
+  camp: '{host} is camped before the walls of {p}. The gates will open in {n}, unless somebody drives them off.',
+  again: '{leader} has sold the silver and hired sellswords. You beat the Boar\'s Host once, and it is gathering again in {at}.',
+  burns: 'On the way {leader}\'s riders burned a farm at {p}.',
+  robbedYou: '{h} came to {p} for whatever could be carried: {n} gold and {grain} grain.',
+  robbedNot: '{h} went home from {p} with nothing.',
+  fedOther: '{host} has gone home from Cinderfell with {n} gold and everything in the lower yard. You have a truce.',
   comes: '{leader} has come up to {p} with every man he has. You can hear them singing.',
   comesHeir: '{leader} has come up to {p} with every man there is. Nobody is singing.',
   fed: 'The Boar\'s Host has gone home from Cinderfell, with {n} gold, your cattle and the good gate. You have a truce.',

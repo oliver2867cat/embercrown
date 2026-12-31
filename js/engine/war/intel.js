@@ -4,8 +4,9 @@
 // What may be wrong is the count of an army nobody has a clear view of, and then it is wrong for everybody alike.
 import { seasonOf } from '../core.js';
 import { hashSeed } from '../rng.js';
-import { autoResolve, weatherFor } from '../battle.js';
-import { WAR } from '../data/combat.js';
+import { autoBegin, autoGo, deployment, odds as reckon, weatherFor } from '../battle.js';
+import { WAR, STAND, TYPES } from '../data/combat.js';
+import { holdAt, standGrim, sideValue } from '../battle/auto.js';
 import { HABIT, GROUND, GROUND_NAME, SKYLINE, SKY_NAME, WALLS } from '../data/battle-lines.js';
 import { PROVINCES, SEAT_OF, neighbours } from '../data/provinces.js';
 import { HOUSE, ownerName } from '../data/houses.js';
@@ -13,6 +14,7 @@ import { friendly, lvl, mine } from '../ledger.js';
 import { working } from '../council.js';
 import { holder } from '../data/people.js';
 import { WAR_NUM } from '../data/war.js';
+import { LABELS } from '../data/north.js';
 import { armyById, garrisonUnits, leaderOfArmy, bestLeader, drakeWith, fighters, mv, fullMen } from './armies.js';
 
 export const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -29,7 +31,8 @@ export const wallLine = n => WALLS[n] || WALLS[0];
 // ---------------------------------------------------------------------------------------- odds in words
 const WORDS = [[0.95, 'Certain'], [0.75, 'Very likely'], [0.55, 'Likely'], [0.45, 'Even odds'], [0.25, 'Unlikely'], [0.06, 'Long odds'], [-1, 'Hopeless']];
 export const oddsText = p => WORDS.filter(w => Math.round(p * 100) / 100 >= w[0])[0][1];
-export const chance = p => ({ odds: p, percent: Math.round(p * 100), word: oddsText(p) });
+// takes a share from 0 to 1, or an answer of oddsOf(), which it gives back as it is
+export const chance = p => (p && typeof p === 'object' ? p : { odds: p, percent: Math.round(p * 100), word: oddsText(p), sure: true });
 
 // ---------------------------------------------------------------------------------------- the setup of a battle
 // A plan of a fight, f: { kind, at, me: 'att' | 'def', armies: [ids on the player's side], foes: [ids], foe: owner,
@@ -51,27 +54,79 @@ export function setupOf(S, f, seed) {
   const me = Object.assign(side(ours, f.gar === 'me', owner === 'player' && ours.length > 0, f.heart), { owner: 'player', name: foeName(S, 'player'), cmd: f.lead || lead.cmd, spells: { ember: S.res ? S.res.ember : 0 } });
   const drake = drakeWith(S, f.foe, get(f.foes)) || (f.foe === 'dravane' && f.gar === 'foe' && f.at === 'drakespire');
   const foe = Object.assign(side(theirs, f.gar === 'foe', owner === f.foe && f.foes.length > 0, f.grim), { owner: f.foe, name: cap1(f.name || foeName(S, f.foe)), cmd: against.cmd, spells: { ember: homeEmber(S, f.foe), drake: drake ? WAR.dravane.drake : 0 } });
+  if (f.waves) return standSetup(S, f, { seed: seed || 1, terrain: f.terrain || PROVINCES[f.at].terrain, weather: f.weather || 'snow', walls: f.wall || 0, kind: 'stand', playerSide: f.me, difficulty: f.easy ? 'standard' : S.opts.difficulty, [f.me]: me, [other]: foe }, me, foe);
   return {
     seed: seed || 1, terrain: f.terrain || PROVINCES[f.at].terrain, weather: f.weather || skyAt(S, f.at), walls: f.wall || 0,
     kind: f.kind === 'stand' ? 'stand' : f.wall ? (f.me === 'att' ? 'assault' : 'defence') : 'field', playerSide: f.me, difficulty: f.easy ? 'standard' : S.opts.difficulty, [f.me]: me, [other]: foe,
   };
 }
-// The player's chance of winning it, 0 to 1, if the captains fight it. It is not reckoned but tried: the battle is fought a few
-// times over, unseen, and the wins are counted. battle.odds() is quicker, but it was fitted to open fields between equals and
-// is far out for a handful of townsfolk behind a wall (contract section 8). The answers are remembered: a screen asks again
-// and again, and the same battle always has the same odds.
-const TRIED = new Map(), FIRST = 12, MOST = 24;       // nine first tries called one battle in sixty "Certain" that was lost four times in ten
-export function oddsOf(S, f) {
-  const setup = setupOf(S, Object.assign({}, f, { easy: true })), key = JSON.stringify(setup), known = TRIED.get(key);
-  if (known !== undefined) return known;
-  let n = 0, won = 0;
-  const some = m => { for (; n < m; n++) { setup.seed = 1 + hashSeed(key + n) % 4294967294; if (autoResolve(setup).winner === f.me) won++; } };
-  some(FIRST);
-  if (won && won < FIRST) some(MOST);
-  const p = (won + 0.4) / (n + 0.8);
-  if (TRIED.size > 80) TRIED.clear();
-  TRIED.set(key, p);
-  return p;
+// The last stand. Ten companies stand on the wall and behind it when it begins; everybody else comes up while it is being fought,
+// friends one after the other. The others come in waves. f.helps: [{ at, text, house, name, units, own? }], own: a share of those of
+// your own for whom there was no room; f.waves: [{ at, text, units }] after the first, which is f.extra.
+function standSetup(S, f, x, me, foe) {
+  const all = me.units, worthOf = u => sideValue([u]), bows = u => TYPES[u.type].cls === 'rng', best = all.slice().sort((a, b) => worthOf(b) - worthOf(a));
+  const shots = best.filter(bows).slice(0, 3), first = shots.concat(best.filter(u => !bows(u)).slice(0, 10 - shots.length)), rest = best.filter(u => first.indexOf(u) < 0);
+  const own = f.helps.filter(h => h.own).length, help = f.helps.map((h, i) => Object.assign({ kind: 'help', side: f.me, at: h.at, text: h.text, house: h.house || null, name: h.name || '' }, { units: h.own ? rest.filter((u, k) => k % own === h.own - 1) : h.units.map(bare) })).filter(h => h.units.length);
+  me.units = all.filter(u => first.indexOf(u) >= 0);
+  me.tire = f.tire; me.mor = 10; me.atk = me.def = 1;
+  const late = help.reduce((n, h) => n + sideValue(h.units, 1 - h.at / STAND.last), 0), they = foe.units.concat(...f.waves.map(w => w.units));
+  foe.atk = f.grim || standGrim({ me: sideValue(me.units), late, help: help.reduce((n, h) => n + h.units.length, 0), foe: sideValue(they), n: they.length, first: sideValue(foe.units), stout: f.stout, wall: x.walls }, f.ready);
+  foe.def = Math.pow(foe.atk, STAND.guard);
+  return Object.assign(x, { stout: f.stout, last: STAND.last, script: help.concat(f.waves.map(w => ({ kind: 'wave', side: f.me === 'att' ? 'def' : 'att', at: w.at, text: w.text, units: w.units.map(bare) }))) });
+}
+// The player's chance of winning it, if the captains fight it. It is not reckoned but tried: the battle is fought over and over,
+// unseen, and the wins are counted. battle.odds() is quicker, but it was fitted to open fields between equals and is far out for a
+// handful of townsfolk behind a wall (contract section 8).
+//
+// Thirty-two battles are more than a phone can fight at once, so they are fought a slice at a time: every call goes on where the last
+// one stopped, for about SLICE milliseconds, and the answer gets better until `sure`. The same battle always comes to the same
+// answer, however it was sliced. Where there is no screen to keep alive (tests, tools), or with `all`, a call finishes at once.
+// These answers live outside S: nothing in the rules may depend on one that is not asked for with `all`.
+const TRIED = new Map(), TRIES = 32, PLAIN = 16, SLICE = 11, STEP = 40;
+// enough, when the battle has been fought TRIES times, or PLAIN times and always with the same end
+const enough = T => T.n >= TRIES || (T.n >= PLAIN && (T.won === 0 || T.won === T.n));
+let atOnce = typeof document === 'undefined';
+export const thorough = on => { atOnce = !!on; };           // for a test of the sliced way
+const clock = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : 0);
+function tried(setup, me, slots, all) {
+  const base = JSON.stringify(setup), key = base + (slots ? JSON.stringify(slots) : '');
+  let T = TRIED.get(key);
+  if (!T) {
+    if (TRIED.size > 60) for (const k of Array.from(TRIED.keys()).slice(0, 30)) TRIED.delete(k);
+    T = { n: 0, won: 0, first: null, B: null }; TRIED.set(key, T);
+  }
+  const from = clock();
+  // the same seeds for every line-up of one battle, so that what changes in the answer is the line-up and not the luck
+  for (let steps = 0; !enough(T) && (all || atOnce || !steps || (clock() - from < SLICE && steps < 200)); steps++) {
+    if (!T.B) T.B = autoBegin(Object.assign({}, setup, { seed: 1 + hashSeed(base + T.n) % 4294967294 }), slots, me);
+    const w = autoGo(T.B, STEP);
+    if (w) { T.n++; if (w === me) T.won++; T.B = null; }
+  }
+  return T;
+}
+function answer(S, f, T, setup) {
+  // before there is much to count, the quick reckoning stands in for part of it
+  const done = enough(T), guess = done ? 0.5 : (g => (f.me === 'att' ? g : 1 - g))(reckon(setup)), weight = done ? 1 : 2, p = (T.won + weight * guess) / (T.n + weight);
+  const x = chance(p);
+  if (f.kind === 'stand') x.word = readyWord(S);              // the last one is never certain and never hopeless
+  x.sure = done;
+  return x;
+}
+const readyWord = S => { const G = S.grey, r = G && G.day ? G.day.ready : 0; return LABELS.filter(l => r >= l[0])[0][1]; };
+// The last stand is weighed so that readiness is the truth about it (standGrim), and its word is the readiness label.
+const lastOdds = f => { const x = chance(holdAt(f.ready)); x.word = LABELS.filter(l => f.ready >= l[0])[0][1]; return x; };
+export function oddsOf(S, f, all) {
+  if (f.waves) return lastOdds(f);
+  const setup = setupOf(S, Object.assign({}, f, { easy: true }));
+  return answer(S, f, tried(setup, f.me, null, all), setup);
+}
+// The same while a battle is being lined up on the screen: for the placing and the formation as they are now. Null once it has begun.
+export function battleOdds(S) {
+  const f = S.fight, B = S.battle;
+  if (!f || !B || B.phase !== 'deploy') return null;
+  if (f.waves) return lastOdds(f);
+  const setup = setupOf(S, Object.assign({}, f, { easy: true })), d = deployment(B, f.me), slots = { front: d.front, support: d.support, reserve: d.reserve };
+  return answer(S, f, tried(setup, f.me, d.form === 'shield' ? null : slots, false), setup);
 }
 
 // ---------------------------------------------------------------------------------------- scouting

@@ -1,7 +1,7 @@
 // The turning of the season: the endSeason action, the day the date changes (step 800), and the dawn report (step 950).
 import { action, step, emit, runSeason, gate, GATE_MSG, tell, chron, raise, clamp, cue, seasonOf } from './core.js';
 import { RANKS } from './data/ranks.js';
-import { DEBT } from './data/buildings.js';
+import { DEBT, ECON } from './data/buildings.js';
 import { ESTATES } from './data/ids.js';
 import { difficulty } from './data/difficulty.js';
 import { HOUSE } from './data/houses.js';
@@ -89,9 +89,11 @@ export function endReign(S, ending, ev) {
 // ---------------------------------------------------------------------------------------- never dead without warning
 // What could end the reign at the close of this season, or hurt it badly, as things stand now. fatal: the reign itself is
 // at stake. Used by the dawn report, and by anyone who gives advice.
+// [{ id, k, p /* where, or null */, t /* when it comes */, text, bad, fatal, icon, h? }], worst first, never two about the same place and thing.
+// What the powers mean to do is added by houseDangers() in houses.js, through the hook 'dangers'.
 export function dangers(S) {
   if (S.over) return [];
-  const out = [], D = difficulty(S), add = (id, fatal, text, icon) => out.push({ id, fatal, text, icon }), last = !D.forgive;
+  const out = [], D = difficulty(S), add = (id, fatal, text, icon, p) => out.push({ id, k: id, p: p || null, t: S.t + 1, text, bad: fatal, fatal, icon }), last = !D.forgive;
   const V = afterWorks(S), autumn = seasonOf(S.t) === 2, fair = reckon(V, 1), R = autumn ? reckon(V, 0.85) : fair;       // plan for the worst harvest there is
   if (R.hole) {
     const owed = S.debt.owed + up(R.hole * (1 + DEBT.arrearsPenalty)), limit = Math.max(DEBT.creditBase, creditLimit(S) - 16);   // 16: what the shame of it takes off your credit
@@ -102,7 +104,7 @@ export function dangers(S) {
   for (const h of R.unpaid) add('dues', false, 'There is not enough gold to pay ' + HOUSE[h].name + ' what you promised. They will take it badly.', 'gold');
   if (fair.bought && !R.short) add('bread', false, 'The stores are ' + fair.bought + ' grain short for this season. Your clerks will buy it dear, for ' + fair.bill + ' gold. More fields, or the Exchange in good time, would cost less.', 'grain');
   if (R.short) {
-    const n = Math.round(R.short * R.need), gain = R.short >= 0.5 ? 2 : R.short >= 0.15 ? 1 : 0;
+    const n = Math.round(R.short * R.need), gain = R.short >= ECON.famine[1] ? 2 : R.short >= ECON.famine[0] ? 1 : 0;
     if (S.famine + gain >= D.famineAt) add('grain', true, 'People are starving. Find ' + n + ' more grain before the season ends, or ' + (last || S.flags.famine_forgiven ? 'the reign ends with it.' : 'one in ten will die.'), 'grain');
     else if (fair.short) add('grain', false, 'The stores are ' + Math.round(fair.short * fair.need) + ' grain short for this season. Buy bread, or eat less.', 'grain');
     else add('grain', false, 'If the harvest is thin, there will not be enough bread this autumn.', 'grain');
@@ -110,16 +112,17 @@ export function dangers(S) {
   const RISE = { commons: 'The Commons are about to rise. Bread, lighter taxes or the dole might still stop it.', lords: 'The Lords are about to move against you. A feast, or lighter taxes, might still stop it.',
     keepers: 'The Keepers are about to break with you. An endowment, or a miracle, might still stop it.' };
   for (const k of ESTATES) if (S.strain[k] > 0 && S.estates[k] < D.breakAt) add(k, true, RISE[k], k);
-  if ((S.armies || []).some(a => a.owner !== 'player' && a.siege && a.at === 'cinderfell')) add('siege', true, 'Cinderfell is under siege. Break the siege, or you lose the hall and the crown with it.', 'fort');
-  for (const id of heldIds(S)) if (S.prov[id].rage > 0) { add('revolt', false, 'One more season like this and there will be open revolt. Send a company, or lighten the law.', 'unrest'); break; }
-  return out.sort((a, b) => b.fatal - a.fatal);
+  if ((S.armies || []).some(a => a.owner !== 'player' && a.siege && a.at === 'cinderfell')) add('siege', true, 'Cinderfell is under siege. Break the siege, or you lose the hall and the crown with it.', 'fort', 'cinderfell');
+  for (const id of heldIds(S)) if (S.prov[id].rage > 0) { add('revolt', false, 'One more season like this and there will be open revolt. Send a company, or lighten the law.', 'unrest', id); break; }
+  emit('dangers', S, { out });
+  return out.sort((a, b) => b.fatal - a.fatal || b.bad - a.bad);
 }
 
 // ---------------------------------------------------------------------------------------- step 950: the dawn report
 const WEIGHT = { bad: 1, warn: 2, oath: 3, good: 4, neutral: 5 };
 export const REPORT_LINES = 8;
 step(950, 'report', (S, ev) => {
-  const lines = dangers(S).map(d => ({ text: d.text, tone: d.fatal ? 'bad' : 'warn', icon: d.icon, w: d.fatal ? 0 : WEIGHT.warn })), seen = {};
+  const lines = dangers(S).filter(d => !d.fresh).map(d => ({ text: d.text, tone: d.bad ? 'bad' : 'warn', icon: d.icon, w: d.fatal ? 0 : d.bad ? WEIGHT.bad : WEIGHT.warn })), seen = {};
   for (const e of ev) if (e.t === 'report') lines.push({ text: e.text, tone: e.tone, icon: e.icon, w: WEIGHT[e.tone] || 5 });
   const best = lines.map((l, i) => ({ l, i })).filter(x => !seen[x.l.text] && (seen[x.l.text] = true)).sort((a, b) => a.l.w - b.l.w || a.i - b.i)
     .slice(0, REPORT_LINES).map(x => ({ text: x.l.text, tone: x.l.tone, icon: x.l.icon }));

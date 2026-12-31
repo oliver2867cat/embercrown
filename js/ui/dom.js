@@ -20,8 +20,7 @@ export function curly(text) {
   if (s.indexOf('"') >= 0) s = s.replace(/(^|[\s(\u201C\u2018])"/g, inner ? '$1\u2018' : '$1\u201C').replace(/"/g, inner ? '\u2019' : '\u201D');
   return s.indexOf('\'') < 0 ? s : s.replace(/(^|[\s(\u201C])'(?=\S)/g, '$1\u2018').replace(/'/g, '\u2019');
 }
-export const say = s => esc(curly(s));
-const signs = s => say(s).replace(/(^|\s)-(?=\d)/g, '$1' + MINUS);       // a loss carries a true minus sign
+export const say = s => esc(curly(s)).replace(/(^|[\s(])-(?=\d)/g, '$1' + MINUS);       // and a loss carries a true minus sign
 const cx = (...list) => list.filter(Boolean).join(' ');
 const MINUS = '\u2212';
 
@@ -53,12 +52,12 @@ export function tap(o) {
 export function btn(o) {
   return '<button type="button" class="' + cx('btn', o.kind || 'secondary', o.wide && 'wide', o.hold && 'hold', o.cls) + '"' +
     (o.id ? ' id="' + esc(o.id) + '"' : '') + tap(o) + '>' + (o.hold ? '<i class="hold-fill"></i>' : '') +
-    '<span class="btn-in">' + (o.icon ? icon(o.icon, { size: 20 }) : '') + '<span class="btn-text">' + esc(o.label) + '</span></span>' +
-    (o.sub ? '<span class="btn-sub">' + esc(o.sub) + '</span>' : '') + '</button>';
+    '<span class="btn-in">' + (o.icon ? icon(o.icon, { size: 20 }) : '') + '<span class="btn-text">' + say(o.label) + '</span></span>' +
+    (o.sub ? '<span class="btn-sub">' + say(o.sub) + '</span>' : '') + '</button>';
 }
 export const iconBtn = o => '<button type="button" class="' + cx('icon-btn', o.cls) + '" aria-label="' + esc(o.label) + '"' + tap(o) + '>' + icon(o.icon, { size: 24 }) + '</button>';
 // The foot of a card or sheet. left and right are buttons as HTML; note is a line instead of the left button.
-export const foot = o => '<footer class="foot">' + (o.note ? '<p class="foot-note">' + esc(o.note) + '</p>' : '') + (o.left || '') + (o.right || '') + '</footer>';
+export const foot = o => '<footer class="foot">' + (o.note ? '<p class="foot-note">' + say(o.note) + '</p>' : '') + (o.left || '') + (o.right || '') + '</footer>';
 
 // ---------------------------------------------------------------------------------------------
 // Chips: what a choice does. A chip is the engine's { text, tone, icon }.
@@ -75,8 +74,15 @@ export function mark(name, size) {
   return '<span class="tint"' + (TINT[name] ? ' style="color:var(' + TINT[name] + ')"' : '') + '>' + icon(ICON_FOR[name] || name, { size: size || 16 }) + '</span>';
 }
 const TONES = { good: 1, bad: 1, warn: 1, oath: 1 };
-export const chip = c => '<span class="' + cx('chip', TONES[c.tone] && c.tone, c.dash && 'dash') + '">' + mark(c.icon) + '<span>' + signs(c.text) + '</span></span>';
-export const moreChip = () => '<span class="chip dash" title="More will come of this">' + icon('hourglass', { size: 16, title: 'More will come of this' }) + '</span>';
+export const chip = c => '<span class="' + cx('chip', TONES[c.tone] && c.tone, c.dash && 'dash') + '">' + mark(c.icon) + '<span>' + say(c.text) + '</span></span>';
+export const moreChip = () => '<span class="chip dash later" title="More will come of this">' + icon('hourglass', { size: 16, title: 'More will come of this' }) + '<span>later</span></span>';
+// On a closed answer the oaths take one short chip; which oath it is stands there in full once the answer is opened.
+export function brief(list) {
+  const is = c => c.icon === 'oath' || c.icon === 'oaths', l = list || [], n = l.filter(is).length;
+  if (!n) return l;
+  const bad = l.some(c => is(c) && c.tone === 'bad'), good = l.some(c => is(c) && c.tone === 'good');
+  return l.filter(c => !is(c)).concat({ text: bad ? 'Breaks an oath' : good ? 'Keeps an oath' : n > 1 ? countWord(n) + ' oaths' : 'An oath', tone: bad ? 'bad' : good ? 'good' : 'oath', icon: 'oath' });
+}
 // What you pay, what you gain, estates, reputation, places, houses, oaths: the same order down every card.
 const ORDER = { gold: 0, grain: 1, mat: 2, ember: 3, manpower: 4, commons: 10, lords: 11, keepers: 12, honour: 14, honor: 14, dread: 15,
   warning: 20, unrest: 20, walls: 21, fort: 21, oaths: 50, oath: 50, dice: 60 };
@@ -91,7 +97,8 @@ export function chips(list, o) {
 }
 // One effect to a line, in full words
 export function effectRows(list, more) {
-  return sortChips(list).map(c => '<span class="' + cx('effect', TONES[c.tone] && c.tone) + '">' + mark(c.icon, 18) + '<span class="effect-text">' + signs(c.text) + '</span>' +
+  const times = {}, once = (list || []).filter(c => { times[c.text] = (times[c.text] || 0) + 1; return times[c.text] === 1; });
+  return sortChips(once.map(c => (times[c.text] > 1 ? Object.assign({}, c, { text: /^A line /.test(c.text) ? countWord(times[c.text]) + ' lines ' + c.text.slice(7) : c.text + ', ' + ['', '', 'twice', 'three times'][times[c.text]] || times[c.text] + ' times' }) : c))).map(c => '<span class="' + cx('effect', TONES[c.tone] && c.tone) + '">' + mark(c.icon, 18) + '<span class="effect-text">' + say(c.text) + '</span>' +
     (c.unseen ? '<span class="unseen">unforeseen</span>' : '') + '</span>').join('') +
     (more ? '<span class="effect more">' + icon('hourglass', { size: 18 }) + '<span class="effect-text">More will come of this.</span></span>' : '');
 }
@@ -119,8 +126,8 @@ export function statRow(o) {
 // { lead: html, title, sub, right: html or text via value, value, tone, a, u, why, go: chevron, on: chosen, danger }
 export function row(o) {
   const inner = (o.lead ? '<span class="row-lead">' + o.lead + '</span>' : '') +
-    '<span class="row-text"><span class="row-title">' + esc(o.title) + '</span>' + (o.sub ? '<span class="' + cx('row-sub', o.tone) + '">' + esc(o.sub) + '</span>' : '') + (o.chips ? chips(o.chips) : '') + '</span>' +
-    (o.value !== undefined ? '<span class="row-value">' + esc(o.value) + '</span>' : '') + (o.right || '') +
+    '<span class="row-text"><span class="row-title">' + say(o.title) + '</span>' + (o.sub ? '<span class="' + cx('row-sub', o.tone) + '">' + say(o.sub) + '</span>' : '') + (o.chips ? chips(o.chips) : '') + '</span>' +
+    (o.value !== undefined ? '<span class="row-value">' + say(o.value) + '</span>' : '') + (o.right || '') +
     (o.why ? icon('lock', { size: 18, cls: 'row-go' }) : o.go ? icon('chevron-right', { size: 18, cls: 'row-go' }) : '');
   const cls = cx('row', o.on && 'on', o.danger && 'danger');
   return o.a || o.u || o.why ? '<button type="button" class="' + cls + '"' + tap(o) + '>' + inner + '</button>' : '<div class="' + cls + '">' + inner + '</div>';
@@ -139,10 +146,10 @@ export function speaker(id, opts) {
   return sigil(id, o);
 }
 
-export const section = (title, body, o) => '<section class="' + cx('section', o && o.cls) + '">' + (title ? '<h2 class="section-title">' + esc(title) + '</h2>' : '') + body + '</section>';
+export const section = (title, body, o) => '<section class="' + cx('section', o && o.cls) + '">' + (title ? '<h2 class="section-title">' + say(title) + '</h2>' : '') + body + '</section>';
 export const panel = (body, o) => '<div class="' + cx('panel', o && o.cls) + '">' + body + '</div>';
 export const para = text => String(text == null ? '' : text).split(/\n+/).filter(Boolean).map(p => '<p>' + say(p) + '</p>').join('');
-export const notice = o => '<div class="' + cx('notice', o.tone || 'warn') + '">' + icon(o.icon || 'warning', { size: 20 }) + '<div>' + (o.title ? '<b>' + esc(o.title) + '</b>' : '') + para(o.text) + '</div></div>';
+export const notice = o => '<div class="' + cx('notice', o.tone || 'warn') + '">' + icon(o.icon || 'warning', { size: 20 }) + '<div>' + (o.title ? '<b>' + say(o.title) + '</b>' : '') + para(o.text) + '</div></div>';
 // { icon | scene, title, text, act: button html }
 export const empty = o => '<div class="empty">' + (o.scene ? art(o.scene, { cls: 'empty-art' }) : '') + '<div class="empty-in">' + (o.mark || (o.icon ? '<span class="empty-mark">' + icon(o.icon, { size: 32 }) + '</span>' : '')) +
   '<h2>' + esc(o.title) + '</h2>' + (o.text ? '<p>' + esc(o.text) + '</p>' : '') + (o.act || '') + '</div></div>';
@@ -159,8 +166,8 @@ export function segments(o) {
 export const toggle = o => '<button type="button" class="' + cx('row', 'toggle', o.on && 'on') + '" role="switch" aria-checked="' + !!o.on + '"' + tap(o) + '><span class="row-text"><span class="row-title">' + esc(o.label) + '</span>' +
   (o.sub ? '<span class="row-sub">' + esc(o.sub) + '</span>' : '') + '</span><span class="toggle-word">' + (o.on ? 'on' : 'off') + '</span><span class="switch"><i></i></span></button>';
 // { title, sub, on, u, a }  one of several; a ring at the left
-export const radio = o => '<button type="button" class="' + cx('choice', o.on && 'on') + '" role="radio" aria-checked="' + !!o.on + '"' + tap(o) + '><i class="ring"></i><span class="row-text"><span class="choice-title">' + esc(o.title) + '</span>' +
-  (o.sub ? '<span class="row-sub">' + esc(o.sub) + '</span>' : '') + '</span></button>';
+export const radio = o => '<button type="button" class="' + cx('choice', o.on && 'on') + '" role="radio" aria-checked="' + !!o.on + '"' + tap(o) + '><i class="ring"></i><span class="row-text"><span class="choice-title">' + say(o.title) + '</span>' +
+  (o.sub ? '<span class="row-sub">' + say(o.sub) + '</span>' : '') + '</span></button>';
 // { value, less: tap, more: tap, label }
 export const stepper = o => '<div class="stepper" role="group" aria-label="' + esc(o.label) + '">' + iconBtn(Object.assign({ icon: 'minus', label: 'Fewer' }, o.less)) + '<output>' + esc(o.value) + '</output>' + iconBtn(Object.assign({ icon: 'plus', label: 'More' }, o.more)) + '</div>';
 // { id, label, value, max, help, warn, side: html }   Text is 18 px: under 16 an iPhone would zoom the page.
@@ -190,12 +197,15 @@ export function price(cost, have) {
   return '<span class="price">' + out.join('') + '</span>';
 }
 
+// o.look: 1 to 5, the same picture seen another way (from the other side, closer, by another light), so that a scene that
+// comes back does not look like the same card; css .look-1 to .look-5.
+export const LOOKS = 6;
 export function art(scene, o) {
   const opt = o || {}, key = SCENE_FOCUS[scene] ? scene : 'hall';
   let show = key;
   if (known[key] && known[key] !== 'ready') show = known[key];
   const img = show === 'none' ? '' : '<img src="' + url(show) + '" alt="" decoding="async" draggable="false" data-scene="' + show + '" data-for="' + key + '"' + (known[show] === 'ready' ? ' class="ready"' : '') + '>';
-  return '<div class="' + cx('art', SCENE_WARM[key] && 'warm', opt.cls) + '" style="--focus:' + SCENE_FOCUS[key] * 100 + '%" aria-hidden="true"' + (opt.still || !SCENE_MOTES[key] ? '' : ' data-motes="' + SCENE_MOTES[key] + '"') + '>' + img + '</div>';
+  return '<div class="' + cx('art', SCENE_WARM[key] && 'warm', opt.look && 'look-' + opt.look, opt.cls) + '" style="--focus:' + SCENE_FOCUS[key] * 100 + '%" aria-hidden="true"' + (opt.still || !SCENE_MOTES[key] ? '' : ' data-motes="' + SCENE_MOTES[key] + '"') + '>' + img + '</div>';
 }
 // load and error do not bubble but can be caught on the way down, so one pair of listeners serves every picture
 export function watchPictures(doc) {
@@ -215,8 +225,8 @@ export function watchPictures(doc) {
 // picture. If there is not enough, the reading part scrolls by itself and the answers stay put.
 // o.after is ready HTML that scrolls with the words; o.answers stays above the foot.
 export function stageCard(o) {
-  return '<article class="' + cx('stagecard', o.cls) + '" aria-label="' + esc(o.title) + '"><div class="backdrop">' + art(o.scene) + '</div>' +
-    (o.count ? '<p class="card-count">' + esc(o.count) + '</p>' : '') +
+  return '<article class="' + cx('stagecard', o.cls) + '" aria-label="' + esc(o.title) + '"><div class="backdrop">' + art(o.scene, { look: o.look }) + '</div>' +
+    (o.count ? '<p class="card-count' + (o.asks ? ' beside' : '') + '">' + esc(o.count) + '</p>' : '') + (o.asks ? iconBtn({ icon: 'info', label: 'What the signs mean', u: 'sheet:help:' + o.asks, cls: 'card-ask' }) : '') +
     '<div class="block"><div class="read"><header class="card-head">' + (o.mark ? '<span class="card-seal">' + o.mark + '</span>' : '') +
     '<div class="card-names"><h1>' + say(o.title) + '</h1>' + (o.who ? '<p class="card-who">' + say(o.who) + '</p>' : '') + '</div>' + (o.aside || '') + '</header>' +
     (o.ribbon ? '<p class="ribbon">' + icon('chevron-right', { size: 16 }) + '<span>' + say(o.ribbon) + '</span></p>' : '') +
@@ -233,7 +243,7 @@ function option(op, pick, many) {
   return '<button type="button" class="' + cx('option', on && 'on', op.off && 'off', pick && !on && 'aside') + '" role="radio" aria-checked="' + on + '" data-u="pick:' + esc(op.id) + '">' +
     '<span class="opt-head"><span class="opt-label">' + say(op.label) + '</span><span class="opt-seals">' + urged.map(u => speaker(u.seat, { size: 28, title: u.name })).join('') + '</span></span>' +
     (op.off ? '<span class="opt-reason">' + icon('lock', { size: 16 }) + '<span>' + say(op.off) + '</span></span>' : '') + (op.hint ? '<span class="opt-hint">' + say(op.hint) + '</span>' : '') +
-    chips(op.chips, { rows: many ? 1 : 2, more: op.more }) +
+    chips(brief(op.chips), { rows: many ? 1 : 2, more: op.more }) +
     '<span class="opt-open">' + effectRows(op.chips, op.more) +
     (op.warn || []).map(w => '<span class="' + cx('opt-warn', w.tone) + '">' + icon(w.tone === 'good' ? 'info' : 'warning', { size: 18 }) + '<span>' + say(w.text) + '</span></span>').join('') +
     urged.map(u => '<span class="opt-said">' + speaker(u.seat, { size: 28 }) + '<span><q>' + say(u.text) + '</q><span class="opt-by">' + esc(u.name) + '</span></span></span>').join('') +
@@ -249,7 +259,7 @@ function decisionFoot(d, pick) {
 export function decisionCard(d, o) {
   const opt = o || {}, many = d.options.length > 3;
   return stageCard({
-    cls: cx('decision', 'n' + d.options.length, opt.pick && 'picked'), title: d.title, scene: d.scene, count: opt.count, who: d.speakerName,
+    cls: cx('decision', 'n' + d.options.length, opt.pick && 'picked'), title: d.title, scene: d.scene, look: opt.look, count: opt.count, asks: 'choices', who: d.speakerName,
     mark: speaker(d.speaker, { size: 44, charge: opt.charge }), ribbon: causeLine(d.cause), text: d.text, foot: decisionFoot(d, opt.pick),
     answers: '<div class="answers" role="radiogroup" aria-label="Your answer">' + d.options.map(op => option(op, opt.pick, many)).join('') + '</div>',
   });
@@ -278,7 +288,7 @@ export function choose(card, d, pick) {
 export function outcomeCard(o, opt) {
   const list = o.chips || [];
   return stageCard({
-    cls: 'outcome', title: o.title, scene: o.scene, who: o.said, mark: speaker(o.speaker, { size: 44, charge: opt.charge }),
+    cls: 'outcome', title: o.title, scene: o.scene, look: opt.look, who: o.said, mark: speaker(o.speaker, { size: 44, charge: opt.charge }),
     aside: '<span class="card-stamp">' + seal('crown', { size: 44, charge: opt.charge }) + '</span>', text: o.text,
     after: list.length || o.more ? '<div class="changed">' + (list.length ? '<h2 class="section-title">What changed</h2>' : '') + effectRows(list, o.more) + '</div>' : '',
     foot: foot({ right: btn(Object.assign({ kind: 'primary', label: 'Back to the realm', a: { type: 'outcome.ok' } }, opt.next)) }),
@@ -286,7 +296,7 @@ export function outcomeCard(o, opt) {
 }
 // A cinematic card: act titles, endings, a gate with no card of its own yet.  { scene, kicker, title, text, body, foot }
 export const cinema = o => '<article class="' + cx('cinema', o.cls) + '" aria-label="' + esc(o.title) + '">' + art(o.scene, { cls: 'cinema-art' }) + '<div class="cinema-in">' + (o.kicker ? '<p class="kicker">' + esc(o.kicker) + '</p>' : '') +
-  '<h1>' + esc(o.title) + '</h1><i class="ember-rule"></i>' + (o.text ? '<div class="prose">' + para(o.text) + '</div>' : '') + (o.body || '') + '</div>' + (o.foot || '') + '</article>';
+  '<h1>' + say(o.title) + '</h1><i class="ember-rule"></i>' + (o.text ? '<div class="prose">' + para(o.text) + '</div>' : '') + (o.body || '') + '</div>' + (o.foot || '') + '</article>';
 
 // Things only the laid-out page can know: how much picture is left, which chips do not fit, what scrolls.
 // Call it on the card (or any root) after it is in the page and again when the stage changes size.
@@ -307,7 +317,7 @@ export function settle(root) {
     for (let i = items.length - 1; i > 0; i--) {
       if (!over(rest) && gone) break;
       items[i].hidden = true;
-      rest.textContent = '+' + (++gone);
+      rest.textContent = '+' + (++gone) + ' more';
     }
   }
   const cards = root.classList && root.classList.contains('stagecard') ? [root] : root.querySelectorAll('.stagecard');
@@ -315,10 +325,11 @@ export function settle(root) {
     const block = card.querySelector('.block'), read = card.querySelector('.read'), pic = card.querySelector('.art');
     // Room is found in steps: reading text one size down when it crowds the picture, then the hints fold away when
     // the words would otherwise have to scroll (a chosen answer always shows its own).
-    card.classList.remove('close', 'tight', 'crowd');
+    card.classList.remove('close', 'tight', 'crowd', 'crush');
     if (block.offsetTop < 170) card.classList.add('close');
     if (read.scrollHeight > read.clientHeight + 1) card.classList.add('tight');
     if (read.scrollHeight > read.clientHeight + 1 && read.clientHeight < 230) card.classList.add('crowd');
+    if (card.classList.contains('decision') && read.scrollHeight > read.clientHeight + 1) card.classList.add('crowd', 'crush');
     const width = card.clientWidth, H = width * 4 / 3, clear = block.offsetTop + 28;
     const focus = parseFloat(pic.style.getPropertyValue('--focus')) / 100;
     pic.style.transform = 'translate3d(0,' + Math.min(0, Math.round(clear / 2 - focus * H)) + 'px,0)';

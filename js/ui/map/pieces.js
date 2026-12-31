@@ -104,9 +104,10 @@ export function banner(owner, size, dpr, charge) {
   });
 }
 // The number under a banner. pip: this army can still march.
+export const plateWide = (text, pip) => Math.max(23, 13 + (pip ? 9 : 0) + text.length * 7.6);
 export function plate(text, o, dpr) {
-  const key = 'plate:' + text + ':' + (o.pip ? 1 : 0) + (o.mine ? 'm' : o.foe ? 'f' : 'n'), size = 12, lead = o.pip ? 9 : 0;
-  const w = Math.max(22, 13 + lead + text.length * 7.1), h = 17;
+  const key = 'plate:' + text + ':' + (o.pip ? 1 : 0) + (o.mine ? 'm' : o.foe ? 'f' : 'n'), size = 13, lead = o.pip ? 9 : 0;
+  const w = plateWide(text, o.pip), h = 18;
   return sprite(key, w + 6, h + 6, dpr, g => {
     pill(g, 4, 4.6, w, h, 5); g.fillStyle = 'rgba(0,0,0,0.5)'; g.fill();
     pill(g, 3, 3, w, h, 5);
@@ -148,6 +149,12 @@ export function walls(level, size, dpr) {
     }
   });
 }
+// A breath of chimney smoke
+export const puff = dpr => sprite('puff', 24, 24, dpr, g => {
+  const r = g.createRadialGradient(12, 12, 0, 12, 12, 12);
+  r.addColorStop(0, 'rgba(206,204,202,0.62)'); r.addColorStop(0.5, 'rgba(180,180,184,0.26)'); r.addColorStop(1, 'rgba(160,162,170,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 24, 24);
+});
 // A soft round light. Drawn with 'lighter' it is a flame's halo.
 export const halo = dpr => sprite('halo', 64, 64, dpr, g => {
   const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -181,17 +188,16 @@ export function letters(text, size, track, dpr) {
   }
   return { t, w, font, size, track, wide: w.reduce((a, b) => a + b + track, -track) };
 }
-// (x, y) is the middle of the word. tone: 'mine' | 'other' | 'grey' | 'picked'
-export function carve(g, L, x, y, tone, dpr) {
-  const s = sprite('name:' + L.t + ':' + L.size + ':' + tone, L.wide + 14, L.size + 14, dpr, c => {
+// The word as a sprite. tone: 'mine' | 'other' | 'grey' | 'picked'
+export function carved(L, tone, dpr) {
+  return sprite('name:' + L.t + ':' + L.size + ':' + tone, L.wide + 14, L.size + 14, dpr, c => {
     c.font = L.font; c.textBaseline = 'middle'; c.lineJoin = 'round';
     const each = fn => { let at = 7; Array.from(L.t).forEach((ch, i) => { fn(ch, at); at += L.w[i] + L.track; }); };
     const mid = L.size / 2 + 7.5;
-    c.strokeStyle = 'rgba(5,7,10,0.34)'; c.lineWidth = 7; each((ch, at) => c.strokeText(ch, at, mid));
-    c.strokeStyle = token('--map-label-halo'); c.lineWidth = 3; each((ch, at) => c.strokeText(ch, at, mid));
+    c.strokeStyle = 'rgba(5,7,10,0.42)'; c.lineWidth = 8; each((ch, at) => c.strokeText(ch, at, mid));
+    c.strokeStyle = token('--map-label-halo'); c.lineWidth = 3.6; each((ch, at) => c.strokeText(ch, at, mid));
     c.fillStyle = 'rgba(0,0,0,0.8)'; each((ch, at) => c.fillText(ch, at + 0.6, mid + 1));
     c.fillStyle = tone === 'mine' ? '#ffe6c2' : tone === 'picked' ? '#fff6e6' : tone === 'grey' ? token('--ash') : 'rgba(224,220,211,0.90)';
     each((ch, at) => c.fillText(ch, at, mid));
   });
-  stick(g, s, x, y);
 }

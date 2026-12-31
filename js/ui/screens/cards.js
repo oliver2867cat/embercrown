@@ -1,6 +1,6 @@
 // The moments between the seasons: the title of an act, a new rank, the dawn report. And the two cards the ruler sees
 // most, the matter and what came of it, driven by the court itself.
-import { S, U, card, command, dispatch, matter, run, saveU, render } from '../app.js';
+import { S, U, card, command, dispatch, matter, run, saveU, render, lookOf } from '../app.js';
 import { E, ask } from '../../engine-entry.js';
 import { audio } from '../audio.js';
 import { stageCard, cinema, decisionCard, outcomeCard, btn, foot, art, chip, seal, speaker, mark, num, signed, say, esc, icon } from '../dom.js';
@@ -67,16 +67,19 @@ export function bookRows(ledger) {
       ((L.lines || []).length ? L.lines.map(x => '<p class="book-line"><span>' + say(x.label) + '</span><span class="' + tone(x.n) + '">' + signed(x.n) + '</span></p>').join('') : '<p class="book-line"><span>Nothing came in and nothing went out.</span></p>') + '</div></div>';
   }).join('');
 }
+// Morning is not the same picture all year: a grey dawn, light in the woods, a red evening, snow. In the last years, the wall.
+const MORNING = ['dawn', 'shrine', 'field', 'snow'], LATE = ['dawn', 'waste', 'wall', 'snow'];
+const morning = t => (S.grey && S.grey.hostAt && S.grey.hostAt - t <= 12 ? LATE : MORNING)[E.seasonOf(t)];
 card({
   id: 'report', kind: 'flow', key: () => String(S.report.t),
   render() {
     const R = S.report, lines = R.lines || [], most = lines.length === SHOWN + 1 ? lines.length : SHOWN, more = lines.slice(most), n = waits(), urgent = (S.court || []).some(c => c.urgent), attack = S.pendingBattles && S.pendingBattles.length;
     const go = attack ? btn({ kind: 'primary', label: 'See the attack', u: 'report.on' }) : n ? btn({ kind: 'primary', label: 'Open court \u00B7 ' + n, u: 'report.on:court' }) : btn({ kind: 'primary', label: 'Begin the season', u: 'report.on' });
     return stageCard({
-      cls: 'report', title: E.seasonName(R.t), who: 'Year ' + E.yearOf(R.t) + ' \u00B7 the news at dawn', scene: 'dawn', text: '',
+      cls: 'report', title: E.seasonName(R.t), who: 'Year ' + E.yearOf(R.t) + ' \u00B7 the news at dawn', scene: morning(R.t), look: lookOf('r' + R.t, morning(R.t)), text: '',
       after: (lines.length ? newsList(lines.slice(0, most)) : '<p class="news-none">A quiet season. Nobody has come running.</p>') +
         (more.length ? '<div class="fold more-news"><button type="button" class="btn quiet" data-u="report.more"><span class="btn-in">Show ' + more.length + ' more</span></button><div class="fold-in">' + newsList(more) + '</div></div>' : '') +
-        '<h2 class="section-title books-title">In the stores</h2>' + bookRows(R.ledger || {}),
+        '<h2 class="section-title books-title">What last season brought</h2><p class="books-note">The small figures at the top are for the season to come.</p>' + bookRows(R.ledger || {}),
       foot: foot({ left: n && !urgent && !attack ? btn({ kind: 'quiet', label: 'To the map', u: 'report.on:map' }) : '', right: go }),
     });
   },
@@ -96,14 +99,17 @@ card({
   render() {
     const i = matter(), d = ask('courtInfo', [], S).filter(x => x.i === i)[0], left = waits() - 1;
     if (!d) return stageCard({ title: 'A matter waits', scene: 'hall', text: 'The page is blank. The clerks are looking for the right one.', foot: foot({ right: btn({ label: 'Back to the realm', u: 'later', wide: true }) }) });
-    return decisionCard(d, { pick: U.pick && U.pick.id === d.id ? U.pick.k : null, count: left > 0 ? left + ' more after this' : '', charge: S.opts.sigil });
+    return decisionCard(d, { pick: U.pick && U.pick.id === d.id ? U.pick.k : null, count: left > 0 ? left + ' more after this' : '', charge: S.opts.sigil, look: lookOf('d' + d.id + S.t, d.scene) });
   },
 });
 card({
   id: 'outcome', kind: 'flow', key: () => S.outcome.id + ':' + S.t,
   render() {
     const n = waits(), end = S.flags && S.flags.ends, o = S.outcome, fight = S.storyFights && S.storyFights.length;
-    return outcomeCard(o, { charge: S.opts.sigil, next: end ? { label: 'Go on', u: 'onward' } : fight ? { label: 'To battle', a: null, u: 'onward' } : n ? { label: 'Next matter \u00B7 ' + n + ' left', a: null, u: 'onward' } : { a: null, u: 'onward' } });
+    // On the last evening one thing leads to the next, and nobody goes back to the realm. Otherwise the button says what follows, and the
+    // card after it says how many are left: one number, in one place.
+    const night = S.grey && S.grey.day && !S.grey.day.result;
+    return outcomeCard(o, { charge: S.opts.sigil, look: lookOf('o' + o.id + S.t, o.scene), next: end || night ? { label: 'Go on', a: null, u: 'onward' } : fight ? { label: 'To battle', a: null, u: 'onward' } : n ? { label: 'Next matter', a: null, u: 'onward' } : { a: null, u: 'onward' } });
   },
 });
 // On from an outcome: the next matter comes by itself, so that a morning at court is read through like a chapter.

@@ -1,6 +1,6 @@
 // What can be built where, for how much and to what end, and everything a screen may say about one province.
 // Words and whole numbers only: the sums are in ledger.js.
-import { seasonOf, SEASONS } from './core.js';
+import { seasonOf, SEASONS, emit } from './core.js';
 import { PROVINCES } from './data/provinces.js';
 import { TERRAIN, FEATURE, ECON, YIELD, BUILDING, WALLS, MAX_LEVEL, BUILD_DISCOUNT, TAKEN, BECOMES_CORE } from './data/buildings.js';
 import { BUILDINGS } from './data/ids.js';
@@ -8,7 +8,7 @@ import { WORK } from './data/works.js';
 import { UNIT } from './data/units.js';
 import { WARDSTONE, EMBER } from './data/miracles.js';
 import { ownerName } from './data/houses.js';
-import { blest, done, lvl, mine, yieldOf, popCap, unrestTarget, unrestWhy, unrestStep, garrisonOf, matCap, has, order, integ, companiesAt } from './ledger.js';
+import { anyBest, blest, done, lvl, mine, yieldOf, popCap, unrestTarget, unrestWhy, unrestStep, garrisonOf, matCap, has, order, integ, companiesAt } from './ledger.js';
 
 export const seasonsText = n => (n <= 1 ? 'one season' : n + ' seasons');
 export const nameOf = id => (PROVINCES[id] ? PROVINCES[id].name : '');
@@ -35,7 +35,7 @@ export function buildPrice(S, id, b) {
 }
 export function wallPrice(S, id) {
   const c = WALLS[S.prov[id].fort];
-  return c ? { level: S.prov[id].fort + 1, gold: c[0], mat: Math.round(c[1] * (done(S, 'siegeworks') ? 0.8 : 1)), seasons: c[2] } : null;
+  return c ? { level: S.prov[id].fort + 1, gold: c[0], mat: Math.round(c[1] * (done(S, 'siegeworks') ? 0.8 : 1) * (anyBest(S, 'workyard') ? ECON.best.walls : 1)), seasons: c[2] } : null;
 }
 // why nothing at all can be put up here now, or null
 function siteOff(S, id) {
@@ -79,17 +79,35 @@ function gain(S, id, b, L) {
   if (b === 'granary') { add(d(YIELD.granaryCap) * (done(S, 'deepgranaries') ? 1.6 : 1), ' room for grain', 'grain'); out.push({ text: 'Holds a siege one season longer', tone: 'good', icon: 'fort' }); }
   if (b === 'barracks') {
     add(d(YIELD.barracksCap), ' room for manpower', 'manpower'); add(d(YIELD.barracksRegen), ' manpower a season', 'manpower');
-    out.push({ text: L === 1 ? 'Spears and Archers can be raised here' : L === 2 ? 'Men-at-Arms and Riders can be raised here' : 'The best companies train here', tone: 'good', icon: 'army' });
+    out.push({ text: L === 1 ? 'Spears and Archers can be raised here' : L === 2 ? 'Men-at-Arms and Riders can be raised here' : 'Every company can train here', tone: 'good', icon: 'army' });
   }
   if (b === 'shrine') { out.push({ text: 'Unrest -' + d(YIELD.shrineCalm), tone: 'good', icon: 'unrest' }, { text: 'Keepers rise', tone: 'good', icon: 'keepers' }, { text: '+1 room for Ember', tone: 'good', icon: 'ember' }); }
   if (b === 'watchtower') {
     out.push({ text: 'Unrest -' + d(YIELD.watchCalm), tone: 'good', icon: 'unrest' }, { text: 'Garrison +15%', tone: 'good', icon: 'fort' });
     if (L === 2) out.push({ text: 'Shows the true strength of enemies next door', tone: 'good', icon: 'eye' });
   }
+  const opens = L === 3 && { farm: ['Companies who stand here eat for nothing', 'grain'], market: ['The Exchange deals in ' + ECON.best.volume + ' more of everything', 'gold'], port: ['The Exchange deals in ' + ECON.best.volume + ' more of everything', 'gold'],
+    workyard: ['Walls take a quarter less stone, everywhere', 'mat'], mine: ['New companies need a quarter less iron and stone', 'army'], watchtower: ['Riders cannot rob this place', 'eye'],
+    granary: ['Bread bought in a hurry costs a quarter less', 'grain'], barracks: ['Companies raised here know their trade from the first day', 'army'], shrine: ['It feeds the poor: Commons +' + ECON.best.shrine, 'commons'] }[b];
+  if (opens) out.push({ text: opens[0], tone: 'good', icon: opens[1] });
   const room = { farm: 3, market: 2, port: 2 }[b];
   if (room) out.push({ text: 'Room for ' + room + ',000 more people', tone: 'good', icon: 'people' });
   if (b === 'market' && L === 1) out.push({ text: 'Opens the Exchange', tone: 'good', icon: 'gold' });
   return out;
+}
+// What a building brings back, in seasons, counted from the day the work begins. Infinity if it makes nothing that can be sold.
+export function payback(S, id, b, price) {
+  const p = S.prov[id], at = L => yieldOf(S, id, Object.assign({}, p, { b: Object.assign({}, p.b, { [b]: L }) })), A = at(price.level - 1), B = at(price.level), W = ECON.worth;
+  const n = B.gold - A.gold + (B.yards + B.ore - A.yards - A.ore) * W.mat + ((B.fieldsYear - A.fieldsYear) / 4 + B.fish - A.fish) * W.grain;
+  return n > 0.05 ? price.seasons + Math.max(1, Math.round((price.gold + price.mat * W.mat) / n)) : Infinity;
+}
+// What still counts on the last night, when there is no time left for a thing to earn anything.
+const COUNTS = { farm: 'bread', granary: 'bread', port: 'bread', barracks: 'soldiers', shrine: 'people who stand with you' };
+function paysText(S, id, b, price) {
+  const n = payback(S, id, b, price), left = S.grey && S.grey.hostAt !== null && S.grey.hostAt !== undefined ? S.grey.hostAt - S.t : Infinity;
+  if (price.seasons > left) return 'It would not be finished before the last night.';
+  if (n > left) return COUNTS[b] ? 'It will not earn back its price now. But ' + COUNTS[b] + ' will count on the last night.' : n < Infinity ? 'It cannot earn back its price before the last night. Walls, bread and soldiers would help you more.' : null;
+  return n < Infinity ? (n > 24 ? 'It would take years to pay for itself here.' : 'Pays for itself in about ' + n + ' seasons.') : null;
 }
 // what the standing building is worth now, in one line
 function worth(S, id, b) {
@@ -157,11 +175,15 @@ export function provinceInfo(S, id) {
     const price = L < MAX_LEVEL ? buildPrice(S, id, b) : null, off = canBuild(S, id, b);
     r.worth = L ? worth(S, id, b) : null;
     r.next = price ? { level: price.level, gold: price.gold, mat: price.mat, seasons: price.seasons, chips: gain(S, id, b, price.level), note: overCap(S, price.mat) } : null;
+    r.gain = r.next ? r.next.chips.slice(0, 2).map(c => c.text).join(', ') : null; r.pays = price ? paysText(S, id, b, price) : null;
     r.off = off; r.can = !off;
     // the ones that could stand here come first; those the land itself refuses sink to the end
     r.never = !!(BUILDING[b].terrain && BUILDING[b].terrain.indexOf(P.terrain) < 0);
     return r;
   });
+  I.build = I.buildings;
+  I.mist = I.leave = I.call = null;
+  emit('provinceInfo', S, { I, p: id });                                                          // the mist, giving it up (north/falls.js), its young men (war/actions.js)
   if (!yours) return I;
   const target = unrestTarget(S, id), y = yieldOf(S, id), cap = popCap(S, id), wp = wallPrice(S, id), n = Math.round, off = canFortify(S, id);
   return Object.assign(I, {

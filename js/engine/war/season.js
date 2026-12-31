@@ -1,11 +1,13 @@
 // The army's part of the end of a season (step 700), and the hosts of the first day (init 300).
-import { step, init, seasonOf, tell, clamp } from '../core.js';
+import { step, init, on, raise, seasonOf, tell, clamp } from '../core.js';
+import { chance } from '../rng.js';
 import { HOUSES } from '../data/ids.js';
 import { SEAT } from '../data/provinces.js';
 import { TERRAIN } from '../data/buildings.js';
 import { verb } from '../data/houses.js';
 import { START_ARMY, WAR_NUM } from '../data/war.js';
-import { REFILL, done, refills, setWorn } from '../ledger.js';
+import { UNIT } from '../data/units.js';
+import { REFILL, companiesAt, done, heldIds, refills, setWorn } from '../ledger.js';
 import { armiesOf, dropArmy, foesAt, fullMen, goHome, hostile, hurt, laySiege, muster, newArmy, open, postsOf, siegeLength, sweepEmpty, syncPower, terrainOf } from './armies.js';
 import { cap1, foeName, placeOf } from './intel.js';
 import { conquer, offer, rebelsWin } from './conquest.js';
@@ -36,12 +38,23 @@ function wear(S, a) {
 }
 setWorn((S, a) => { const n = wear(S, a); return n ? hurt(a.units.map(u => Object.assign({}, u)), n, true) : a.units; });
 
+// Whoever fights for money goes first, then the dearest companies you have, until what is left can be paid. The last few stay whatever happens.
+function unpaid(S, hole, ev) {
+  loseMen(S, WAR_NUM.unpaid);
+  const all = armiesOf(S, 'player').reduce((n, a) => n.concat(a.units.map(u => ({ a, u }))), []).sort((x, y) => (y.u.type === 'sellswords') - (x.u.type === 'sellswords') || UNIT[y.u.type].up - UNIT[x.u.type].up), gone = [];
+  for (const { a, u } of all) {
+    if (hole <= 0 || all.length - gone.length <= WAR_NUM.lastFew || gone.length >= WAR_NUM.leave) break;
+    a.units = a.units.filter(x => x !== u); hole -= UNIT[u.type].up; gone.push(UNIT[u.type].one);
+  }
+  if (gone.length) sweepEmpty(S);
+  tell(ev, gone.length > 1 ? 'The pay came late. ' + cap1(gone.slice(0, -1).join(', ')) + ' and ' + gone[gone.length - 1] + ' have gone home over it.' : gone.length ? 'The pay came late. ' + cap1(gone[0]) + ' has gone home over it.' : 'The pay came late, and one soldier in twenty did not wait for it.', 'bad', 'army');
+}
 step(700, 'military', (S, ev) => {
   if (S.over || !S.armies) return;
   const armies = S.armies.slice(), here = a => S.armies.indexOf(a) >= 0, winter = seasonOf(S.t) === 3;
   // A season's pay that had to come from the bank came late, and some did not wait for it.
   const gold = S.books && S.books.gold && S.books.gold.lines;
-  if (gold && gold.some(l => l.k === 'arrears' && l.n > 0) && armiesOf(S, 'player').length) { loseMen(S, WAR_NUM.unpaid); tell(ev, 'The pay came late, and one soldier in twenty did not wait for it.', 'bad', 'army'); }
+  if (gold && gold.some(l => l.k === 'arrears' && l.n > 0) && armiesOf(S, 'player').length) unpaid(S, gold.reduce((n, l) => n + (l.k === 'arrears' ? l.n : 0), 0), ev);
 
   // the road, the cold and the camp before the walls
   let cold = false;
@@ -54,6 +67,7 @@ step(700, 'military', (S, ev) => {
   }
   if (cold) tell(ev, 'Winter was hard on the soldiers far from home.', 'bad', 'army');
 
+  letters(S, ev);
   sieges(S, armies, here, ev);
   if (S.over) return;
   recover(S, ev);
@@ -62,8 +76,24 @@ step(700, 'military', (S, ev) => {
   sweepEmpty(S); prunePending(S);
 });
 
+// A lord whom you left in his hall has old friends. While they are at war with you, or while your own Lords are sick of you, and no
+// company stands there, he writes to them. That is seen a season before he opens the gate to them.
+const oldFriend = (S, p) => { const h = S.prov[p].was; return h && S.houses && S.houses[h] && S.houses[h].alive !== false ? h : null; };
+const wavers = (S, p) => { const x = S.prov[p], h = oldFriend(S, p); return x.how === 'spare' && !!h && !companiesAt(S, p) && (S.houses[h].status === 'war' || (S.houses[h].status === 'peace' && S.estates && S.estates.lords < 30)); };
+function letters(S, ev) {
+  for (const p of heldIds(S)) {
+    const x = S.prov[p];
+    if (!wavers(S, p)) { if (x.turn) { delete x.turn; tell(ev, 'The lord of ' + placeOf(p) + ' has stopped writing letters.', 'good', 'lords'); } continue; }
+    if (x.turn) { delete x.turn; tell(ev, 'The lord of ' + placeOf(p) + ' has opened its gates to ' + foeName(S, oldFriend(S, p)) + '.', 'bad', 'lords'); conquer(S, p, oldFriend(S, p), 'treaty', ev); } else if (chance(S, WAR_NUM.turn)) x.turn = S.t + 1;
+  }
+}
+on('dangers', (S, b) => {
+  if (S.armies) for (const p of heldIds(S)) if (S.prov[p].turn && wavers(S, p)) b.out.push({ id: 'letters_' + p, k: 'letters', p, t: S.t + 1, text: 'The lord of ' + placeOf(p) + ' is writing to ' + foeName(S, oldFriend(S, p)) + '. A company there would keep him honest. Without one he will open the gates to them.', bad: true, fatal: false, icon: 'lords' });
+});
+
 function sieges(S, armies, here, ev) {
   const fallen = {};
+  let day = null;
   for (const a of armies) {
     if (!here(a) || !a.siege) continue;
     const p = a.siege.p, o = S.prov[p].owner;
@@ -71,7 +101,8 @@ function sieges(S, armies, here, ev) {
     if (S.pendingBattles.some(b => b.attacker === a.id)) continue;
     if (a.owner !== 'player' && a.siege.since === S.t) continue;          // the ring closes; the defender has a season to break it
     a.siege.turns += 1;
-    if (a.siege.turns >= siegeLength(S, p, a.owner) && !fallen[p]) fallen[p] = a;
+    if ((a.siege.turns >= siegeLength(S, p, a.owner) || a.siege.open) && !fallen[p]) fallen[p] = a;
+    else if (a.owner === 'player' && !day && !S.flags.last_season) day = { p, army: a.id };
   }
   for (const p of Object.keys(fallen)) {
     const a = fallen[p];
@@ -79,6 +110,8 @@ function sieges(S, armies, here, ev) {
     if (a.owner === 'player') { offer(S, p); tell(ev, placeOf(p) + ' has opened its gates to you.', 'good', 'fort'); } else if (a.owner === 'rebels') rebelsWin(S, p, ev);
     else { for (const x of armiesOf(S, a.owner)) if (x.siege && x.siege.p === p) x.siege = null; conquer(S, p, a.owner, 'siege', ev); }
   }
+  // one day before the walls is told at court, for as long as it lasts
+  if (day && !fallen[day.p]) raise(S, 'siege_day', day, false, ev);
 }
 
 // Recruits finish, the wounded come back, and hired captains leave when their time is up.

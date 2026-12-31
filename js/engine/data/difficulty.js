@@ -3,11 +3,12 @@
 //   forgive    the first famine and the first bankruptcy do not end the reign (decisions.md 2.4)
 //   bread      what the Chancellor pays for a sack of grain when the stores run out, while there is gold: dear, but nobody starves
 //              beside a full treasury (the Exchange, in good time, asks 2)
+//   swell      how fast the mist's companies grow in the last years      hallMost   never more than so many against the hall itself, before the last night
 //   rival, greyK, host, hostDelay, score are for the powers, the north and the endings
 export const DIFFICULTY = {
-  story:    { name: 'Story', text: 'Kinder winters, richer fields, and one second chance.', gold: 200, grain: 60, debt: 300, rate: 0.03, tax: 1.15, bread: 2, hunger: 0.5, famineAt: 5, forgive: true, rival: 0.85, greyK: 0.42, host: 0.8, hostDelay: 2, breakAt: 8, score: 0.8 },
-  standard: { name: 'Standard', text: 'The reign as it was meant to be.', gold: 180, grain: 40, debt: 400, rate: 0.05, tax: 1, bread: 2.5, hunger: 1, famineAt: 5, forgive: false, rival: 1, greyK: 0.50, host: 1, hostDelay: 0, breakAt: 15, score: 1 },
-  iron:     { name: 'Iron', text: 'Less of everything, and more of them.', gold: 160, grain: 35, debt: 480, rate: 0.06, tax: 1, bread: 3, hunger: 1.25, famineAt: 4, forgive: false, rival: 1.15, greyK: 0.56, host: 1.15, hostDelay: -1, breakAt: 18, score: 1.25 },
+  story:    { name: 'Story', text: 'Kinder winters, richer fields, and one second chance.', gold: 200, grain: 60, debt: 300, rate: 0.035, tax: 1.15, bread: 2, hunger: 0.5, famineAt: 5, forgive: true, rival: 0.85, greyK: 0.42, swell: 0.4, hallMost: 7, host: 0.8, hostDelay: 2, breakAt: 8, score: 0.8 },
+  standard: { name: 'Standard', text: 'The reign as it was meant to be.', gold: 180, grain: 40, debt: 400, rate: 0.06, tax: 1, bread: 2.2, hunger: 1, famineAt: 5, forgive: false, rival: 1, greyK: 0.50, swell: 1, host: 1, hostDelay: 0, breakAt: 15, score: 1 },
+  iron:     { name: 'Iron', text: 'Less of everything, and more of them.', gold: 160, grain: 35, debt: 480, rate: 0.07, tax: 1, bread: 3, hunger: 1.25, famineAt: 4, forgive: false, rival: 1.15, greyK: 0.56, swell: 1.15, host: 1.15, hostDelay: -1, breakAt: 18, score: 1.25 },
 };
 export const difficulty = S => DIFFICULTY[S && S.opts && S.opts.difficulty] || DIFFICULTY.standard;
 // the first day, whatever the difficulty

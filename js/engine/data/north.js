@@ -3,7 +3,7 @@
 export const NORTH = {
   start: 2,                                // nothing gathers before the first Autumn
   neighbour: 0.25,                         // each dead neighbour beyond the first
-  late: 28, lateRate: 1.5,                 // from this season on it comes faster
+  late: 26, lateRate: 2.2,                 // from this season on it comes faster
   base: 45, fort: 10, tower: 4, towerWatch: 4 /* more, with the Ash Watch */, people: 0.5, mountain: 10, seat: 20, beacon: 25, wardstone: 20, company: 2, companyMost: 10,
   assault: 3, perAsh: 80,                  // companies in an assault: 3, one per 80 ash, one per earlier assault there
   after: 0.25,                             // a beaten assault leaves the meter at a quarter
@@ -11,7 +11,20 @@ export const NORTH = {
   guest: 20,                               // what a house thinks of a ruler who held its walls
   steps: [0.25, 0.5, 0.75, 0.9],           // the mist on the map
   swallows: 12,                            // the card grey_swallows waits until this season
+  // the last years: every season the sun is lower, and the fields bring less, down to `most` of what they gave
+  cold: { from: 28, step: 0.06, most: 0.45 },
+  // The last winters: from `iron` on no drifters come any more, only those who once were soldiers, and they come seasoned; and the hall itself is
+  // what they want most of all
+  iron: 30, seasoned: [30, 33], hall: 8,
+  swell: { from: 24, per: 1.3 },          // from this season on they are more every time: so many companies for each season (times swell, the difficulty)
+  leave: { step: 2, gold: 3, people: 0.9, crowd: 14, most: 18 },      // a province given up: the mist must lie on its road; gold for the carts, for every thousand
+                                           // people; the share of them who arrive; unrest where they go: crowd x newcomers / people there, up to `most`
 };
+// Marching into the mist to take a province back: in summer, for Ember, against as many as took it (war/plans.js, war/conquest.js)
+export const INTO = { season: 1, ember: 2, more: 1, most: 6, people: 0.1, companies: 5, strip: 30 };
+// The last two years, for whoever still has something to give: carts from the south beyond what the Exchange can move, captains for hire
+// who need no place in an army, and a company of the young from every town, once.
+export const LATE = { from: 28, carts: 2, dear: 2, hire: { gold: 75, more: 20, most: 4, stay: 2 }, call: { pop: 1, least: 3, unrest: 14, commons: -3 } };
 // when it comes, and how many (8.6)
 export const HOST = {
   fix: 28,
@@ -34,6 +47,10 @@ export const READY = {
   host: { max: 30, text: 'Those who will fight', chip: 'host', icon: 'army' }, folk: { max: 10, text: 'The realm behind you', chip: 'people', icon: 'commons' },
   allies: { max: 15, text: 'Friends', chip: 'friends', icon: 'envoy' },
 };
+// How it is counted: seasons of bread that fill the line; between which hearts an estate begins to stand with you and does so wholly;
+// how many times their number the host line wants;
+// thousands of people brought south for one point, and the most points they bring; the share of a line that answers at court can fill.
+export const COUNT = { bread: 8, heart: [40, 75], host: 1.4, brought: 2, broughtMost: 4, court: 0.4 };
 export const LABELS = [[80, 'Let them come'], [60, 'We will hold'], [40, 'We may hold'], [-1e9, 'We will fall']];
 
 // ---------------------------------------------------------------------------------------- what is said
@@ -46,8 +63,10 @@ export const MIST = [
   { word: 'Mist at the gates', text: 'The mist stands at the gates of {p}. Nobody is sleeping much.' },
 ];
 export const SAY = {
-  soon: 'Something may come out of the mist at {p} before the season is over. Walls, a watchtower or a company there would help.',
-  soonHall: 'Something may come out of the mist at Cinderfell before the season is over. If the hall falls, the reign falls with it.',
+  soon: 'The mist will come into {p} when this season ends. Walls, a watchtower or a company there can still keep it off.',
+  never: ' What it has taken has never come back.',
+  back: 'The mist stood at the gates of {p}, and has gone back to the hills. What you did there was enough.',
+  soonHall: 'The mist will come to Cinderfell when this season ends. If the hall falls, the reign falls with it.',
   fell: 'No word comes out of {p} any more. The mist lies over the roads, and nobody who went to look has come back.',
   fellFirst: 'No word comes out of {p}. A carter says that he turned round at the boundary stone, and that he could not tell you why.',
   crowd: 'Families from {p} are on the road, and some of them have stopped in {q}.',
@@ -55,6 +74,9 @@ export const SAY = {
   guestHeld: 'The people of {p} know whose army stood with them.',
   guestLost: '{p} is lost, and your army has come away from it.',
   chronicle: 'The mist came down over {p}, and did not lift.',
+  left: '{p} is empty. Its people are on the road south, to {q}.', leftChron: 'You gave up {p}, and brought its people south.',
+  into: 'Your army has gone into the mist, with a fire at the head of it.', out: '{p} is yours again. It is cold, and there is hardly anybody in it.', outChron: '{p} was brought back out of the mist.',
+  cold: ['Spring is late this year. The fields will give less from now on, every season.', 'Snow lies on the barley. The fields give about {n} in 100 of what they did.'],
   more: 'After this season there are {n} more, and then they are here.', next: 'After this season there is one more, and then they are here.', last: 'This is the last season. When it ends, they are here.',
   firstHeld: 'Lastlight held. Fewer than half of those who came to it are still on the road to you.',
   firstLost: 'Lastlight is gone. They fought there until the arrows ran out, and it cost the others dearly to pass.',

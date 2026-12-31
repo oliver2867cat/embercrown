@@ -1,7 +1,7 @@
 // Act I, the Small Crown: the bridge, the bank, the Baron, the drake, and who sits where at the Feast.
 // The family and the fire are in spine.js, the north in north.js, and who did it in council.js.
 import { decision, wall } from '../events.js';
-import { flag, who, chose, seen, rel, status } from '../data/storylib.js';
+import { flag, who, chose, seen, rel, status, owns } from '../data/storylib.js';
 
 const atWar = (S, h) => status(S, h) === 'war';
 const free = (S, h) => ['peace', 'truce', 'war'].indexOf(status(S, h)) >= 0;
@@ -195,8 +195,8 @@ decision({
     { id: 'knee', label: 'His knee', hint: 'He would keep his hall, and hold it from you.',
       effects: [{ vassal: 'varkald' }, { honor: 4 }, { lords: 4 }], hidden: [{ flag: 'ulric_vassal' }],
       req: S => (rel(S, 'varkald') < -70 ? 'He would rather die in it. He has said so, at some length.' : null),
-      outcome: `He does it in the road, in the wet, in front of both hosts, and then can't get up again. It takes you and the herald, one at each arm. "Thank you," says Baron Ulric, and is furious with himself.` },
-    { id: 'gold', label: 'His gold', hint: 'All of it. The road is yours already.',
+      outcome: `He does it in the road, in the wet, in front of both armies, and then can't get up again. It takes you and the herald, one at each arm. "Thank you," says Baron Ulric, and is furious with himself.` },
+    { id: 'gold', label: 'His gold', hint: S => (owns(S, 'tollgate') ? 'All of it. The road is yours already.' : 'All of it. He would keep the road.'),
       effects: [{ peace: 'varkald' }, { gold: 140 }], hidden: [],
       outcome: `It comes in the toll boxes, twenty-six years of them, each with its date. A good deal of it is in pennies. You know some of the farms.` },
     { id: 'irontor', label: 'Irontor', hint: 'Tell him that you are coming to fetch it.',

@@ -1,13 +1,18 @@
 // What the screen may know, in words and numbers, so that nothing outside the engine reads B's private fields.
 // Times are in seconds at 1x speed. Shares run from 0 to 1. Side 0 is the player's, side 1 the enemy's.
-import { TYPES, TPS, G, ORD, SPELLS, K } from '../data/combat.js';
-import { ORDER, ANSWER, STATE, LANE_NAME, GROUND, GROUND_NAME, SKYLINE, SKY_NAME, WALLS, HABIT, SAY } from '../data/battle-lines.js';
-import { T, front, support, reserves, inMelee, isCav, onWall, resolve, morCap } from './core.js';
+import { TYPES, TPS, G, ORD, SPELLS, INTENT, K } from '../data/combat.js';
+import { ORDER, TRAIT, STATE, LANE_NAME, GROUND, GROUND_NAME, SKYLINE, SKY_NAME, WALLS, HABIT, SAY, WAVE } from '../data/battle-lines.js';
+import { T, front, support, reserves, laneHas, inMelee, isCav, onWall, resolve, morCap } from './core.js';
+import { answers } from './moves.js';
+import { titleOf, weight, edge, sayOf } from './tell.js';
 import { costOf, readyAt, blocked, isRelease, engaged } from './orders.js';
 import { emberCost, spellRefusal, drakeRefusal } from './spells.js';
+import { hushed } from './lines.js';
 
 const secs = (B, at) => Math.max(0, at - B.tick) / TPS;
 const LANES = [0, 1, 2];
+const rateOf = (S) => S.regen * TPS * (S.cmd.st === 'ok' ? 1 : K.STRUCK_REGEN);
+const sec = (x) => { const n = Math.max(1, Math.ceil(x)); return n + (n === 1 ? ' second' : ' seconds'); };
 
 function stateOf(B, u) {
   if (u.st !== 'ok') return u.st === 'dead' ? 'none' : 'rout';
@@ -20,7 +25,7 @@ function card(B, u) {
   if (!u) return null;
   const t = T(u), state = stateOf(B, u);
   return {
-    id: u.id, src: u.src, side: u.side, type: u.type, name: t.name, lane: u.lane, row: u.row, y: u.y, order: u.q,
+    id: u.id, src: u.src, side: u.side, type: u.type, name: t.name, title: titleOf(B, u), trait: TRAIT[u.type] || '', lane: u.lane, row: u.row, y: u.y, order: u.q,
     men: Math.round(u.men), full: u.men0, start: Math.round(u.start), xp: u.xp,
     heart: t.mor ? Math.max(0, Math.min(1, u.mor / u.morMax)) : null, heartCap: t.mor ? morCap(u) / u.morMax : null,
     tired: u.fat / 100, state, word: STATE[state],
@@ -30,13 +35,23 @@ function card(B, u) {
 
 function warningOf(B) {
   const A = B.sides[1].ai, I = A && !B.res ? A.intent : null;
-  if (!I) return null;
+  if (!I || INTENT[I.kind].quiet) return null;
+  const a = answers(B, 0, I);
   return {
-    id: I.id, kind: I.kind, lane: I.kind === 'allout' || I.kind === 'courage' ? null : I.l, unit: I.unit || (front(B, 1, I.l) || {}).id || null,
-    text: I.text || '', hint: ANSWER[I.kind] || '', at: I.at, wind: (I.at - I.t0) / TPS, left: secs(B, I.at), share: I.at > I.t0 ? Math.max(0, I.at - B.tick) / (I.at - I.t0) : 0,
+    id: I.id, kind: I.kind, lane: I.kind === 'allout' ? null : I.l, from: I.from === undefined ? null : I.from, answers: a.list, met: a.met, best: a.lane === undefined ? null : a.lane, unit: I.unit || (front(B, 1, I.l) || {}).id || null,
+    text: I.text || '', hint: a.hint, at: I.at, wind: (I.at - I.t0) / TPS, left: secs(B, I.at), share: I.at > I.t0 ? Math.max(0, I.at - B.tick) / (I.at - I.t0) : 0,
   };
 }
 
+const gateOf = (B) => { const w = B.set.wall; if (!w) return null; const share = w.max[1] ? w.hp[1] / w.max[1] : 0; return { side: w.side, share, state: share <= 0 ? 'broken' : share <= K.GATE_CRACKS ? 'cracked' : 'whole' }; };
+// the wave they come in: next is told once it is close, or once the last one has stopped
+function waveOf(B) {
+  const W = B.wave;
+  if (!W || B.res) return null;
+  const x = B.script.find((e) => e.kind === 'wave' && e.at > B.tick), left = x ? secs(B, x.at) : null, rest = hushed(B, B.set.attacker);
+  return { n: W.n, of: W.of, next: left !== null && (rest || left <= 15) ? left : null, text: rest ? WAVE.rest : W.n === W.of ? WAVE.last : WAVE[W.n] || '' };
+}
+const friendsOf = (B) => B.script.filter((e) => e.kind === 'help' && e.house && e.side === 0).map((e) => ({ house: e.house, name: e.name || '', here: !!e.here, in: e.here ? null : secs(B, e.at) }));
 export function battleInfo(B) {
   const w = B.set.wall, us = B.units;
   const side = (s) => {
@@ -44,7 +59,7 @@ export function battleInfo(B) {
     return {
       name: S.name, me: S.is, share: Math.min(1, resolve(B, s)), breaks: B.set.breakAt[s], led: !S.ai, form: S.form,
       companies: us.filter((u) => u.side === s && u.st === 'ok').length + S.wait.length, column: S.wait.length,
-      cp: S.cp, cpMax: S.cpMax, cpRate: S.regen * TPS * (S.cmd.st === 'ok' ? 1 : K.STRUCK_REGEN), ember: S.ember, emberSpent: S.emberSpent, spellWait: secs(B, S.spellCd),
+      cp: S.cp, cpMax: S.cpMax, cpRate: rateOf(S), ember: S.ember, emberSpent: S.emberSpent, spellWait: secs(B, S.spellCd),
       commander: { lane: S.cmd.st === 'ok' ? S.cmd.lane : null, state: S.cmd.st, exposed: S.cmd.exposed > B.tick, skill: S.cmd.skill, traits: S.cmd.traits.slice() },
       drake: S.drake ? { passes: S.drake.passes, wounds: S.drake.wounds, wait: secs(B, S.drake.cd) } : null,
       cornered: !!S.deep, reads: S.reads || 0,
@@ -52,9 +67,9 @@ export function battleInfo(B) {
     };
   };
   const lane = (l) => {
-    const L = B.lanes[l], both = (f) => [f(0), f(1)];
+    const L = B.lanes[l], both = (f) => [f(0), f(1)], load = both((s) => weight(B, s, l));
     return {
-      name: LANE_NAME[l],
+      name: LANE_NAME[l], weight: load, edge: edge(load[0], load[1]), held: both((s) => laneHas(B, s, l)),
       front: both((s) => card(B, front(B, s, l))), support: both((s) => card(B, support(B, s, l))),
       state: both((s) => { const f = front(B, s, l); return STATE[f ? stateOf(B, f) : us.some((u) => u.side === s && u.lane === l && u.st === 'rout') ? 'rout' : 'none']; }),
       melee: engaged(B, front(B, 0, l), front(B, 1, l)),
@@ -63,6 +78,7 @@ export function battleInfo(B) {
     };
   };
   return {
+    say: sayOf(B), gate: gateOf(B), wave: waveOf(B), friends: friendsOf(B), lines: B.set.lines ? B.set.lines.slice() : null,
     phase: B.phase, me: B.sides[0].ai && !B.set.led ? null : B.sides[0].is, attacker: B.set.attacker, kind: B.set.kind, mortal: B.set.mortal,
     seconds: B.tick / TPS, left: secs(B, B.set.tMax), forming: B.phase === 'fight' && B.tick < K.FORM,
     ground: { id: B.set.terrain, name: GROUND_NAME[B.set.terrain], line: GROUND[B.set.terrain] },
@@ -80,7 +96,7 @@ function button(label, cost, have, wait, of, onField, extra) {
   const why = onField ? 'field' : wait > 0 ? 'wait' : have < cost ? 'cost' : null;
   return Object.assign({
     label: ORDER[label].name, full: ORDER[label].full, help: ORDER[label].help, does: label, cost, ready: !why, why, wait, of,
-    short: Math.max(0, cost - have), off: why === 'field' ? onField : why === 'wait' ? SAY.notReady : why === 'cost' ? SAY.noCommand : null,
+    short: Math.max(0, cost - have), off: why === 'field' ? onField : why === 'wait' ? 'Ready again in ' + sec(wait) + '.' : null,
   }, extra);
 }
 function orderButton(B, s, kind, l) {
@@ -90,13 +106,19 @@ function orderButton(B, s, kind, l) {
   const does = kind === 'charge' && engaged(B, f, ef) ? (isCav(f) && !isCav(ef) && !onWall(B, ef) ? 'recharge' : 'press') : kind;
   const extra = { on: false };
   if (kind === 'reserve') { const rs = reserves(B, s); extra.left = rs.length + S.wait.length; extra.next = rs.length ? { id: rs[0].id, type: rs[0].type } : null; }
-  return button(does, costOf(B, s, kind, l), S.cp, secs(B, readyAt(B, s, kind, l)), ORD[kind].cd / TPS, field, extra);
+  const b = button(does, costOf(B, s, kind, l), S.cp, secs(B, readyAt(B, s, kind, l)), ORD[kind].cd / TPS, field, extra);
+  if (b.why === 'cost') b.off = 'That takes ' + b.cost + ' Command. You have it in ' + sec(b.short / rateOf(S)) + '.';
+  return b;
 }
 function spellButton(B, s, kind, l) {
   const S = B.sides[s], cost = emberCost(B, s, kind, l), no = B.phase === 'deploy' ? SAY.notBegun : spellRefusal(B, s, kind, l), wait = secs(B, S.spellCd);
   const field = no && no !== SAY.noEmber && no !== SAY.brand ? no : null;
   const b = button(kind, cost, S.ember, wait, K.SPELL_CD / TPS, field, { ember: true, on: kind === 'ward' && B.lanes[l].ward[s] > B.tick });
-  if (b.why === 'wait') b.off = SAY.brand; else if (b.why === 'cost') b.off = SAY.noEmber;
+  if (b.why === 'wait') b.off = 'The brand is cooling. It burns again in ' + sec(wait) + '.';
+  else if (b.why === 'cost') b.off = 'That takes ' + cost + ' Ember, and you brought ' + (S.ember || 'none') + '.';
+  // a price that is not the usual one says why, on the button and in the reason it is refused
+  const more = cost - emberCost(B, s, kind, 9);
+  if (more > 0) { b.note = 'The cold there makes it dearer by ' + more + '.'; if (b.why === 'cost') b.off += ' ' + b.note; }
   return b;
 }
 export function orderInfo(B, s) {
@@ -109,7 +131,7 @@ export function orderInfo(B, s) {
       if (S.drake) {
         const no = B.phase === 'deploy' ? SAY.notBegun : drakeRefusal(B, s, l), wait = secs(B, S.drake.cd);
         out.drake = button('drake', 0, 1, S.drake.passes > 0 ? wait : 0, K.DRAKE_CD / TPS, no && no !== SAY.drakeWheeling ? no : null, { on: false, left: S.drake.passes });
-        if (out.drake.why === 'wait') out.drake.off = SAY.drakeWheeling;
+        if (out.drake.why === 'wait') out.drake.off = 'The dragon is coming round. ' + sec(wait).replace(/^./, (c) => c.toUpperCase()) + ' more.';
       }
       return out;
     }),

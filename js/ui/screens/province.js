@@ -1,6 +1,6 @@
 // One province: what it is, what stands on it, what could, how it is held and how it feels. Someone else's opens read-only.
 import { E, ask } from '../../engine-entry.js';
-import { sheet, command, dispatch, toast, render, saveU, has, S, U } from '../app.js';
+import { sheet, command, dialogDef, dispatch, toast, render, saveU, has, S, U } from '../app.js';
 import { audio } from '../audio.js';
 import { say as esc, curly, hero, medal, price, section, btn, foot, chips, chip, effectRows, icon, sigil, meter, para } from '../dom.js';
 import { open, actAndBack, said, cap1, low1, whole } from './account.js';
@@ -33,9 +33,10 @@ function unrest(I) {
 }
 function mine(I) {
   const w = I.walls, y = I.yields.filter(x => x.n);
-  return crew(I) + section('Buildings \u00B7 ' + I.slots.used + ' of ' + I.slots.total + ' plots', plots(I)) +
+  return crew(I) + (I.mist && I.mist.step >= 2 ? gloom(I) : '') + section('Buildings \u00B7 ' + I.slots.used + ' of ' + I.slots.total + ' plots', plots(I)) +
     section('Walls', '<div class="panel wall-row"><div><b>' + (w.level ? 'Level ' + w.level + ' of ' + w.max : 'No walls yet') + '</b>' + (w.next ? price(w.next, S.res) : '<span class="small">They can go no higher.</span>') + '</div>' + (w.next ? btn({ label: 'Raise walls', u: 'sheet:build:' + I.id + ':walls' }) : '') + '</div>' + (I.garrison ? '<p class="small small-gap">' + esc(I.garrison.text) + '</p>' : '')) +
-    unrest(I) + section('What it gives', '<div class="panel">' + (y.length ? '<div class="yields">' + y.map(x => chip({ text: whole(x.n) + ' ' + x.label.toLowerCase() + ' ' + x.note.replace(', if the harvest is fair', ''), icon: x.k === 'year' ? 'grain' : x.k })).join('') + '</div>' : para('Nothing to speak of, yet.')) + '<p class="small">' + esc(I.status) + '</p>' + (I.blessed ? '<p class="small good">Its fields are blessed until the end of winter.</p>' : '') + (I.growth ? '<p class="small">' + esc(I.growth) + '</p>' : '') + '</div>') + stone(I);
+    (I.call ? section('Its young men', '<div class="panel"><p class="small">' + esc(I.call.off || I.call.line) + '</p>' + btn({ label: I.call.label, wide: true, u: 'confirm:callup:' + I.id, why: I.call.off }) + '</div>') : '') +
+    unrest(I) + section('What it gives', '<div class="panel">' + (y.length ? '<div class="yields">' + y.map(x => chip({ text: whole(x.n) + ' ' + x.label.toLowerCase() + ' ' + x.note.replace(', if the harvest is fair', ''), icon: x.k === 'year' ? 'grain' : x.k })).join('') + '</div>' : para('Nothing to speak of, yet.')) + '<p class="small">' + esc(I.status) + '</p>' + (I.blessed ? '<p class="small good">Its fields are blessed until the end of winter.</p>' : '') + (I.growth ? '<p class="small">' + esc(I.growth) + '</p>' : '') + '</div>') + (I.mist && I.mist.step >= 2 ? '' : gloom(I)) + stone(I);
 }
 const stone = I => (I.wardstone ? section('Wardstone', '<div class="panel">' + para(I.wardstone.has ? 'It stands. ' + I.wardstone.text : I.wardstone.text) + (I.wardstone.has ? '' : price(I.wardstone, S.res) + btn({ label: 'Raise a Wardstone', wide: true, a: { type: 'wardstone', p: I.id }, why: I.wardstone.off })) + '</div>') : '');
 const nature = I => { const list = I.features.map(f => [f.name, f.text]).concat(I.hearth ? [['Hearth', I.hearth.text]] : []); return list.length ? section('The place', '<div class="panel place">' + list.map(x => '<p><b>' + esc(x[0]) + '</b> ' + esc(x[1]) + '</p>').join('') + '</div>') : ''; };
@@ -55,15 +56,30 @@ sheet({
 command('why-unrest', () => { const o = open('province'); o.why = !o.why; audio.cue('tap'); saveU(); render(); });
 
 // ---------------------------------------------------------------------------------------------
+dialogDef('callup', id => {
+  const L = (ask('provinceInfo', null, S, id) || {}).call;
+  return L ? { title: L.label + '?', text: L.off || L.line, acts: (L.off ? [] : [{ label: 'Call them up', kind: 'danger', a: L.act }]).concat([{ label: L.off ? 'Close' : 'Leave them at home' }]) } : null;
+});
+// The mist over this place, and the way out of it: given up in time, its people can still come south
+function gloom(I) {
+  if (!(I.mist && I.mist.step) && !I.leave) return '';
+  return section('The cold', '<div class="panel">' + (I.mist && I.mist.step ? '<p class="mist-line' + (I.mist.step >= 3 ? ' bad' : '') + '">' + icon('fog', { size: 20 }) + '<span><b>' + esc(I.mist.word) + '.</b> ' + esc(I.mist.text) + '</span></p>' : '') +
+    (I.leave ? '<p class="small small-gap">' + esc(I.leave.off || I.leave.line) + '</p>' + btn({ label: I.leave.label, wide: true, u: 'confirm:giveup:' + I.id, why: I.leave.off }) : '') + '</div>');
+}
+
 // Building: every kind there is, what each would bring here, and one button for the chosen one
 const ROMAN = ['', 'I', 'II', 'III'];
 function choices(I) {
-  const list = I.buildings.map(b => ({ b: b.b, icon: b.icon, name: b.next && b.next.level > 1 ? b.name + ' ' + ROMAN[b.next.level] : b.level ? b.label : b.name, text: b.text, next: b.next, off: b.off, never: b.never || !b.next }));
-  if (I.walls.next) list.push({ b: 'walls', icon: 'walls', name: I.walls.next.level > 1 ? 'Walls ' + ROMAN[I.walls.next.level] : 'Walls', text: 'Stone between them and everyone else.', next: I.walls.next, off: I.walls.off });
+  // while the builders are busy that is the reason for everything; what the land itself refuses is still said as it is
+  const idle = I.crew ? ask('provinceInfo', I, Object.assign({}, S, { prov: Object.assign({}, S.prov, { [I.id]: Object.assign({}, S.prov[I.id], { build: null }) }) }), I.id) : I;
+  const why = b => (b.never || !b.next ? (idle.buildings.filter(x => x.b === b.b)[0] || b).off : b.off);
+  const list = I.buildings.map(b => ({ b: b.b, icon: b.icon, name: b.next && b.next.level > 1 ? b.name + ' ' + ROMAN[b.next.level] : b.level ? b.label : b.name, text: b.text, next: b.next, pays: b.pays, off: why(b), never: b.never || !b.next }));
+  if (I.walls.next) list.push({ b: 'walls', icon: 'walls', name: I.walls.next.level > 1 ? 'Walls ' + ROMAN[I.walls.next.level] : 'Walls', text: 'Stone between them and everyone else.', next: I.walls.next, pays: I.walls.pays, off: I.walls.off });
   // what the builders could begin today, then what is short of something, then what the land refuses
   return list.map((c, i) => [c.never ? 2 : c.off && !short(c) ? 1 : 0, i, c]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).map(x => x[2]);
 }
-const short = c => (c.next ? (S.res.gold < c.next.gold ? 'gold' : S.res.mat < c.next.mat ? 'materials' : null) : null);
+// what it is short of, but only where that is the reason: a place that may not be built in for four seasons is not short of gold
+const short = c => (c.next && /^You need /.test(c.off || '') ? (S.res.gold < c.next.gold ? 'gold' : S.res.mat < c.next.mat ? 'materials' : null) : null);
 function chosen(I, a) {
   const list = choices(I), want = open('build').pick || a[1];
   return { list, c: list.filter(x => x.b === want)[0] || list.filter(x => !x.off)[0] || list.filter(x => !x.never)[0] };
@@ -77,7 +93,7 @@ sheet({
     return (I.crew ? '<p class="warn">' + esc(I.crew.text) + '. One thing at a time.</p>' : '') + '<div class="builds" role="radiogroup" aria-label="What to build">' + list.map(x => {
       const on = x === c;
       if (x.never) return '<div class="build never">' + medal(x.icon, 'locked') + '<div class="build-text"><b>' + esc(x.name) + '</b><span class="build-why">' + esc(x.off || '') + '</span></div></div>';
-      return '<button type="button" role="radio" aria-checked="' + on + '" class="build' + (on ? ' on' : '') + '" data-u="choose:' + x.b + '">' + medal(x.icon, on ? 'open' : 'plain') + '<span class="build-text"><b>' + esc(x.name) + '</b>' + (on ? '<span class="build-about">' + esc(x.text) + '</span><span class="build-effects">' + effectRows(x.next.chips) + '</span>' : chips(x.next.chips.slice(0, 2), { rows: 1 })) + price(x.next, S.res) + '</span></button>';
+      return '<button type="button" role="radio" aria-checked="' + on + '" class="build' + (on ? ' on' : '') + '" data-u="choose:' + x.b + '">' + medal(x.icon, on ? 'open' : 'plain') + '<span class="build-text"><b>' + esc(x.name) + '</b>' + (on ? '<span class="build-about">' + esc(x.text) + '</span><span class="build-effects">' + effectRows(x.next.chips) + '</span>' : chips(x.next.chips.slice(0, 2), { rows: 1 })) + price(x.next, S.res) + (x.pays ? '<span class="build-pays">' + esc(x.pays) + '</span>' : '') + '</span></button>';
     }).join('') + '</div>';
   },
   // Opened on something far down the list (the walls are last), the sheet starts there.

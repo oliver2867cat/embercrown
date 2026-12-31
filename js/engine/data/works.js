@@ -12,7 +12,7 @@ export const PATHS = [
 ];
 export const WORK = {
   roads:        { path: 'crown', name: 'King\'s Roads', cost: [160, 60, 0], seasons: 3, needs: [], text: 'Straight, drained, and wide enough for two carts. Far provinces stop feeling far.',
-    chips: [g('Far provinces cost half as much to keep', 'gold'), g('No unrest from distance'), g('Trade +20%', 'gold'), g('Armies march two provinces on your own land', 'army')] },
+    chips: [g('Far provinces cost half as much to keep', 'gold'), g('No unrest from distance'), g('A large army costs half as much to supply', 'gold'), g('Trade +50%', 'gold'), g('Armies march two provinces on your own land', 'army')] },
   mint:         { path: 'crown', name: 'Royal Mint', cost: [220, 40, 0], seasons: 3, needs: ['market2'], text: 'Your face on the coin, and the right weight of silver under it.', lords: -2,
     chips: [g('Taxes +10%', 'gold'), g('The bank asks 1% less', 'gold'), b('Lords -2', 'lords')] },
   courts:       { path: 'crown', name: 'King\'s Courts', cost: [200, 30, 0], seasons: 3, needs: [], text: 'A judge who rides a circuit, and cannot be asked to dinner.', commons: 5, lords: -6,

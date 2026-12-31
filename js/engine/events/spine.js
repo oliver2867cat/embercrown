@@ -586,15 +586,21 @@ decision({
     const where = S.flags.lamp ? `She is out in the snow under the north window, looking up at the lamp.`
       : S.flags.lamp_gate ? `She has stopped at the gate, under the lamp, and has not come in.`
         : `She is out in the snow under the north window, looking up at nothing.`;
+    const day = (S.grey && S.grey.day) || {}, held = !flag(S, 'walls_fell') && day.result === 'won', down = !held || (day.lines && day.lines[1] > 0);
+    const how = !held ? `The gate is down. `
+      : down ? `The gate is down. They stopped in the yard. In the end Cook opened the door. `
+        : `They had stopped in front of the wall. In the end Cook opened the gate. `;
     // one thing that you did, and who has come back about it
     const old = flag(S, 'pask_cold') && lit(S);
     const back = old ? `` : flag(S, 'one_shoe') ? ` By the hall door is a woman with one shoe on.`
       : flag(S, 'wick') === 'lost' ? (flag(S, 'buckle_gone') ? ` The kitchen boy is there, and Buckle, holding his coat.` : ` The kitchen boy is by the kitchen door, in his nightshirt.`)
-        : flag(S, 'hal') ? ` Hal is lying across the gate, so that nobody can shut it.` : ``;
-    const how = flag(S, 'walls_fell') || !(S.grey && S.grey.day && S.grey.day.result === 'won') ? `The gate is down. ` : `They had stopped in front of the wall. In the end Cook opened the gate. `;
-    return how + `They are in the yard, the hall, and all down the Hearth stair` + (chose(S, 'the_stair') === 'wall' ? `, where your wall was` : ``) + `, and they are not fighting. They have put down what they were carrying.` + back + ` They are looking past you, at the fire. All but one. ` + where +
+        : flag(S, 'hal') ? (down ? ` Hal is lying where the gate was, so that nobody can put it back.` : ` Hal is lying across the gate, so that nobody can shut it.`) : ``;
+    const more = { wall: chose(S, 'the_stair') === 'wall' ? `, where your wall was` : ``, back, load: ` They have put down what they were carrying.` };
+    const say = () => how + `They are in the yard, the hall, and all down the Hearth stair` + more.wall + `, and they are not fighting.` + more.load + more.back + ` They are looking past you, at the fire. All but one. ` + where +
       (old ? ` An old man is up a ladder, seeing to it.` : ``) + (flag(S, 'left_shoes') ? ` She has her shoes in her hand, to save them.` : ``) +
       (home(S) ? ` Beside you Liora says a word she has not said since she was seven.` : ` You say a word you have not said since you were a child.`);
+    for (const k of ['wall', 'back', 'load']) if (say().split(' ').length > 95) more[k] = ``;      // a reign that did everything has too much to tell here
+    return say();
   },
   options: [
     { id: 'go', label: 'Go out to her', hint: 'She will not know you.',

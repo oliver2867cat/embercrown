@@ -35,7 +35,10 @@ export const WAR_NUM = {
   disband: 0.25,                           // a company under this share of its men goes home
   recover: 0.2, recoverStanding: 0.4, recoverHealers: 0.15,
   siegeLoss: 0.04, winterLoss: 0.08,
+  hunger: 0.12, hungerMost: 0.4,            // of those behind the walls, who cannot stand on them any more, for every season of a siege
+  turn: 0.3,                               // how likely, each season, the lord you left in his hall begins to write to your enemy
   revoltSeasons: 2,                        // how long a province in revolt can hold out
+  leave: 3, lastFew: 2,                              // companies who stay whether they are paid or not
   unpaid: 0.05,                            // men who leave when the season's pay had to come from the bank
   swords: 6, kin: { pact: 2, more: 4 },    // the most hired companies, and of an ally's own
   ransom: 50,                              // gold for a captain taken alive, theirs or yours
@@ -56,7 +59,7 @@ export const ARMY_NAMES = ['the Crown\'s Host', 'the Harrow Watch', 'the Beacon 
 export const CAPTAINS = ['Captain Edda Marsh', 'Captain Robb Tarrow', 'Captain Hild Carrow', 'Captain Joss Fenner', 'Captain Wynn Sorrel', 'Captain Alda Pike', 'Captain Tobin Reeve', 'Captain Greta Holm', 'Captain Perrin Lowe'];
 export const GRADES = ['green', 'trained', 'veteran', 'elite'];
 export const CHOICES = {
-  spare: { label: 'Leave its lords their halls', hint: 'They will owe you.' },
-  occupy: { label: 'It is crown land now', hint: 'Yours in time, and sullen until then.' },
+  spare: { label: 'Leave its lords their halls', hint: 'They keep their share for good, and their old friends.' },
+  occupy: { label: 'It is crown land now', hint: 'All of it yours in a year. Until then it wants a company there.' },
   sack: { label: 'Three days', hint: 'Your army takes what it can carry.' },
 };

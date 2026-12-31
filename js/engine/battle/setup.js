@@ -1,28 +1,30 @@
 // Making a battle, the order of battle, and the four formations.
 import { TYPES, K, G, COMMAND, WALL, XP, DT, DIFF, PERSONA, FORMS } from '../data/combat.js';
 import { SAY } from '../data/battle-lines.js';
-import { rr, setDepth, morCap, defPost, wallOf } from './core.js';
+import { rr, setDepth, morCap, defPost, lineAt, keeps } from './core.js';
 
 // ---------- building a battle ----------
 export function createBattle(cfg) {
-  const stand = cfg.kind === 'stand';      // the last stand: no retreat, a later breaking point, first light instead of dusk
+  const stand = cfg.kind === 'stand', waves = (cfg.script || []).filter((x) => x.kind === 'wave').length;      // the last stand: no retreat, a later breaking point, first light instead of dusk
   const B = {
     v: 1, rng: (cfg.seed | 0) || 1, tick: 0, phase: 'deploy',
     set: {
       terrain: cfg.terrain || 'plains', weather: cfg.weather || 'clear', kind: cfg.kind || 'field',
       attacker: cfg.attacker === undefined ? 0 : cfg.attacker, diff: cfg.diff === undefined ? 1 : cfg.diff,
       tMax: cfg.tMax || (stand ? K.DAY_STAND : cfg.wall ? K.DAY_WALL : K.DAY_FIELD) + K.DAY_EACH * cfg.sides.reduce((n, c) => n + Math.max(0, c.units.length - G.FIELD_MAX), 0),
-      wall: null, mortal: !!cfg.mortal || stand,
-      breakAt: cfg.breakAt || cfg.sides.map((c, i) => (PERSONA[c.persona || 'captain'].grey ? K.GREY_EBB : stand && i !== (cfg.attacker || 0) ? K.STAND_AT : K.BREAK_AT)),
+      wall: null, turn: Math.abs((cfg.seed | 0) % 6), mortal: !!cfg.mortal || stand,
+      breakAt: cfg.breakAt || cfg.sides.map((c, i) => (PERSONA[c.persona || 'captain'].grey ? (waves ? K.STAND_EBB : K.GREY_EBB) : stand && i !== (cfg.attacker || 0) ? K.STAND_AT : K.BREAK_AT)),
     },
-    sides: [], units: [], lanes: [], pend: [], script: cfg.script ? JSON.parse(JSON.stringify(cfg.script)) : [], res: null,
+    sides: [], units: [], lanes: [], pend: [], tale: [], script: cfg.script ? JSON.parse(JSON.stringify(cfg.script)) : [], res: null,
   };
-  for (let l = 0; l < 3; l++) B.lanes.push({ cd: [{}, {}], ward: [0, 0], fire: 0, looseT: [-999, -999], plug: [0, 0] });
+  for (let l = 0; l < 3; l++) B.lanes.push({ cd: [{}, {}], ward: [0, 0], fire: 0, looseT: [-999, -999], plug: [0, 0], blow: [null, null], calm: [0, 0], trap: [0, 0] });
+  if (stand) B.set.lines = cfg.wall ? [0, 0, 0] : [1, 1, 1];          // no walls: they begin in the streets
+  if (waves) B.wave = { n: 1, of: waves + 1, val: 0, hush: 0 };
   if (cfg.wall) {
     const lv = cfg.wall.level, hp = cfg.wall.hp || [WALL.HP[lv], WALL.HP[lv] * WALL.GATE, WALL.HP[lv]];
     const ws = cfg.wall.side === undefined ? 1 - B.set.attacker : cfg.wall.side;
-    const stout = ((cfg.sides[ws].cmd || {}).traits || []).indexOf('castellan') >= 0 ? 1.25 : 1;
-    B.set.wall = { side: ws, level: lv, hp: hp.map((x) => x * stout), max: [WALL.HP[lv] * stout, WALL.HP[lv] * WALL.GATE * stout, WALL.HP[lv] * stout], scale: [0, 0, 0] };
+    const stout = (((cfg.sides[ws].cmd || {}).traits || []).indexOf('castellan') >= 0 ? 1.25 : 1) * (cfg.stout || 1);
+    B.set.wall = { side: ws, level: lv, hp: hp.map((x) => x * stout), max: [WALL.HP[lv] * stout, WALL.HP[lv] * WALL.GATE * stout, WALL.HP[lv] * stout], scale: [0, 0, 0], climb: [0, 0, 0], open: 0, yard: 0 };
   }
   for (let s = 0; s < 2; s++) {
     const c = cfg.sides[s], cmd = c.cmd || {};
@@ -35,12 +37,12 @@ export function createBattle(cfg) {
       regen: (COMMAND.REGEN + COMMAND.REGEN_PER_SKILL * skill) * DT * (c.ai ? d.regen : 1),
       ember: c.ember || 0, emberSpent: 0, spellCd: 0, cd: {}, val0: 0, lost: 0, orders: 0,
       form: c.slots ? null : c.formation || 'shield',               // the formation as given, null once placed by hand
-      own: !c.ai && c.own !== false, lastT: 0, ownT: 0,            // captains' initiative (see ownStep in ai.mjs)
+      owner: c.owner || '', brokeT: -999, going: 0,                // whose it is (names); the last company that ran; how long it has been beaten
       mor: (c.mor || 0) + (s === 0 && !c.ai ? d.playerMor : 0) + ((cmd.traits || []).indexOf('beloved') >= 0 ? 8 : 0),
-      atk: c.atk || 1, def: c.def || 1,
+      atk: c.atk || 1, def: c.def || 1, tire: c.tire || 1,
       drake: c.drake ? { passes: c.drake, wounds: 0, cd: 0 } : null,
       mark: 0, deep: 0, wait: [], waitT: 0, n: 0,                                   // the column behind the field (see arrivals)
-      ai: c.ai ? { intent: null, next: K.FORM - 10, hold: [0, 0, 0], n: 0, only: c.aiOnly || null } : null,
+      ai: c.ai ? { intent: null, next: K.FORM - 10, hold: [0, 0, 0], n: 0, past: [], only: c.aiOnly || null } : null,
     };
     if (cmd.kept) S.cmd.kept = true;
     B.sides.push(S);
@@ -55,6 +57,7 @@ export function createBattle(cfg) {
     const slots = c.slots || formation(c.formation || 'shield', us.map((u) => u.type));
     place(B, s, us, slots, c.hold || [false, false, false]);
   }
+  if (waves) B.wave.val = B.sides[B.set.attacker].val0;
   return B;
 }
 // Deployment: a preset name, or { front: [n, n, n], support: [n, n, n], reserve: [n, ...] } where n is the unit's place
@@ -96,7 +99,7 @@ export function addUnit(B, s, sp, counted) {
     i: B.units.length, id: (s ? 'e' : 'p') + S.n++, src: sp.id === undefined ? null : sp.id, side: s, type: sp.type, xp, xp0: sp.xp || 0,
     men, men0: t.men, start: men, morMax: t.mor ? (t.mor + XP.mor * xp + S.mor - fear) * rr(B, K.NERVE_LO, K.NERVE_HI) : 0, mor: 0, fat: 0,
     lane: -1, row: 2, q: 0, y: 0, st: 'ok', post: 'hold', pt: 0, run: 0, fell: 0, reload: 0, fireT: -999,
-    day: rr(B, K.DAY_LO, K.DAY_HI), luck: rr(B, K.TIDE_LO, K.TIDE_HI), sup: 0, dis: 0, hes: 0, unb: 0, dbl: 0, surge: 0, dest: 0, rest: 0, tele: 0, t0: 0, again: 0, leave: 0,
+    day: rr(B, K.DAY_LO, K.DAY_HI), luck: rr(B, K.TIDE_LO, K.TIDE_HI), sup: 0, dis: 0, hes: 0, unb: 0, dbl: 0, surge: 0, open: 0, brave: 0, self: 0, dest: 0, rest: 0, tele: 0, t0: 0, again: 0, leave: 0,
     shotT: -999, meleeT: -999, flankT: -999, coldT: -999, mvT: -999, fallT: -999, tgt: -1, lossT: 0, lossM: 0, dealtT: 0, kills: 0, wav: 0,
     ev: t.evade || 0,
   };
@@ -109,8 +112,8 @@ export function addUnit(B, s, sp, counted) {
 function place(B, s, us, slots, hold) {
   for (let l = 0; l < 3; l++) {
     const f = slots.front[l], sp = slots.support[l];
-    if (f !== null && f !== undefined) { const u = us[f]; u.lane = l; u.row = 0; setDepth(u, G.FRONT); u.post = hold[l] || wallOf(B, u) ? 'hold' : defPost(u); u.pt = -K.BRACE_SET; }
-    if (sp !== null && sp !== undefined) { const u = us[sp]; u.lane = l; u.row = 1; setDepth(u, G.SUPPORT); u.post = defPost(u); }
+    if (f !== null && f !== undefined) { const u = us[f]; u.lane = l; u.row = 0; setDepth(u, lineAt(B, s, l) || G.FRONT); u.post = hold[l] || keeps(B, s) ? 'hold' : defPost(u); u.pt = -K.BRACE_SET; }
+    if (sp !== null && sp !== undefined) { const u = us[sp]; u.lane = l; u.row = 1; setDepth(u, G.SUPPORT - G.FRONT + (lineAt(B, s, l) || G.FRONT)); u.post = defPost(u); }
   }
   (slots.reserve || []).forEach((i, q) => { const u = us[i]; u.lane = -1; u.row = 2; u.q = q; setDepth(u, G.RESERVE); });
 }

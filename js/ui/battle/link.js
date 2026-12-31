@@ -14,9 +14,31 @@ import { S } from '../app.js';
 
 export { FORM, NOTE, TYPES };
 export const plain = type => { const w = WHO[type] || ''; return w.charAt(0).toUpperCase() + w.slice(1); };     // 'Spears': short enough for a third of a phone
-export const { battleInfo, lineFor, lineRank, finished, FIELD_MAX } = API;
+export const { lineFor, lineRank, finished, FIELD_MAX } = API;
 export const TICK = 1000 / API.TICKS;                                  // milliseconds of one step at 1x
 
+// What the rules say of the fight, with the few things filled in that the screen cannot do without: what stands in each
+// lane on one scale, whose the lane is, and one sentence about it all.
+const NEAR = ['left', 'centre', 'right'];
+export function battleInfo(B) {
+  const I = API.battleInfo(B);
+  for (const L of I.lanes) {
+    if (!L.weight) L.weight = [0, 1].map(s => Math.round([L.front[s], L.support[s]].reduce((n, u) => n + (u ? u.men : 0), 0)));
+    if (!L.edge) { const f = L.front.map(u => (u ? u.men * (0.4 + 0.6 * (u.heart === null ? 1 : u.heart)) : 0)); L.edge = f[0] > f[1] * 1.25 ? 'ours' : f[1] > f[0] * 1.25 ? 'theirs' : 'even'; }
+  }
+  if (!I.say) {
+    const at = I.lanes.findIndex(L => L.state[0] === 'wavering'), won = I.lanes.findIndex(L => L.melee && L.edge === 'ours'), hard = I.lanes.findIndex(L => L.melee && L.edge === 'theirs');
+    I.say = I.forming ? 'They are forming up. Give your first orders.' : at >= 0 ? 'Your ' + NEAR[at] + ' is wavering.' : hard >= 0 ? 'Your ' + NEAR[hard] + ' is being pushed back.' : won >= 0 ? 'Your ' + NEAR[won] + ' is winning.' : I.lanes.some(L => L.melee) ? 'The lines are locked. Neither side is giving ground.' : 'The lines are closing.';
+  }
+  return I;
+}
+// Which orders are on the table. Four to begin with; giving ground and rallying join them in the second battle, and the
+// powers of the Ember in the third, or as soon as fire is what is needed. The save knows how many battles there were.
+export const FIRST = ['charge', 'hold', 'loose', 'reserve'];
+export function learned(B) {
+  const t = (S && S.stats) || {}, fought = (t.battlesWon || 0) + (t.battlesLost || 0), me = B.sides[0], grey = about(B).foe === 'grey' || B.set.kind === 'stand';
+  return { fought, all: fought >= 1 || B.set.kind === 'stand', powers: (me.ember || 0) + (me.emberSpent || 0) > 0 && (fought >= 2 || grey), drake: !!me.drake };
+}
 export const mySide = B => (B.sides[0] && B.sides[0].is) || 'att';
 export const orders = B => API.orderInfo(B, mySide(B));
 export const lineup = B => API.deployment(B, mySide(B));

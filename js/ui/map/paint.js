@@ -2,9 +2,11 @@
 // the pieces, the names. "glow" is the channel's light at half size, which map.js lays over it a little brighter or
 // dimmer from moment to moment. Both cover a patch of the world, the region, somewhat larger than the screen.
 import { LINES, OUTLINE, PLATE } from '../mapdata.js';
-import { PLACES, RINGS, WALL_RINGS, ROUND, ANCHOR, along, edges, wallHolder, band, placeAt } from './geo.js';
+import { PLACES, RINGS, WALL_RINGS, ROUND, ANCHOR, along, edges, wallHolder, band, placeAt, crossing } from './geo.js';
 import { realmName } from './read.js';
 import { token } from '../fx.js';
+import { seasonPlate } from './season.js';
+import { town, fields } from './town.js';
 import * as K from './pieces.js';
 
 // ---------------------------------------------------------------------------------------------
@@ -84,9 +86,12 @@ export function fogMasks(pl) {
     g.fillStyle = g.strokeStyle = '#fff'; g.lineJoin = g.lineCap = 'round';
     g.fill(pl.greyPath);
     if (grow) { g.lineWidth = grow * 2; g.stroke(pl.greyPath); }
-    if (extra) for (const f of pl.m.falls) {           // it leans over the border it is about to cross
-      const lines = pl.E.cold.filter(l => l.a === f.p || l.b === f.p);
-      g.lineWidth = f.soon <= 1 ? 74 : f.soon === 2 ? 50 : 30; g.stroke(linesPath(lines));
+    if (extra) {                                       // it leans over the border it is about to cross, further with every step
+      const wide = {};
+      for (const id of PLACES) if (pl.m.P[id].mist) wide[id] = [0, 26, 46, 78, 116][pl.m.P[id].mist];
+      for (const f of pl.m.falls) wide[f.p] = Math.max(wide[f.p] || 0, f.soon <= 1 ? 116 : f.soon === 2 ? 78 : 46);
+      const dead = id => !!pl.m.P[id] && pl.m.P[id].owner === 'grey', rim = pl.E.cold.concat(pl.E.metal);
+      for (const id of Object.keys(wide)) { g.lineWidth = wide[id]; g.stroke(linesPath(rim.filter(l => (l.a === id && dead(l.b)) || (l.b === id && dead(l.a))))); }
     }
     return c;
   };
@@ -158,7 +163,7 @@ export function paintStill(g, r, pl, art, view, glow) {
   g.fillStyle = token('--void'); g.fillRect(0, 0, g.canvas.width, g.canvas.height);
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   world(g, r, k);
-  if (art.relief) g.drawImage(art.relief, PLATE[0], PLATE[1], PLATE[2], PLATE[3]);
+  if (art.relief) g.drawImage(seasonPlate(art.relief, m.season), PLATE[0], PLATE[1], PLATE[2], PLATE[3]);
   if (art.grain && r.s > 0.6) {                        // the tooth of the stone, for the close view
     screen(g, k); g.globalCompositeOperation = 'overlay'; g.globalAlpha = Math.min(0.42, (r.s - 0.6) * 1.05);
     const t = 128, ox = -((X(0) % t) + t) % t, oy = -((Y(0) % t) + t) % t;
@@ -167,7 +172,7 @@ export function paintStill(g, r, pl, art, view, glow) {
   }
   // what is not yours lies a little further from the light
   const others = PLACES.filter(id => m.P[id].owner !== 'player' && m.P[id].owner !== 'grey');
-  g.fillStyle = high ? 'rgba(5,7,10,0.10)' : 'rgba(5,7,11,0.26)'; g.fill(manyPath(others));
+  g.fillStyle = high ? 'rgba(5,7,10,0.10)' : 'rgba(5,7,11,0.30)'; g.fill(manyPath(others));
   if (m.mine.length) { g.globalCompositeOperation = 'overlay'; g.fillStyle = 'rgba(255,190,120,0.13)'; g.fill(pl.own); g.globalCompositeOperation = 'source-over'; }
   for (const id of m.mine) if (m.P[id].unrest >= 75) { angry(g, id); }
   // the fire lights the stone it runs through: the relief shows brighter there, not a wash of orange
@@ -183,7 +188,7 @@ export function paintStill(g, r, pl, art, view, glow) {
   if (lit) {
     const p = new Path2D(); p.rect(r.x - 9, r.y - 9, W / r.s + 18, H / r.s + 18); p.addPath(manyPath(lit));
     g.fillStyle = view.moves ? 'rgba(4,6,9,0.56)' : 'rgba(4,6,9,0.42)'; g.fill(p, 'evenodd');
-    if (view.moves) for (const x of view.moves) { g.fillStyle = x.kind === 'march' ? 'rgba(255,200,130,0.07)' : 'rgba(238,110,90,0.10)'; g.fill(placePath(x.p)); }
+    if (view.moves) for (const x of view.moves) { g.fillStyle = x.kind === 'march' ? 'rgba(255,200,130,0.07)' : x.kind === 'mist' ? 'rgba(170,200,230,0.08)' : 'rgba(238,110,90,0.10)'; g.fill(placePath(x.p)); }
   }
   if (view.sel && !view.moves) {
     const p = insetPath(view.sel, Math.max(5, 5.4 / r.s));
@@ -218,87 +223,118 @@ function threats(g, r, pl) {
 
 // ---------------------------------------------------------------------------------------------
 // Pieces and names. Returns what the frame loop animates and where fingers find armies, in world units plus points.
-const SIZE = { far: { medal: 20, seat: 24, mine: 28, glyph: 0, hearth: 13, flag: 23, name: 0 }, mid: { medal: 20, seat: 28, mine: 34, glyph: 16, hearth: 17, flag: 27, name: 11 }, near: { medal: 24, seat: 36, mine: 42, glyph: 19, hearth: 21, flag: 32, name: 12.5 } };
+const SIZE = { far: { town: 0.72, medal: 18, glyph: 0, hearth: 12, flag: 23, name: 0 }, mid: { town: 1.08, medal: 18, glyph: 16, hearth: 14, flag: 27, name: 13 }, near: { town: 1.45, medal: 21, glyph: 19, hearth: 18, flag: 32, name: 14 } };
+const CLOTH = { player: '#fdb162', varkald: '#c96a3a', merrow: '#3fa7a0', dravane: '#d61c5f', hollin: '#6fa84a', sarn: '#e6cf8e', lanternford: '#8f86d6', stonekin: '#7fa6cc', fens: '#a86a9e' };
 function pieces(g, r, pl, view, b, X, Y) {
-  const { m } = pl, d = r.dpr, Z = SIZE[b], live = { flames: [], sieges: [], battles: [], angry: [], armies: [] }, taken = [], names = [];
+  const { m } = pl, d = r.dpr, Z = SIZE[b], live = { flames: [], sieges: [], battles: [], angry: [], armies: [], smoke: [], names: [], boxes: [] }, taken = [], spots = [], big = b !== 'far';
   const clear = (x, y, w, h) => taken.every(t => Math.abs(t[0] - x) * 2 >= t[2] + w || Math.abs(t[1] - y) * 2 >= t[3] + h), hold = (x, y, w, h) => taken.push([x, y, w, h]);
-  const seen = (x, y) => x > -90 && y > -90 && x < r.w + 90 && y < r.h + 90;
+  const seen = (x, y) => x > -90 && y > -90 && x < r.w + 90 && y < r.h + 90, chosen = id => id === view.sel || (view.moves && view.moves.some(q => q.p === id)) || id === view.armyAt;
+  // the ploughed land first, worked into the stone; then the towns, which stand where they stand
+  g.globalCompositeOperation = 'overlay';
   for (const id of PLACES) {
-    const p = m.P[id], A = ANCHOR[id].at, x = X(A[0]), y = Y(A[1]), mine = p.owner === 'player', hidden = p.owner === 'grey', army = m.at[id];
-    if (!seen(x, y)) continue;
-    let below = -5;                                    // with no medallion the row itself sits on the middle
-    if (hidden) {
-      if (p.ruin && b !== 'far') { K.stick(g, K.cast('ruin', Z.glyph + 2, '#8f8b83', d), x, y, 0.62); hold(x, y, 20, 20); below = 14; }
-    } else if (p.owner !== 'rebels') {
-      const size = mine ? (id === 'cinderfell' ? Z.mine : p.sieged ? Z.medal : 0) : p.seat ? Z.seat : Z.medal;
-      if (size) { K.stick(g, K.medal(p.owner, size, d, mine ? m.sigil : null), x, y); hold(x, y, size, size); below = size / 2 + 3; }
-    }
-    const round = p.sieged ? Math.max(19, (mine ? Z.medal : p.seat ? Z.seat : Z.medal) * 0.5 + 9) : 0;
-    if (round) below = round + 7;
-    // the row beneath: hearth, walls, harbour, builders, trouble
-    const row = [], big = b !== 'far';
-    if (!hidden) {
-      if (p.hearth === 'live') row.push(['flame', Z.hearth]); else if (p.hearth && big) row.push(['ember', Z.glyph]);
-      if (p.fort && big) row.push(['walls', Z.glyph]);
-      if (p.harbour && b === 'near') row.push(['port', Z.glyph]);
-      if (p.ruin && big) row.push(['ruin', Z.glyph]);
-      if (p.build && big) row.push(['works', Z.glyph]);
-      if (p.unrest >= 75 || (p.unrest >= 50 && big)) row.push(['unrest', 18]);
-    }
-    if (row.length) {
-      const wide = row.reduce((n, q) => n + q[1] + 5, -5), ry = y + below + Z.hearth / 2 + (below < 0 ? 0 : 1);
-      let at = x - wide / 2;
-      for (const [what, size] of row) {
-        const cx = at + size / 2; at += size + 5;
-        if (what === 'flame') { live.flames.push({ wx: A[0], wy: A[1], dx: cx - x, dy: ry - y, size: size * (p.high ? 1.35 : 1), f: (A[0] * 3 + A[1]) % 6.28, mine }); K.stick(g, K.flame(size, 'live', d), cx, ry); }
-        else if (what === 'ember') K.stick(g, K.flame(size, p.hearth, d), cx, ry);
-        else if (what === 'walls') K.stick(g, K.walls(p.fort, size, d), cx, ry + 1.5);
-        else if (what === 'works') K.stick(g, K.works(size, d), cx, ry);
-        else if (what === 'unrest') { K.stick(g, K.unrestMark(p.unrest >= 75, d), cx, ry); if (p.unrest >= 75) live.angry.push({ wx: A[0], wy: A[1], dx: cx - x, dy: ry - y }); }
-        else K.stick(g, K.cast(what, size, what === 'ruin' ? '#a19b90' : '#c3bcae', d), cx, ry);
-      }
-      hold(x, ry, wide + 4, Z.hearth + 6); below = ry - y + Z.hearth / 2 + 2;
-    }
-    if (army) {
-      // armies stand clear of the middle, above it, the player's own nearest
-      const step = Z.flag * 1.02, n = Math.min(3, army.length), up = (round ? round + 6 : hidden ? 10 : mine && id !== 'cinderfell' ? 11 : (mine ? Z.mine : p.seat ? Z.seat : Z.medal) / 2) + Z.flag * 0.81 + 13, start = x - (n - 1) * step / 2;
-      army.slice(0, 3).forEach((a, i) => {
-        const side = round && !mine, sd = i % 2 ? 1 : -1, cx = side ? x + sd * (round + Z.flag * 0.72 + (i >> 1) * step) : start + i * step, cy = side ? y - 8 : y - up;     // a ring of stakes leaves room only beside it
-        live.armies.push({ a, plate: Math.max(22, 13 + (a.owner === 'player' && !a.moved && !a.siege ? 9 : 0) + a.text.length * 7.1), wx: A[0], wy: A[1], dx: cx - x, dy: cy - y, size: Z.flag, r: 22 });
-        hold(cx, cy + 6, Z.flag + 6, Z.flag * 1.6 + 14);
-        if (a.id !== view.hide) drawArmy(g, a, cx, cy, Z.flag, d, m.sigil);
-      });
-      if (army.length > 3) K.stick(g, K.plate('+' + (army.length - 3), {}, d), start + n * step - 6, y - up + 8);
-    }
-    if (p.sieged) { live.sieges.push({ wx: A[0], wy: A[1], dx: 0, dy: 0, by: p.sieged.by, done: p.sieged.done, r: round }); hold(x, y, 46, 46); }
-    if (m.battles.indexOf(id) >= 0) { live.battles.push({ wx: A[0], wy: A[1], dx: 0, dy: 0 }); hold(x, y, 30, 30); }
-    names.push({ id, p, x, y, below, mine, hidden });
+    const p = m.P[id], x = X(ANCHOR[id].at[0]), y = Y(ANCHOR[id].at[1]), f = p.owner !== 'grey' && seen(x, y) ? fields(id, p.b.farm || 0, p.pop, m.season, Z.town, d) : null;
+    if (!f) continue;
+    g.drawImage(f, x - f.pw / 2, y - f.ph / 2, f.pw, f.ph);
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.24; g.drawImage(f, x - f.pw / 2, y - f.ph / 2, f.pw, f.ph); g.globalAlpha = 1; g.globalCompositeOperation = 'overlay';
   }
-  // names come last and find room for themselves
-  if (b === 'far') {
+  g.globalCompositeOperation = 'source-over';
+  for (const id of PLACES) {
+    const p = m.P[id], A = ANCHOR[id].at, x = X(A[0]), y = Y(A[1]), mine = p.owner === 'player', hidden = p.owner === 'grey', q = { id, p, x, y, mine, hidden, w: 18, top: 9, foot: 9, wx: A[0], wy: A[1] };
+    if (!seen(x, y)) continue;
+    spots.push(q);
+    if (hidden) {
+      if (p.ruin && big) { K.stick(g, K.cast('ruin', Z.glyph + 2, '#8f8b83', d), x, y, 0.62); hold(x, y, 20, 20); }
+      continue;
+    }
+    const T = town(id, { pop: p.pop, fort: p.fort, b: p.b, build: p.works, season: m.season, seat: p.seat, rich: p.pop > 13, cloth: CLOTH[p.owner] }, Z.town, d);
+    Object.assign(q, { w: T.w, top: T.top, foot: T.foot });
+    g.drawImage(T, x - T.pw / 2, y - T.ph / 2 - 6 * Z.town, T.pw, T.ph);
+    hold(x, y + (T.foot - T.top) / 2, T.w * 0.92, T.top + T.foot);
+    if (mine || p.seat) T.smoke.forEach(([dx, dy], i) => live.smoke.push({ wx: A[0], wy: A[1], dx, dy, f: (A[0] + i * 37) % 7 / 7, k: Z.town, cold: m.season === 'winter' || m.season === 'autumn' }));
+    // the great hearth burns above the roofs
+    if (p.hearth && (big || p.hearth === 'live')) {
+      const size = Z.hearth * (p.high ? 1.25 : 1), hy = y - T.top - size * 0.42;
+      if (p.hearth === 'live') live.flames.push({ wx: A[0], wy: A[1], dx: 0, dy: hy - y, size, f: (A[0] * 3 + A[1]) % 6.28, mine });
+      K.stick(g, K.flame(size, p.hearth, d), x, hy); hold(x, hy, size, size); q.top += size * 0.86;
+    }
+    if (p.ruin && big) { K.stick(g, K.cast('ruin', Z.glyph - 2, '#a19b90', d), x - T.w / 2 - 5, y + 4); }
+    const bad = p.sieged ? 0 : Math.max(p.mark, p.unrest >= 75 ? 2 : p.unrest >= 50 && big ? 1 : 0);
+    if (bad) { const mx = x + T.w / 2 + 4, my = y - T.top * 0.5; K.stick(g, K.unrestMark(bad > 1, d), mx, my); hold(mx, my, 20, 20); if (bad > 1) live.angry.push({ wx: A[0], wy: A[1], dx: mx - x, dy: my - y }); }
+    if (p.sieged) { q.round = Math.max(20, T.w / 2 + 5); live.sieges.push({ wx: A[0], wy: A[1], dx: 0, dy: 0, by: p.sieged.by, done: p.sieged.done, r: q.round }); hold(x, y, q.round * 2 + 8, q.round * 1.6 + 8); q.top = Math.max(q.top, q.round * 0.78 + 3); q.foot = Math.max(q.foot, q.round * 0.78 + 3); q.w = Math.max(q.w, 2 * q.round + 6); }
+    if (m.battles.indexOf(id) >= 0) { live.battles.push({ wx: A[0], wy: A[1], dx: 0, dy: 0 }); hold(x, y, 30, 30); }
+  }
+  // then the names. Every place round a town is weighed: beneath it is best, never on a town or another name, and clear of
+  // the borders and of the lit edge that runs just inside them. They are kept apart from the picture: map.js lays them on
+  // last, and lets a name go when it would be cut by the edge of the screen or a button.
+  const lines = [];
+  for (const [list, heavy] of [[pl.E.fire, 3], [pl.E.cold, 1.5], [pl.E.metal, 2], [pl.E.seam, 1.3], [pl.E.shore, 0.8]]) for (const l of list) for (let i = 2; i < l.pts.length; i += 2) {
+    const a = X(l.pts[i - 2]), c = Y(l.pts[i - 1]), e = X(l.pts[i]), f = Y(l.pts[i + 1]);
+    if (Math.max(a, e) > -60 && Math.min(a, e) < r.w + 60 && Math.max(c, f) > -60 && Math.min(c, f) < r.h + 60) lines.push([a, c, e, f, heavy]);
+  }
+  const cost = (x, y, w, h, near, most) => {             // most: beyond this it no longer matters by how much
+    let n = 0;
+    for (const t of taken) if (Math.abs(t[0] - x) * 2 < t[2] + w && Math.abs(t[1] - y) * 2 < t[3] + h) n += Math.max(0, (t[2] + w) / 2 - Math.abs(t[0] - x)) * Math.max(0, (t[3] + h) / 2 - Math.abs(t[1] - y)) * 1.6;
+    for (let i = 0; i < near.length && n < most; i++) { const l = near[i]; n += crossing(l[0], l[1], l[2], l[3], x, y, w + 14, h + 13) * l[4]; }
+    return n;
+  };
+  const put = (L, x, y, wx, wy, tone, arms, id, pace) => {      // x, y: where the middle of name and arms together comes to lie
+    const lead = arms ? Z.medal + 4 : 0, W = L.wide + lead, h = Math.max(L.size + 2, arms ? Z.medal - 2 : 0);
+    hold(x, y, W + 4, h); live.boxes.push(['name', id, x, y, W, L.size * 0.8]);
+    live.names.push({ s: K.carved(L, tone, d), arms: arms ? K.medal(arms, Z.medal, d) : null, lead: lead / 2, at: -W / 2 + Z.medal / 2 - 1, w: W, h, wx, wy, dx: x - X(wx), dy: y - Y(wy), pace });
+  };
+  const isArms = o => o !== 'player' && o !== 'grey' && o !== 'rebels';
+  for (const n of spots.sort((p, q) => (q.mine ? 1 : 0) - (p.mine ? 1 : 0))) {
+    const picked = chosen(n.id), size = big ? Z.name : 13, mid = ANCHOR[n.id].mid, arms = isArms(n.p.owner) ? n.p.owner : null;
+    if (!picked && (!big || n.hidden)) continue;
+    let L = K.letters(n.p.name, size, size * 0.1, d);
+    if (L.wide + (arms ? Z.medal : 0) > 2 * mid[2] * r.s * 1.15) L = K.letters(n.p.name, 13, 0.3, d);
+    const W = L.wide + (arms ? Z.medal + 4 : 0) + 4, h = L.size + 1, low = n.foot + size * 0.5 + 2, up = -n.top - size * 0.5 - 4, side = n.w / 2 + W / 2 + 3, near = lines.filter(l => Math.abs(l[0] - n.x) < W / 2 + 60 + n.w && Math.abs(l[1] - n.y) < 90);
+    let t = null, least = 1e9;
+    const weigh = (dx, dy, base) => { if (base >= least) return; const c = base + cost(n.x + dx, n.y + dy, W, h, near, least - base) + (placeAt(n.wx + dx / r.s, n.wy + dy / r.s) === n.id ? 0 : 60); if (c < least) { least = c; t = [dx, dy]; } };
+    for (const dx of [0, 8, -8, 16, -16, 26, -26, 36, -36]) { const far = Math.abs(dx); weigh(dx, low, far * 0.6); weigh(dx, low + 6, 5 + far * 0.6); weigh(dx, low + 13, 14 + far * 0.6); weigh(dx, up, 12 + far * 0.6); weigh(dx, up - 7, 20 + far * 0.6); }
+    for (const dy of [0, 8, -8]) { weigh(side, dy, 22); weigh(-side, dy, 22); }
+    if (least < 150 || n.id === view.sel || n.id === view.to) put(L, n.x + t[0], n.y + t[1], n.wx, n.wy, n.hidden ? 'grey' : picked ? 'picked' : n.mine ? 'mine' : 'other', arms, n.id);
+    else if (arms && clear(n.x, n.y + low, Z.medal, Z.medal)) { K.stick(g, K.medal(arms, Z.medal, d), n.x, n.y + low); hold(n.x, n.y + low, Z.medal, Z.medal); }
+  }
+  // armies last: above their town if there is room, else beside it, never on a name
+  const step = Z.flag * 1.02, fh = Z.flag * 1.62 + 13;
+  for (const q of spots) {
+    const army = m.at[q.id];
+    if (!army) continue;
+    const own = army[0].owner === 'player', n = Math.min(3, army.length), wide = (n - 1) * step + Z.flag + 8, up = -q.top - Z.flag * 0.81 - 15, out = q.w / 2 + wide / 2 + 1, low = q.foot + 20 + Z.flag * 0.7;
+    // every place round the town is weighed: what it would cover, whether it leaves its own land, how far it strays from the top
+    let t = [0, up], least = 1e9;
+    for (let i = 0; i < 26; i++) {
+      const turn = i < 13 ? i : i - 13, a = (turn % 2 ? -1 : 1) * Math.ceil(turn / 2) * Math.PI / 6.5, far = i < 13 ? 1 : 1.3, dx = Math.sin(a) * out * far, dy = (Math.cos(a) > 0 ? up * Math.cos(a) : -low * Math.cos(a)) * far - (i % 13 ? 4 : 0), x = q.x + dx, y = q.y + dy + 6;
+      let cost = turn * 14 + (i < 13 ? 0 : 70) + (placeAt(q.wx + dx / r.s, q.wy + dy / r.s) === q.id ? 0 : 90);
+      for (const k of taken) cost += Math.max(0, (k[2] + wide) / 2 - Math.abs(k[0] - x)) * Math.max(0, (k[3] + fh) / 2 - Math.abs(k[1] - y));
+      if (cost < least) { least = cost; t = [dx, dy]; }
+    }
+    const shown = army.slice(0, 3);
+    shown.forEach((a, i) => {
+      const cx = q.x + t[0] - (n - 1) * step / 2 + i * step, cy = q.y + t[1];
+      live.armies.push({ a, plate: K.plateWide(a.text, own && a.owner === 'player' && !a.moved && !a.siege), wx: q.wx, wy: q.wy, dx: cx - q.x, dy: cy - q.y, size: Z.flag, r: 22 });
+      if (a.id !== view.hide) drawArmy(g, a, cx, cy, Z.flag, d, m.sigil);
+    });
+    hold(q.x + t[0], q.y + t[1] + 6, wide, fh); live.boxes.push(['army', q.id, q.x + t[0], q.y + t[1] + 6, wide - 8, fh - 10]);
+    if (army.length > 3) K.stick(g, K.plate('+' + (army.length - 3), {}, d), q.x + t[0] + (n - 1) * step / 2 + step - 6, q.y + t[1] + 8);
+  }
+  // from far away the realms are named, not the towns
+  if (!big) {
     for (const o of Object.keys(pl.of)) {
       if (o === 'grey' || o === 'rebels') continue;
       const ids = pl.of[o], room = Math.sqrt(ids.length) * 170 * r.s, text = realmName(view.S, o);
-      let L = K.letters(text, 13, 3, d); if (L.wide > room * 1.15) L = K.letters(text, 12, 1.6, d); if (L.wide > room * 1.3) L = K.letters(text, 11, 0.9, d);
-      const c = ids.reduce((q, id) => { const w = ANCHOR[id].mid[2]; return [q[0] + ANCHOR[id].mid[0] * w, q[1] + ANCHOR[id].mid[1] * w, q[2] + w]; }, [0, 0, 0]), cx = X(c[0] / c[2]), cy = Y(c[1] / c[2]);
-      place(g, L, cx, cy, o === 'player' ? 'mine' : 'other', [[0, 0], [0, 22], [0, -22], [0, 32], [0, -32], [0, 44], [0, -44], [14, 26], [-14, 26], [0, 54]]
-        .filter(t => { const on = placeAt(c[0] / c[2] + t[0] / r.s, c[1] / c[2] + t[1] / r.s, 60); return on && m.owner(on) === o; }), false);     // a house is never lettered on somebody else's land
+      let L = K.letters(text, 14, 3, d); if (L.wide > room * 1.15) L = K.letters(text, 13, 1.6, d); if (L.wide > room * 1.3) L = K.letters(text, 13, 0.4, d);
+      const outer = lines.filter(l => l[4] !== 1.3), c = ids.reduce((q, id) => { const w = ANCHOR[id].mid[2]; return [q[0] + ANCHOR[id].mid[0] * w, q[1] + ANCHOR[id].mid[1] * w, q[2] + w]; }, [0, 0, 0]), mx = c[0] / c[2], my = c[1] / c[2], arms = isArms(o) ? o : null, W = L.wide + (arms ? Z.medal + 4 : 0) + 4;
+      let t = null, least = 1e9;
+      for (let n = 0; n < 90; n++) {                      // outward from its middle until there is room, and never on somebody else's land
+        const a = n * 2.4, q = 5.6 * Math.sqrt(n) * 1.5, dx = Math.cos(a) * q, dy = Math.sin(a) * q, x = X(mx) + dx, y = Y(my) + dy;
+        if (q >= least || !clear(x, y, W, L.size + 1)) continue;
+        const on = placeAt(mx + dx / r.s, my + dy / r.s, 60); if (!on || m.owner(on) !== o) continue;
+        const v = q + cost(x, y, W, L.size, outer, 1e9) * 0.5; if (v < least) { least = v; t = [x, y]; }
+      }
+      if (t) put(L, t[0], t[1], mx, my, o === 'player' ? 'mine' : 'other', arms, o);
     }
-  }
-  for (const n of names.sort((p, q) => (q.id === view.sel ? 1 : 0) - (p.id === view.sel ? 1 : 0))) {
-    const picked = n.id === view.sel || (view.moves && view.moves.some(q => q.p === n.id)) || n.id === view.armyAt;
-    if (!picked && (b === 'far' || n.hidden)) continue;
-    const size = picked ? 12.5 : Z.name, mid = ANCHOR[n.id].mid;
-    let L = K.letters(n.p.name, size, size * 0.14, d);
-    if (L.wide > 2 * mid[2] * r.s * 1.35) L = K.letters(n.p.name, size - 1, size * 0.05, d);
-    if (!picked && b === 'mid' && L.wide > 2 * mid[2] * r.s * 1.6) continue;
-    place(g, L, n.x, n.y + n.below + size * 0.62 + 1, n.hidden ? 'grey' : picked ? 'picked' : n.mine ? 'mine' : 'other', [[0, 0], [0, 5], [0, 11], [6, 5], [-6, 5], [0, 17]], picked);
-  }
-  function place(c, L, x, y, tone, tries, must) {
-    const t = tries.find(([dx, dy]) => clear(x + dx, y + dy, L.wide + 4, L.size + 1)) || (must ? tries[0] : null);
-    if (!t) return;
-    hold(x + t[0], y + t[1], L.wide + 4, L.size + 2);
-    K.carve(c, L, x + t[0], y + t[1], tone, d);
   }
   return live;
 }

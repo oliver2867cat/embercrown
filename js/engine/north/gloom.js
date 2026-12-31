@@ -41,6 +41,10 @@ export function due(S, p) {
   const n = dead(S, p) ? 0 : deadNear(S, p);
   return n > 0 && (S.prov[p].gloom || 0) + gathers(S, p, n, realmBurn(S).total) >= resistance(S, p);
 }
+// Has the ruler been told that it comes here when this season ends, and is it still so? Nothing comes to a province of yours, or to a
+// friend's where your army is a guest, that was not announced a season before (north/falls.js keeps S.grey.due).
+export const told = (S, p) => !!(S.grey && S.grey.due && S.grey.due[p] !== undefined);
+export const coming = (S, p) => told(S, p) && due(S, p);
 // how many companies would come
-export const assaultSize = (S, p) => NORTH.assault + Math.floor((S.ash || 0) / NORTH.perAsh) + (S.grey.assaults[p] || 0);
+export const assaultSize = (S, p) => Math.min(p === SEAT && difficulty(S).hallMost ? difficulty(S).hallMost : 99, NORTH.assault + Math.floor((S.ash || 0) / NORTH.perAsh) + (S.grey.assaults[p] || 0) + Math.floor(difficulty(S).swell * (NORTH.swell.per * Math.max(0, S.t + 1 - NORTH.swell.from) + (p === SEAT && S.t >= NORTH.iron ? NORTH.hall : 0))));
 export const pressure = S => Math.round(100 * heldIds(S).filter(p => deadNear(S, p)).reduce((m, p) => Math.max(m, ratio(S, p)), 0));

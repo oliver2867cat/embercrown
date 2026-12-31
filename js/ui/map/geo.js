@@ -1,6 +1,6 @@
 // The table's geometry, without any drawing: outlines, what lies under a finger, who borders whom, which stretch of
 // border burns. Built once from the generated js/ui/mapdata.js. Works in Node, so the tests read the same shapes.
-import { WORLD, LINES, OUTLINE, BARRIER, ANCHOR } from '../mapdata.js';
+import { WORLD, PLATE, LINES, OUTLINE, BARRIER, ANCHOR } from '../mapdata.js';
 
 export { WORLD, ANCHOR };
 export const PLACES = Object.keys(OUTLINE);
@@ -120,21 +120,38 @@ export function along(p, step, from) {
 // ---------------------------------------------------------------------------------------------
 // The camera: { x, y, s }, the world point in the middle of the clear part of the screen and screen points per unit.
 export const MAX_S = 1.2, STOPS = [0, 0.62, 1.0];
-export const minS = w => w / WORLD[0];
-export const clampS = (s, w) => Math.max(minS(w), Math.min(MAX_S, s));
-export function clampCam(c, w) {
-  return { x: Math.max(0, Math.min(WORLD[0], c.x)), y: Math.max(0, Math.min(WORLD[1], c.y)), s: clampS(c.s, w) };
+// clear: how high the clear part of the screen is; under: how much of its foot a panel covers just now. With them the camera
+// keeps to the stone: no zoom and no push shows the dark beyond its rim, except behind a panel. Without them only its middle is held.
+export const minS = (w, clear) => Math.max(w / WORLD[0], clear ? Math.min(0.62, clear / PLATE[3]) : 0);
+export const clampS = (s, w, clear) => Math.max(minS(w, clear), Math.min(MAX_S, s));
+const between = (a, b, v) => (a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v)));
+export function clampCam(c, w, clear, under) {
+  const s = clampS(c.s, w, clear);
+  if (!clear) return { x: Math.max(0, Math.min(WORLD[0], c.x)), y: Math.max(0, Math.min(WORLD[1], c.y)), s };
+  const [px, py, pw, ph] = PLATE, hw = w / 2 / s, hh = clear / 2 / s;
+  return { x: between(px + hw, px + pw - hw, c.x), y: between(py + hh, py + ph - hh + (under || 0) / s, c.y), s };
 }
 // A view of these provinces with room round them. w and h: the clear part of the screen.
 export function frameOf(ids, w, h, room) {
   const b = [1e9, 1e9, -1e9, -1e9], r = room === undefined ? 60 : room;
   for (const id of ids) { const q = BOX[id]; b[0] = Math.min(b[0], q[0]); b[1] = Math.min(b[1], q[1]); b[2] = Math.max(b[2], q[2]); b[3] = Math.max(b[3], q[3]); }
   const s = Math.max(0.5, Math.min(0.85, Math.min(w / (b[2] - b[0] + 2 * r), h / (b[3] - b[1] + 2 * r))));
-  return clampCam({ x: (b[0] + b[2]) / 2, y: (b[1] + b[3]) / 2, s }, w);
+  return clampCam({ x: (b[0] + b[2]) / 2, y: (b[1] + b[3]) / 2, s }, w, h);
 }
 // The next stop in or out of the ones art.md names; the far one depends on the phone.
-export function stopFrom(s, dir, w) {
-  const list = [minS(w), STOPS[1], STOPS[2]];
+export function stopFrom(s, dir, w, clear) {
+  const list = [minS(w, clear), STOPS[1], STOPS[2]];
   return dir > 0 ? list.find(x => x > s + 0.02) || null : list.slice().reverse().find(x => x < s - 0.02) || null;
 }
 export const band = s => (s < 0.5 ? 'far' : s <= 0.85 ? 'mid' : 'near');
+
+// How long a piece of the line a-b lies within the box round (x, y)
+export function crossing(ax, ay, bx, by, x, y, w, h) {
+  const l = x - w / 2, r = x + w / 2, t = y - h / 2, b = y + h / 2;
+  if ((ax < l && bx < l) || (ax > r && bx > r) || (ay < t && by < t) || (ay > b && by > b)) return 0;
+  const dx = bx - ax, dy = by - ay;
+  let t0 = 0, t1 = 1, a, c;
+  if (dx) { a = (l - ax) / dx; c = (r - ax) / dx; t0 = Math.max(t0, Math.min(a, c)); t1 = Math.min(t1, Math.max(a, c)); }
+  if (dy) { a = (t - ay) / dy; c = (b - ay) / dy; t0 = Math.max(t0, Math.min(a, c)); t1 = Math.min(t1, Math.max(a, c)); }
+  return t1 > t0 ? (t1 - t0) * Math.sqrt(dx * dx + dy * dy) : 0;
+}

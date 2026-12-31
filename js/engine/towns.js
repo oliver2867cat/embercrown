@@ -3,8 +3,9 @@
 //   town_lost     a province of yours has gone. One a season is told at court; Harrowdale and Lastlight always are.
 //   town_home     one that was lost is yours again (not if you burned it to get it)
 //   town_spared, town_held, town_sacked   the bill for a conquest, about three seasons after it. Each face once a reign.
+//   town_given    a province that you gave up before the mist came (events/sieges.js)
 //
-// S.towns = { lost: { province: who has it now }, bills: [{ p, h, from, how, t }], faces: { 'spare quay': 1 }, told: t, next: t }
+// S.towns = { given: [{ p, t, people }], lost: { province: who has it now }, bills: [{ p, h, from, how, t }], faces: { 'spare quay': 1 }, told: t, next: t }
 import { init, on, raise, step } from './core.js';
 import { sortOf } from './data/places.js';
 
@@ -38,7 +39,21 @@ on('conquest', (S, c, ev) => {
   }
 });
 
+// Given up: its people are here, and nobody lost it for you. It isn't mourned as a lost town, nor feasted when it is won back.
+on('abandoned', (S, c, ev) => {
+  const T = book(S);
+  T.given = (T.given || []).concat([{ p: c.p, t: S.t, people: c.people || 0 }]);
+  T.bills = T.bills.filter(b => b.p !== c.p);
+  delete T.lost[c.p];
+  if (!S.over) raise(S, 'town_given', { p: c.p, people: c.people, to: c.to }, true, ev);
+});
+
 // Just before the court is held, so that the day's other business makes room for it. Not on the two days that are full already.
+// The Baron has lost twice in the open field, and his own hall still stands: he sends the herald he sends when Tollgate falls.
+step(894, 'terms', (S, ev) => {
+  const x = S.houses && S.houses.varkald;
+  if (x && !S.over && x.status === 'war' && x.beaten >= 2 && x.flags.asks !== undefined && S.prov.irontor.owner === 'varkald') raise(S, 'tollgate_terms', { h: 'varkald', p: 'tollgate' }, true, ev);
+});
 step(895, 'bills', (S, ev) => {
   const T = book(S);
   if (S.over || S.t < T.next || S.t === 10 || S.t === 11 || S.flags.last_season || (S.grey && S.grey.hostAt && S.t >= S.grey.hostAt - 2)) return;

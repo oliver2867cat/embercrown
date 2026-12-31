@@ -2,11 +2,12 @@
 import { K, G, DT } from '../data/combat.js';
 import {
   T, clamp, fwd, setDepth, depth, front, support, reserves, laneHas, inMelee, isCav, isRanged, hasTrait,
-  onWall, wallOf, atWall, speedOf, rangeOf, defPost, atkEff, defEff,
+  onWall, keeps, backIn, lineAt, lostLane, atWall, speedOf, rangeOf, defPost, atkEff, defEff, blow, note, unspent,
 } from './core.js';
 import { applyLoss, shock, wellRead } from './morale.js';
 import { impact } from './fight.js';
 import { commit } from './orders.js';
+import { hushed } from './lines.js';
 
 function flankTarget(B, u) {
   const s = u.side, e = 1 - s, l = u.lane;
@@ -28,20 +29,23 @@ export function normalize(B, ev) {
       if (front(B, s, l)) continue;
       let c = support(B, s, l);
       if (!c) for (const u of B.units) if (u.side === s && u.lane === l && u.st === 'ok' && (u.row === 4 || u.row === 3) && u.post !== 'wheel') { c = u; break; }
-      if (c) { c.row = 0; c.post = wallOf(B, c) && depth(c) <= G.FRONT + 0.6 && depth(c) >= G.FRONT - 1 ? 'hold' : defPost(c); c.pt = t; c.run = 0; c.tgt = -1; }
+      if (c) { c.row = 0; const at = lineAt(B, s, l); c.post = at && depth(c) <= at + 0.6 && depth(c) >= at - 1 ? 'hold' : defPost(c); c.pt = t; c.run = 0; c.tgt = -1; }
     }
-    // standing order: a lane left empty while the enemy is in it is plugged by the next reserve, unasked, after a pause
+    // nobody has to be told to fill a hole: a lane without a front takes the next reserve, unasked and free, after a pause.
+    // The ruler's own order does it at once (orders.js).
     // (a lane also counts as open when its screen has gone and only bows or engines are left to face the enemy)
-    for (const l of [1, 0, 2]) {
+    if (!hushed(B, s)) for (const l of [1, 0, 2]) {
+      if (lostLane(B, s, l)) continue;
       const L = B.lanes[l], f = front(B, s, l);
       let coming = false;
       for (const u of B.units) if (u.side === s && u.lane === l && u.st === 'ok' && u.row === 4) coming = true;
-      const open = !coming && (!f || T(f).cls === 'rng' || T(f).cls === 'eng') && laneHas(B, 1 - s, l) && !(f && f.dbl > t);
-      if (!open) { L.plug[s] = 0; continue; }
+      const open = !coming && (!f || ((T(f).cls === 'rng' || T(f).cls === 'eng') && laneHas(B, 1 - s, l))) && !(f && f.dbl > t);
+      // a front that has been wavering for a while is relieved the same way, on either side
+      if (!open && !(f && f.wav && !coming)) { L.plug[s] = 0; continue; }
       const rs = reserves(B, s);
       if (!rs.length) continue;
-      if (!L.plug[s]) L.plug[s] = t + K.PLUG_T;
-      else if (t >= L.plug[s]) { commit(B, rs[0], l); L.plug[s] = 0; ev.push({ k: 'order', s, o: 'plug', l, cost: 0, u: rs[0].id }); }
+      if (!L.plug[s]) L.plug[s] = t + K.PLUG_T + (open ? 0 : K.RELIEVE_T);
+      else if (t >= L.plug[s]) { commit(B, rs[0], l); L.plug[s] = 0; ev.push({ k: 'step', s, l, u: rs[0].id }); if (!unspent(B, s)) note(B, 'last', s, l, rs[0].type); }
     }
   }
   // free units: no enemy left in the lane -> come level with the nearest fight, wheel, and take it in the flank
@@ -56,14 +60,14 @@ export function normalize(B, ev) {
       if (!ef) { for (const v of B.units) if (v.side === e && v.lane === tl && v.st === 'ok' && v.row !== 2) { ef = v; break; } }
       const of = front(B, s, tl);
       u.lane = tl; u.post = 'adv'; u.run = 0;
-      if (of) { u.row = 3; u.y = ef.y; shock(B, ef, K.FLANK_SHOCK); ef.flankT = t; ev.push({ k: 'flank', u: u.id, target: ef.id, l: tl }); }
-      else { u.row = 0; const past = s === 0 ? u.y >= ef.y : u.y <= ef.y; if (past) { u.y = ef.y; shock(B, ef, K.FLANK_SHOCK); ev.push({ k: 'flank', u: u.id, target: ef.id, l: tl, rear: true }); } }
+      if (of) { u.row = 3; u.y = ef.y; shock(B, ef, K.FLANK_SHOCK); ef.flankT = t; blow(B, e, tl, 'flank', u.type); ev.push({ k: 'flank', u: u.id, target: ef.id, l: tl }); }
+      else { u.row = 0; const past = s === 0 ? u.y >= ef.y : u.y <= ef.y; if (past) { u.y = ef.y; shock(B, ef, K.FLANK_SHOCK); blow(B, e, tl, 'flank', u.type); ev.push({ k: 'flank', u: u.id, target: ef.id, l: tl, rear: true }); } }
       continue;
     }
     if (u.post === 'charge' && !front(B, e, u.lane)) { u.post = 'adv'; u.run = 0; }
     if (u.post === 'pursue' || u.post === 'fall' || u.post === 'charge') continue;
     if (laneHas(B, e, u.lane)) continue;
-    if (wallOf(B, u) && depth(u) <= G.FRONT + 0.6) continue;        // wall defenders keep their section
+    if (keeps(B, s) && depth(u) <= lineAt(B, s, u.lane) + 0.6) continue;        // wall defenders keep their section
     if (atWall(B, u)) continue;                                      // attackers must get over or through first
     const tl = flankTarget(B, u);
     if (tl < 0) continue;
@@ -80,7 +84,8 @@ function fwdStep(B, u, ef) {
   const p = u.post;
   if (p === 'hold' || p === 'ready' || p === 'wheel' || p === 'pursue') return 0;
   if (p === 'fall') { const st = speedOf(B, u, false) * K.FALL_SPD * DT; u.fell += st; return -st; }
-  if (wallOf(B, u) && p !== 'charge' && depth(u) >= G.FRONT - 0.01) return 0;      // wall defenders keep the wall line
+  const at = lineAt(B, u.side, u.lane);           // whoever defends a wall, a yard or a street stays on that line, and walks back to it
+  if (at && p !== 'charge' && depth(u) >= at - 0.01) return depth(u) > at + 1 && p === 'adv' && !(ef && Math.abs(ef.y - u.y) < 16) ? -Math.min(depth(u) - at, speedOf(B, u) * DT) : 0;
   if (p === 'charge') { const st = speedOf(B, u) * (isCav(u) ? K.CHARGE_SPD_CAV : K.CHARGE_SPD_INF) * DT; u.run += st; return st; }
   if (isRanged(u) && T(u).cls === 'rng' && ef && Math.abs(ef.y - u.y) <= rangeOf(B, u) * 0.8) return 0;   // bows stop at good range
   const v = speedOf(B, u), st = (u.dbl > t ? v * K.COMMIT_SPD : Math.min(v, G.WALK)) * DT;
@@ -116,9 +121,10 @@ export function moveLane(B, l, ev) {
   } else { if (f0) mv(B, f0, a0); if (f1) mv(B, f1, a1); }
   for (const f of [f0, f1]) {
     if (!f) continue;
-    if (f.post === 'fall' && (f.fell >= G.FALL_DIST || depth(f) <= 8)) {
+    const low = keeps(B, f.side) && backIn(B, l) ? K.YARD_DEPTH : 0;      // a second line to turn round at
+    if (f.post === 'fall' && (low ? depth(f) <= low : f.fell >= G.FALL_DIST || depth(f) <= 8)) {
       if (f.again && front(B, 1 - f.side, l)) { f.again = 0; f.post = 'charge'; f.pt = t + K.CHARGE_MAX_T; f.run = 0; f.fell = 0; }
-      else { f.again = 0; f.post = 'hold'; f.pt = t; f.fell = 0; }
+      else { f.again = 0; f.post = 'hold'; f.pt = t; f.fell = 0; if (B.set.wall && B.set.wall.side !== f.side && !B.sides[f.side].ai) f.self = 2; }     // nobody comes down from a wall to meet them: they go up again by themselves
     }
     if (f.post === 'charge' && t >= f.pt) { f.post = 'adv'; f.run = 0; }
     if (f.post === 'press' && t >= f.pt) f.post = 'adv';

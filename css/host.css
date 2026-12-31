@@ -78,6 +78,10 @@
 .odds.wait b { color: var(--ink-2); font-weight: 400; font-style: italic; } .odds.wait .odds-bar i { width: 34%; background: linear-gradient(90deg, transparent, var(--stone-5), transparent); animation: weigh 1100ms ease-in-out infinite alternate; }
 @keyframes weigh { from { transform: translateX(-30%); } to { transform: translateX(224%); } }
 [data-motion="calm"] .odds.wait .odds-bar i { animation: none; width: 100%; }
+.war-fact { display: flex; gap: 12px; margin-top: 14px; } .war-fact > svg { flex: none; color: var(--ink-3); margin-top: 1px; } .war-fact b { display: block; font: var(--type-ui-strong); color: var(--ink-1); } .war-fact span { font: var(--type-ui); line-height: 1.42; color: var(--ink-2); }
+.duel-hero.shut { text-align: center; } .duel-hero.shut .hero-in { display: flex; flex-direction: column; align-items: center; } .duel-hero.shut p { margin-top: 14px; font: var(--type-body); color: var(--ink-1); }
+.odds.weighing .odds-bar i { transition: width 260ms linear; }
+.ready-why { font: var(--type-small); line-height: 1.45; color: var(--ink-2); margin-bottom: 12px; }
 .war-line { margin-top: 10px; font: var(--type-ui); line-height: 1.42; color: var(--ink-1); }
 .siege-line { display: flex; gap: 14px; margin-top: 16px; } .siege-line > svg { flex: none; color: var(--ember-400); } .siege-line b { display: block; font: 600 var(--fs-prose) / 1.3 var(--font-body); margin-bottom: 4px; } .siege-line span { font: var(--type-ui); line-height: 1.42; color: var(--ink-2); }
 .war-begins { display: flex; gap: 12px; margin-top: 16px; padding: 12px 14px; border-radius: var(--radius-2); background: linear-gradient(90deg, var(--bad-deep), var(--stone-2) 130%); box-shadow: inset 2px 0 0 var(--bad-fill), var(--rim-cold); } .war-begins > svg { flex: none; color: var(--bad); margin-top: 1px; }

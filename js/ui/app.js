@@ -13,7 +13,7 @@ import { E, ask } from '../engine-entry.js';
 import { store } from './store.js';
 import { audio } from './audio.js';
 import * as fx from './fx.js';
-import { esc, num, signed, countWord, icon, sigil, seal, btn, iconBtn, chips, foot, settle, choose, tap, para, watchPictures } from './dom.js';
+import { esc, say, num, signed, countWord, icon, sigil, seal, btn, iconBtn, chips, foot, settle, choose, tap, para, watchPictures, LOOKS } from './dom.js';
 
 export let S = null, U = null, settings = null;
 export let problem = null;                       // why a stored save could not be opened, for the title screen
@@ -94,8 +94,9 @@ function fill(node, slot, def, key, was) {
   if (was && was.id === def.id && was.key === key && def.update) { def.update(node.firstElementChild || node, S, U); return was; }
   const html = def.render(S, U);
   if (was && was.id === def.id && was.key === key && was.html === html) return was;
-  if (was && was.def.unmount) was.def.unmount();
+  // laying the same page again is not leaving it: what was chosen on it (the fate of a taken town, say) must still be chosen afterwards
   const same = was && was.id === def.id && was.key === key;
+  if (was && !same && was.def.unmount) was.def.unmount();
   node.innerHTML = html;
   node.classList.toggle('turn', !same && !!was && slot === 'card');
   node.classList.remove('arrive');               // a page refilled where it stands must not fade in again
@@ -138,6 +139,7 @@ function draw() {
   $('screen').inert = $('nav').inert = !!def || U.sheets.length > 0;
   drawSheets(!!def);
   for (const fn of heard) fn(v);
+  turnPage(v);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -171,10 +173,10 @@ function topBar() {
   }
 }
 function navBar(on) {
-  const nav = $('nav'), court = (S.court || []).length, hint = ask('advice', [], S)[0] || { text: court ? countWord(court) + (court === 1 ? ' matter waits' : ' matters wait') + ' in court.' : 'All is in hand. End the season.', go: court ? 'tab:court' : 'sheet:seasonend' };
+  const nav = $('nav'), court = (S.court || []).length, hint = ask('advice', [], S).filter(a => (a.level !== 'risk' && a.level !== 'idle') || !repeated(a))[0] || { text: court ? countWord(court) + (court === 1 ? ' matter waits' : ' matters wait') + ' in court.' : 'All is in hand. End the season.', go: court ? 'tab:court' : 'sheet:seasonend' };
   const locks = ask('locked', {}, S);
   const html = '<div class="strip"><button type="button" class="hint"' + tap({ u: 'go:' + (hint.go || 'sheet:seasonend') }) + '>' + sigil('player', { size: 28, charge: S.opts.sigil }) + '<span>' + esc(hint.text) + '</span></button>' +
-    btn({ kind: 'primary', cls: 'season-btn', label: court ? 'Open court' : 'End season', u: court ? 'court' : 'sheet:seasonend' }) + '</div><div class="tabs" role="tablist">' +
+    btn({ kind: 'primary', cls: 'season-btn', label: court ? 'Open court' : 'End season', u: court ? 'court' : 'endseason' }) + '</div><div class="tabs" role="tablist">' +
     TABS.map(id => {
       const sc = screens[id] || {}, b = sc.badge ? sc.badge(S, U) : id === 'court' && court ? { count: court } : null, lock = locks[id];
       return '<button type="button" role="tab" class="tab' + (id === on ? ' on' : '') + (lock ? ' locked' : '') + '" aria-selected="' + (id === on) + '"' + tap(lock ? { why: lock } : { u: 'tab:' + id }) + '><span class="tab-mark">' + icon(lock ? 'lock' : id, { size: 24 }) +
@@ -187,7 +189,7 @@ function navBar(on) {
 // Sheets: a parent and at most one child. Ones already open are refilled where they are; new ones rise.
 function sheetParts(s) {
   const d = sheets[s.id], args = s.args || [], title = typeof d.title === 'function' ? d.title(S, args) : d.title, sub = typeof d.sub === 'function' ? d.sub(S, args) : d.sub;
-  return { d, args, title, head: '<i class="grab"></i><div class="sheet-names"><h2>' + esc(title) + '</h2>' + (sub ? '<p>' + esc(sub) + '</p>' : '') + '</div>' + (d.help ? iconBtn({ icon: 'info', label: 'Help', u: 'sheet:help:' + d.help }) : ''),
+  return { d, args, title, head: '<i class="grab"></i><div class="sheet-names"><h2>' + say(title) + '</h2>' + (sub ? '<p>' + say(sub) + '</p>' : '') + '</div>' + (d.help ? iconBtn({ icon: 'info', label: 'Help', u: 'sheet:help:' + d.help }) : '') + iconBtn({ icon: 'close', label: 'Close', u: 'back', cls: 'sheet-x' }),
     body: d.render(S, U, args), foot: d.foot ? d.foot(S, U, args) : foot({ right: btn({ label: U.sheets.indexOf(s) > 0 ? 'Back' : 'Close', wide: true, u: 'back' }) }) };
 }
 function drawSheets(overCard) {
@@ -282,7 +284,7 @@ export function dialog(d) {
   openDialog = d;
   before = document.activeElement;
   const el = $('dialog');
-  el.innerHTML = '<div class="dialog-in" role="alertdialog" aria-modal="true" aria-label="' + esc(d.title) + '"><h2>' + esc(d.title) + '</h2>' + para(d.text) + (d.chips ? chips(d.chips) : '') +
+  el.innerHTML = '<div class="dialog-in" role="alertdialog" aria-modal="true" aria-label="' + esc(d.title) + '"><h2>' + say(d.title) + '</h2>' + para(d.text) + (d.chips ? chips(d.chips) : '') +
     '<div class="dialog-acts">' + d.acts.map((a, i) => btn({ label: a.label, kind: a.kind || 'secondary', wide: true, hold: a.hold, u: 'dlg:' + i })).join('') + '</div></div>';
   el.hidden = false;
   $('scrim').classList.add('on', 'high');
@@ -308,41 +310,80 @@ verbs.dlg = ([i]) => {
 };
 verbs.confirm = ([id, ...rest]) => { if (dialogs[id]) { const d = dialogs[id](rest.join(':')); if (d) dialog(d); } };
 
-let toastTimer = 0;
+// A toast says what just happened. It lies just above the foot of whatever is on top, so that it never covers a title, a way out
+// or the tabs; it lets every tap through (only its own Undo takes one); and it goes when the page it speaks of goes.
+let toastTimer = 0, toastPage = null, page = '';
+const QUIET = ['ending', 'act', 'rankup', 'report', 'title'];      // pages over which nothing is said
+function turnPage(v) {
+  page = [v.card || v.tab + ':' + (U.seg[v.tab] || ''), v.card && drawn.card ? drawn.card.of.key : '', JSON.stringify((U.sheets || []).map(s => [s.id, s.args]))].join('|');
+  if ((toastPage !== null && toastPage !== page) || QUIET.indexOf(v.card) >= 0) hush(); else placeToast(v);
+}
+function hush() { clearTimeout(toastTimer); toastPage = null; $('toasts').innerHTML = ''; }
+function placeToast(v) {
+  const el = $('toasts');
+  if (!el.firstElementChild) return;
+  const card = v.card && cards[v.card], h = stage.clientHeight, sh = Array.from($('sheets').querySelectorAll('.sheet:not(.leaving)')).pop(), below = (root, sel) => { const f = root.querySelector(sel); return f ? f.offsetTop : null; };
+  let low = null;
+  if (sh) low = sh.offsetHeight < h * 0.75 ? sh.offsetTop : sh.offsetTop + (below(sh, '.foot') || sh.offsetHeight - 60);
+  else if (card) { const f = card.node === 'battle' ? null : below($('card'), '.foot'); low = f === null ? null : $('card').offsetTop + f; } else { const s = $('screen').querySelector('.mp:not([hidden])'), low_ = $('nav').offsetTop; low = s && s.offsetHeight ? s.getBoundingClientRect().top - stage.getBoundingClientRect().top : low_; }
+  if (openDialog) low = Math.min(low || h, $('dialog').offsetTop);
+  el.style.bottom = low === null ? '' : h - low + 8 + 'px';
+}
 export function toast(text, tone, undo) {
   const el = $('toasts');
   clearTimeout(toastTimer);
-  el.innerHTML = '<div class="toast ' + esc(tone || 'neutral') + '" role="status"><i></i><span>' + esc(text) + '</span>' + (undo ? btn({ kind: 'quiet', label: undo.label || 'Undo', u: undo.u || undo }) : '') + '</div>';
-  toastTimer = setTimeout(() => { el.innerHTML = ''; }, undo ? (undo.label ? 9000 : 4200) : Math.max(2800, 1200 + text.length * 48));
+  toastPage = null;
+  setTimeout(() => { if (el.firstElementChild) toastPage = page; }, 0);      // what is drawn by the same tap is still the page it speaks of
+  el.innerHTML = '<div class="toast ' + esc(tone || 'neutral') + '" role="status"><i></i><span>' + say(text) + '</span>' + (undo ? btn({ kind: 'quiet', label: undo.label || 'Undo', u: undo.u || undo }) : '') + '</div>';
+  placeToast(view());
+  toastTimer = setTimeout(hush, undo ? (undo.label ? 9000 : 4200) : Math.max(2800, 1200 + text.length * 48));
 }
 
 // ---------------------------------------------------------------------------------------------
 // An action: rules first, then the save, and only then anything that moves. o: { still: no save (the battle clock),
 // first: () => Promise that plays on the old page before the new one is drawn }
 let warned = false;
+const TELLS = ['report', 'outcome', 'battle', 'ending', 'act', 'rankup', 'decision', 'conquest'];
+// What the ruler ought to see to before the season ends, less whatever was read out at the end of a season not long ago: a line of
+// advice is given once, not every season. What could end the reign is said every time.
+const AGAIN = { risk: 1, idle: 6 };
+function repeated(a) {
+  const was = (U.told || {})[a.id];
+  return !!was && S.t > was.t && S.t - was.t <= AGAIN[a.level] && (a.level === 'idle' || was.text === a.text) && !ask('dangers', [], S).some(d => d.fatal && d.id === a.id);
+}
+export const pressing = () => ask('advice', [], S).filter(a => (a.level === 'risk' || a.level === 'idle') && !repeated(a));
 export function dispatch(a, o) {
   const opt = o || {};
   if (busy || !S) return null;
   if (a.type === 'endSeason') store.keepSpare();
-  const t = S.t, r = E.act(S, a);
+  const t = S.t, open = a.type === 'endSeason' ? pressing() : [], r = E.act(S, a);
   if (r.err) {
     if (r.bug) console.warn(r.bug);
     audio.cue('deny');
     toast(r.err, 'warn');
     return r;
   }
-  if (S.t !== t) { U.sheets = []; delete U.scroll['court:docket']; }     // a new season starts with a clear table
+  if (S.t !== t) { for (const x of open) U.told = Object.assign({}, U.told, { [x.id]: { t, text: x.text } }); U.sheets = []; delete U.scroll['court:docket']; }     // a new season starts with a clear table
   if (!opt.still) keep();
   const after = () => {
-    for (const e of r.ev) { if (e.t === 'toast') toast(e.text, e.tone); else if (e.t === 'cue') audio.cue(e.id, e); }
+    const said = r.ev.filter(e => e.t === 'toast'), v = view().card;
+    for (const e of r.ev) if (e.t === 'cue') audio.cue(e.id, e);
     if (S.t !== t) { fx.curtain(stage, { from: E.seasonName(t), to: E.seasonName(S.t), sub: 'Year ' + E.yearOf(S.t) }); }
     render();
+    // the news, an outcome, a battle and the last pages say it themselves
+    if (said.length && S.t === t && TELLS.indexOf(v) < 0) toast(said.slice(-2).map(e => e.text).join(' '), (said.filter(e => e.tone === 'bad')[0] || said[said.length - 1]).tone);
   };
   if (!opt.first) { after(); return r; }
   busy = true;
   stage.classList.add('busy');
   Promise.resolve(opt.first()).catch(() => {}).then(() => { busy = false; stage.classList.remove('busy'); after(); });
   return r;
+}
+// A scene that comes back is seen another way each time it does (dom.js art, look). The way it is seen stays with the page.
+export function lookOf(key, scene) {
+  const L = U.looks || (U.looks = { key: '', v: 0, n: {} });
+  if (L.key !== key) { L.n[scene] = (L.n[scene] || 0) + 1; L.v = (L.n[scene] - 1) % LOOKS; L.key = key; saveU(); }
+  return L.v;
 }
 export function keep() {
   if (!S) return;
@@ -375,6 +416,7 @@ Object.assign(verbs, {
   close: () => closeSheets(true),
   go: args => { U.sheets = []; run(args.join(':')); },
   court: () => { const m = (S.court || [])[0]; if (m) run('card:' + m.id); },
+  endseason: () => { if (ask('blockers', [], S).length || pressing().length) openSheet('seasonend'); else dispatch({ type: 'endSeason' }); },
   card: ([id]) => { U.card = id; U.pick = null; U.sheets = []; audio.cue('open'); saveU(); render(); },
   later: () => { U.card = null; U.pick = null; audio.cue('back'); saveU(); render(); },
   pick: ([k]) => {
@@ -467,7 +509,7 @@ export function start(o) {
   stage.addEventListener('click', e => {
     const el = e.target.closest('[data-a],[data-u],[data-why]');
     if (el && stage.contains(el)) { if (!el.dataset.hold) act(el); return; }
-    if (e.target.id === 'scrim') { if (openDialog) run('dlg:' + (openDialog.acts.length - 1)); else closeSheets(true); } else if (e.target.closest('#toasts')) $('toasts').innerHTML = '';
+    if (e.target.id === 'scrim') { if (openDialog) run('dlg:' + (openDialog.acts.length - 1)); else closeSheets(true); }
   });
   holds(stage);
   dragSheets($('sheets'));

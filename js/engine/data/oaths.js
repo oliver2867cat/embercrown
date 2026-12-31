@@ -44,7 +44,8 @@ oath({
   check: S => {
     const h = held(S), toll = h.indexOf('tollgate') >= 0, lost = ['harrowdale', 'lastlight'].filter(p => h.indexOf(p) < 0), ok = h.length >= 6 && toll && !lost.length;
     return { state: ok ? 'kept' : 'open', progress: clamp01((Math.min(6, h.length) + (toll ? 1 : 0) - lost.length) / 7),
-      note: 'Provinces of your own: ' + h.length + ' of 6. ' + (lost.length ? { harrowdale: 'Harrowdale', lastlight: 'Lastlight' }[lost[0]] + ' is lost, and it was yours to hold.' : 'Tollgate ' + (toll ? 'is yours.' : 'is not yours yet.')) };
+      note: 'Provinces of your own: ' + h.length + ' of 6. ' + (lost.length ? { harrowdale: 'Harrowdale', lastlight: 'Lastlight' }[lost[0]] + ' is lost, and it was yours to hold.' : 'Tollgate ' + (toll ? 'is yours.' : 'is not yours yet.')) +
+        (h.length < 6 && Object.keys(S.houses || {}).some(x => S.houses[x].status === 'vassal') ? ' A vassal\'s land is his own, and isn\'t counted.' : '') };
   },
   kept: [{ lords: 12 }, { honor: 8 }, { manpower: 4 }], broken: [{ lords: -14 }, { honor: -10 }],
 });

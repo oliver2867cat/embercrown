@@ -141,7 +141,7 @@ export class Effects {
 // ---------------------------------------------------------------------------------------------
 // Marks on the ground: a declared move, drawn where it will go, before it goes there.
 const INK = { bad: '238,84,58', warn: '232,184,96', frost: '150,186,222', ash: '190,186,178', ember: '255,150,70' };
-function chevrons(g, V, path, o) {                  // path(q) -> [x, y, k, dx, dy]; o: { n, ink, a, t, w }
+export function chevrons(g, V, path, o) {                  // path(q) -> [x, y, k, dx, dy]; o: { n, ink, a, t, w }
   g.lineJoin = 'miter';
   for (let i = 0; i < o.n; i++) {
     const q = ((i + (o.t * (o.v || 0.9)) % 1) / o.n), [x, y, k, dx, dy] = path(q), a = o.a * Math.sin(Math.min(1, q * 1.15) * Math.PI) ** 0.6, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, w = (o.w || 17) * k, l = w * 0.62;
@@ -154,13 +154,13 @@ function chevrons(g, V, path, o) {                  // path(q) -> [x, y, k, dx, 
 const lanePath = (V, l, y0, y1, dx) => q => { const y = lerp(y0, y1, q), k = V.k(y) * V.size; return [V.x(l, y, dx), V.y(y), k, 0, y1 < y0 ? 1 : -1]; };
 function target(g, V, l, y, ink, share, t, wide) {
   const k = V.k(y) * V.size, x = V.x(l, y), sy = V.y(y) + 8 * k, r = (wide || 46) * k;
-  g.fillStyle = 'rgba(' + INK[ink] + ',' + (0.10 + 0.05 * Math.sin(t * 6)).toFixed(3) + ')'; g.beginPath(); g.ellipse(x, sy, r, r * 0.42, 0, 0, TAU); g.fill();
-  g.strokeStyle = 'rgba(' + INK[ink] + ',0.85)'; g.lineWidth = 1.6; g.setLineDash([7, 5]); g.lineDashOffset = -t * 14; g.beginPath(); g.ellipse(x, sy, r, r * 0.42, 0, 0, TAU); g.stroke(); g.setLineDash([]);
-  const r2 = r * (1 + share * 0.75); g.lineWidth = 1; g.strokeStyle = 'rgba(' + INK[ink] + ',' + (0.75 - share * 0.5).toFixed(2) + ')'; g.beginPath(); g.ellipse(x, sy, r2, r2 * 0.42, 0, 0, TAU); g.stroke();
+  const c = INK[ink], G = dot('aim' + ink, 48, [[0, 'rgba(' + c + ',0.5)'], [0.55, 'rgba(' + c + ',0.24)'], [1, 'rgba(' + c + ',0)']]), R = r * 1.18;
+  g.globalAlpha = 0.62 + 0.24 * Math.sin(t * 6); g.drawImage(G, x - R, sy - R * 0.45, R * 2, R * 0.9); g.globalAlpha = 1;        // where it will land, lit on the ground
+  const r2 = r * (0.96 + share * 0.8); g.lineWidth = 2; g.strokeStyle = 'rgba(' + c + ',' + (0.62 - share * 0.45).toFixed(2) + ')'; g.beginPath(); g.ellipse(x, sy, r2, r2 * 0.42, 0, 0, TAU); g.stroke();       // and it closes as the time runs out
 }
 function shieldLine(g, V, l, y, ink, a, side) {
   const k = V.k(y) * V.size, x = V.x(l, y), sy = V.y(y) + (side === 0 ? -7 : 14) * k, w = 46 * k;
-  g.strokeStyle = 'rgba(' + INK[ink] + ',' + a.toFixed(2) + ')'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(x - w, sy + (side === 0 ? 7 : -7) * k); g.quadraticCurveTo(x, sy + (side === 0 ? -5 : 5) * k, x + w, sy + (side === 0 ? 7 : -7) * k); g.stroke();
+  g.lineCap = 'round'; for (const [wide, q] of [[9, 0.16], [5, 0.24], [1.8, 0.5]]) { g.strokeStyle = 'rgba(' + INK[ink] + ',' + (a * q).toFixed(3) + ')'; g.lineWidth = wide * k; g.beginPath(); g.moveTo(x - w, sy + (side === 0 ? 7 : -7) * k); g.quadraticCurveTo(x, sy + (side === 0 ? -5 : 5) * k, x + w, sy + (side === 0 ? 7 : -7) * k); g.stroke(); }
 }
 // w: battleInfo().warning. mine, theirs: y of each side's front in every lane (or null)
 export function drawWarning(g, V, fx, w, mine, theirs, t) {
@@ -201,7 +201,7 @@ export function drawCast(g, V, fx, c, t) {
 export function drawWard(g, V, l, y, side, left, t) {
   const k = V.k(y) * V.size, x = V.x(l, y), sy = V.y(y) + (side === 0 ? -9 : 12) * k, w = V.lane * 0.46 * V.k(y), a = Math.min(1, left) * (0.42 + 0.1 * Math.sin(t * 2.4));
   g.globalCompositeOperation = 'lighter';
-  const f = g.createLinearGradient(0, sy - 34 * k, 0, sy); f.addColorStop(0, 'rgba(255,150,70,0)'); f.addColorStop(1, 'rgba(255,140,60,' + (a * 0.55).toFixed(3) + ')');
+  const f = g.createLinearGradient(0, sy - 34 * k, 0, sy); f.addColorStop(0, 'rgba(255,150,70,0)'); f.addColorStop(1, 'rgba(255,140,60,' + (a * 0.34).toFixed(3) + ')');
   g.fillStyle = f; g.beginPath(); g.moveTo(x - w, sy + 6 * k); g.quadraticCurveTo(x, sy - 8 * k, x + w, sy + 6 * k); g.lineTo(x + w * 0.96, sy - 24 * k); g.quadraticCurveTo(x, sy - 42 * k, x - w * 0.96, sy - 24 * k); g.fill();
   g.strokeStyle = 'rgba(255,190,110,' + a.toFixed(3) + ')'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x - w, sy + 6 * k); g.quadraticCurveTo(x, sy - 8 * k, x + w, sy + 6 * k); g.stroke();
   g.globalCompositeOperation = 'source-over';

@@ -12,6 +12,7 @@ import { RANKS, ARMY_SIZE, ARMY_SIZE_MAX } from './data/ranks.js';
 import { WORK } from './data/works.js';
 import { EMBER, MIRACLE_NUM, WARDSTONE } from './data/miracles.js';
 import { difficulty, VOW } from './data/difficulty.js';
+import { NORTH } from './data/north.js';
 import { HOUSE } from './data/houses.js';
 
 export const r2 = x => Math.round(x * 100) / 100;
@@ -43,7 +44,7 @@ export const friendly = (S, h) => ['pact', 'ally', 'vassal'].indexOf(status(S, h
 export const atWar = S => houses(S).filter(h => status(S, h) === 'war');
 const pays = (S, h) => status(S, h) === 'vassal' || (S.houses[h].tributeUntil || 0) > S.t;
 // What a friend's trade is worth lives with the powers (data/powers.js); a copy here keeps the realm standing without them.
-const TRADE = { varkald: 6, merrow: 14, dravane: 12, hollin: 8, sarn: 10, lanternford: 12, stonekin: 5, fens: 0 };
+export const TRADE = { varkald: 6, merrow: 14, dravane: 12, hollin: 8, sarn: 10, lanternford: 12, stonekin: 5, fens: 0 };
 
 export const companies = S => { const out = []; for (const a of S.armies || []) if (a.owner === 'player') for (const u of a.units || []) if (UNIT[u.type]) out.push({ u, at: a.at }); return out; };
 export const companiesAt = (S, id) => companies(S).filter(c => c.at === id).length;
@@ -58,7 +59,8 @@ const office = (S, seat) => (S.council && S.council[seat] && S.council[seat].who
 // is the office doing its work? Somebody sits in it, and has not stopped trying (council.js calls that adrift)
 export const seated = (S, seat) => !!office(S, seat) && !(S.council && S.council[seat] && S.council[seat].loyalty < 20);
 
-export const order = p => 1 - p.unrest / 200;
+// the share of its work that a province does: somebody who is throwing stones is not ploughing
+export const order = p => Math.max(0, 1 - p.unrest / ECON.disorder);
 // the share of a province's output that reaches the crown
 export function integ(p) {
   const w = (TAKEN[p.how] || TAKEN.core).integ;
@@ -72,6 +74,8 @@ export function popCap(S, id, p) {
 }
 
 // ---------------------------------------------------------------------------------------- what a province gives
+// The last years are cold: the share of what they used to give that the fields still give in season t.
+export const cold = t => Math.max(NORTH.cold.most, 1 - NORTH.cold.step * Math.max(0, t + 1 - NORTH.cold.from));
 // Everything one province yields this season, unrounded. p may be a copy with other buildings, to ask "what if".
 export function yieldOf(S, id, p, season, harvest) {
   p = p || S.prov[id];
@@ -95,6 +99,7 @@ export function yieldOf(S, id, p, season, harvest) {
   if (done(S, 'aqueducts')) grain *= 1.2;
   grain *= k * out;
   if (p.bless) grain *= MIRACLE_NUM.blessGrain;
+  grain *= cold(S.t);
   y.fieldsYear = 4 * grain;                                                                       // a fair year, all four seasons together
   y.fields = grain * ECON.seasonGrain[season] * (season === 2 ? (harvest === undefined ? 1 : harvest) : 1);
   y.fish = YIELD.portGrain[lvl(p, 'port')] * order(p);
@@ -109,7 +114,7 @@ export function goldIncome(S) {
   const o = { tax: 0, markets: 0, ports: 0, mines: 0, features: 0, trade: 0, tribute: 0 };
   for (const id of heldIds(S)) { const y = yieldOf(S, id); for (const k of ['tax', 'markets', 'ports', 'mines', 'features']) o[k] += y[k]; }
   for (const h of houses(S)) {
-    if (friendly(S, h)) o.trade += (TRADE[h] || 0) * (done(S, 'roads') ? 1.2 : 1);
+    if (friendly(S, h)) o.trade += (TRADE[h] || 0) * (done(S, 'roads') ? ECON.roads.trade : 1);
     if (pays(S, h)) o.tribute += tributeOf(S, h);
   }
   let t = 0;
@@ -139,7 +144,7 @@ export function grainProduced(S, season, harvest) {
   return { fish: Math.round(fish), fields: all - Math.round(fish), total: all };
 }
 export function grainNeed(S) {
-  const people = up(sum(heldIds(S), id => S.prov[id].pop) * lawOf(S, 'rations').eat), host = sum(companies(S), c => UNIT[c.u.type].eat);
+  const people = up(sum(heldIds(S), id => S.prov[id].pop) * lawOf(S, 'rations').eat), host = sum(companies(S), c => (S.prov[c.at] && S.prov[c.at].owner === 'player' && lvl(S.prov[c.at], 'farm') > 2 ? 0 : UNIT[c.u.type].eat));
   return { people, host, total: people + host };
 }
 
@@ -197,21 +202,24 @@ export function caps(S) {
 // ---------------------------------------------------------------------------------------- upkeep and the bank
 export function upkeep(S) {
   const boon = blest(S, 'lords');
-  let units = 0, reach = 0, forts = 0;
-  for (const { u } of companies(S)) {
+  let units = 0, reach = 0, forts = 0, away = 0;
+  const l = companies(S), ids = heldIds(S), big = 1 + ECON.supply[1] * Math.max(0, l.length - ECON.supply[0]), wide = 1 + ECON.wide[1] * Math.max(0, ids.length - ECON.wide[0]);
+  for (const { u, at } of l) {
     let g = UNIT[u.type].up;
     if (UNIT[u.type].horse && done(S, 'stables')) g *= 0.8;
     if (boon && (u.type === 'knights' || u.type === 'menatarms')) g *= 0.75;
     if (done(S, 'standinghost')) g *= 1.1;
     units += g;
+    if (S.prov[at] && S.prov[at].owner !== 'player') away += g * ECON.away;
   }
-  for (const id of heldIds(S)) {
-    if (id !== 'cinderfell') reach += up(ECON.reachPerStep * STEPS[id] * (done(S, 'roads') ? 0.5 : 1));
+  for (const id of ids) {
+    if (id !== 'cinderfell') reach += up(ECON.reachPerStep * STEPS[id] * wide * (done(S, 'roads') ? ECON.roads.reach : 1));
     forts += ECON.fortUpkeep * S.prov[id].fort;
   }
+  const supply = Math.round((units * (big - 1) + away) * (done(S, 'roads') ? ECON.roads.supply : 1));          // what it costs to feed and shoe many, and those who are far from home
   units = Math.round(units);
   const interest = up(S.debt.owed * bankRate(S));
-  return { units, reach, forts, interest, total: units + reach + forts + interest };
+  return { units, supply, reach, forts, interest, total: units + supply + reach + forts + interest };
 }
 export function bankRate(S) {
   let r = S.debt.rate;
@@ -219,19 +227,22 @@ export function bankRate(S) {
   if (honour(S) >= DEBT.honourHigh) r -= 0.01;
   if (done(S, 'mint')) r += DEBT.mintRate;
   if (S.debt.missed > 0) r += DEBT.arrearsRate;
-  return Math.max(DEBT.minRate, Math.round(r * 1000) / 1000);
+  if (S.debt.owed > DEBT.heavy) r += DEBT.heavyRate;
+  return clamp(Math.round(r * 1000) / 1000, DEBT.minRate, DEBT.maxRate);
 }
 const merrowRel = S => (S.houses && S.houses.merrow && S.houses.merrow.rel) || 0;
 export const creditLimit = S => Math.max(0, DEBT.creditBase + DEBT.perProvince * heldIds(S).length + DEBT.perRel * Math.max(0, merrowRel(S)) + DEBT.perHonour * (honour(S) - 50));
 // is there still a bank to owe? (without the powers loaded there always is)
 export const bankStands = S => !(S.houses && S.houses.merrow && S.houses.merrow.alive === false);
 
+export const best = (S, id, b) => lvl(S.prov[id], b) > 2;
+export const anyBest = (S, b) => heldIds(S).some(id => best(S, id, b));
 export function exchangeTerms(S) {
   const ids = heldIds(S), levels = sum(ids, id => lvl(S.prov[id], 'market') + lvl(S.prov[id], 'port'));
   const friend = ids.some(id => lvl(S.prov[id], 'port')) || friendly(S, 'merrow') || friendly(S, 'lanternford');
   const buy = (friend ? EXCHANGE.friend.buy : 1) * (done(S, 'guilds') ? EXCHANGE.guildsBuy : 1), sell = friend ? EXCHANGE.friend.sell : 1;
   return {
-    open: levels > 0, friend, volume: EXCHANGE.volumeBase + EXCHANGE.volumePerLevel * levels,
+    open: levels > 0, friend, volume: EXCHANGE.volumeBase + EXCHANGE.volumePerLevel * levels + ECON.best.volume * ids.filter(id => best(S, id, 'market') || best(S, id, 'port')).length,
     grain: { buy: EXCHANGE.grain.buy * buy * (seasonOf(S.t) === 3 ? EXCHANGE.winterGrain : 1), sell: EXCHANGE.grain.sell * sell },
     mat: { buy: EXCHANGE.mat.buy * buy, sell: EXCHANGE.mat.sell * sell },
   };
@@ -258,25 +269,28 @@ export function reckon(S, harvest) {
   // bread
   const gl = [], g = grainProduced(S, undefined, harvest), need = grainNeed(S), s = seasonOf(S.t);
   row(gl, 'fields', s === 2 ? 'The harvest' : 'The fields', g.fields); row(gl, 'fish', 'Fish', g.fish);
-  row(gl, 'people', 'Eaten by the people', -need.people); row(gl, 'host', 'Eaten by the host', -need.host);
-  const bare = Math.max(0, need.total - S.res.grain - g.total), price = difficulty(S).bread;
+  row(gl, 'people', 'Eaten by the people', -need.people); row(gl, 'host', 'Eaten by the army', -need.host);
+  const bare = Math.max(0, need.total - S.res.grain - g.total), price = difficulty(S).bread * (anyBest(S, 'granary') ? ECON.best.bread : 1);
   // Before anybody starves the council's clerks buy what is missing, at a bad price, with whatever gold the season leaves.
   const spare = S.res.gold + inc.total + extra.steward + extra.sundries + down(matOver * ECON.overflowMat) - out.total;
-  const bought = S.council ? Math.min(bare, Math.max(0, down(spare / price))) : 0, bill = up(bought * price);
+  // When the gold is gone too, the bank lends the rest for bread, as far as it trusts you. That is not a missed payment.
+  const paid = S.council ? Math.min(bare, Math.max(0, down(spare / price))) : 0, trust = S.council && bankStands(S) && status(S, 'merrow') !== 'war' ? creditLimit(S) - S.debt.owed : 0;
+  const lent = Math.min(bare - paid, Math.max(0, down(trust / price))), bought = paid + lent, loan = up(lent * price), bill = up(bought * price);
   row(gl, 'bought', 'Bread bought in a hurry', bought);
   const left = S.res.grain + g.total + bought - need.total, lack = Math.max(0, -left), short = lack / Math.max(1, need.total);
   row(gl, 'lack', 'Not there to eat', lack);
   const grainOver = Math.max(0, left - grainCap(S));
   row(gl, 'over', 'Sold, the granaries being full', -grainOver);
   // gold comes last, because the other stores spill into it
-  const l = [], hole0 = S.res.gold + inc.total + extra.steward + extra.sundries + down(matOver * ECON.overflowMat) + down(grainOver * ECON.overflowGrain) - out.total - bill;
+  const l = [], hole0 = loan + S.res.gold + inc.total + extra.steward + extra.sundries + down(matOver * ECON.overflowMat) + down(grainOver * ECON.overflowGrain) - out.total - bill;
   row(l, 'tax', 'Taxes', inc.tax); row(l, 'markets', 'Markets', inc.markets); row(l, 'ports', 'Ports', inc.ports); row(l, 'mines', 'Mines', inc.mines);
   row(l, 'features', 'Tolls and dues', inc.features); row(l, 'trade', 'Trade with friends', inc.trade); row(l, 'tribute', 'Tribute', inc.tribute);
   row(l, 'steward', 'Good bookkeeping', extra.steward);
   row(l, 'overgrain', 'Grain sold, the granaries being full', down(grainOver * ECON.overflowGrain)); row(l, 'overmat', 'Materials sold, the yards being full', down(matOver * ECON.overflowMat));
-  row(l, 'units', 'The host', -out.units); row(l, 'reach', 'Governing far provinces', -out.reach); row(l, 'forts', 'Keeping the walls', -out.forts);
+  row(l, 'units', 'Your army', -out.units); row(l, 'supply', 'Supplying your army', -out.supply); row(l, 'reach', 'Governing far provinces', -out.reach); row(l, 'forts', 'Keeping the walls', -out.forts);
   l.push({ k: 'sundries', label: 'Sundries', n: extra.sundries });
   row(l, 'bread', 'Bread bought in a hurry', -bill);
+  row(l, 'loan', 'Lent by the bank for bread', loan);
   row(l, 'interest', 'Interest on the debt', -out.interest);
   const hole = Math.max(0, -hole0);
   row(l, 'arrears', 'Put on the debt, the treasury being empty', hole);
@@ -290,7 +304,7 @@ export function reckon(S, harvest) {
   }
   return {
     gold: book(S.res.gold, l), grain: book(S.res.grain, gl), mat: book(S.res.mat, ml), ember: book(S.res.ember, el),
-    income: inc.total + extra.steward + extra.sundries, upkeep: out.total, need: need.total, short, hole, draw, guard, unpaid, bought, bill,
+    income: inc.total + extra.steward + extra.sundries, upkeep: out.total, need: need.total, short, hole, draw, guard, unpaid, bought, bill, loan,
   };
 }
 
@@ -365,8 +379,10 @@ export function unrestWhy(S, id, p) {
   add(tax.name + ' taxes', tax.unrest); add(rat.name + ' rations', rat.unrest); add(levy.id === 'mass' ? 'The mass levy' : 'The levy', levy.unrest);
   const n = p.held * (done(S, 'courts') ? 2 : 1), sore = (TAKEN[p.how] || TAKEN.core).sore;
   add(p.how === 'sack' ? 'They remember the sack' : 'They remember being taken', n < 4 ? sore[0] : n < 8 ? sore[1] : n < 12 ? sore[2] : 0);
+  add('No company of yours stands here', p.how === 'occupy' && p.held < 4 && !companiesAt(S, id) ? TAKEN.occupy.alone : 0);
   add('The realm went hungry', S.hungry > 0 ? 15 : 0);
   if (p.how !== 'core' && !done(S, 'roads')) add('Far from your hall', 2 * Math.max(0, STEPS[id] - 2));
+  add('Too much land for one ruler', ECON.wideUnrest[1] * Math.max(0, heldIds(S).length - ECON.wideUnrest[0]));
   const c = estate(S, 'commons'), k = estate(S, 'keepers');
   add(c >= 50 ? 'The Commons are content' : 'The Commons are unhappy', (50 - c) / 4);
   add('Bread and torches', c < 25 ? 10 : 0);
@@ -406,6 +422,7 @@ export function estateWhy(S) {
   const levyName = levy.id === 'mass' ? 'The mass levy' : levy.id === 'levy' ? 'The levy' : 'No man serves unwilling';
   add('commons', tax.name + ' taxes', tax.commons); add('commons', rat.name + ' rations', rat.commons); add('commons', levyName, levy.commons);
   add('commons', 'Full granaries', S.res.grain >= 2 * grainNeed(S).total ? 3 : 0);
+  add('commons', 'The shrine that feeds the poor', anyBest(S, 'shrine') ? ECON.best.shrine : 0);
   add('commons', 'They went hungry', S.hungry > 0 ? -15 : 0);
   add('commons', 'Unrest at home', -sum(core, id => P(id).unrest) / Math.max(1, core.length) / 5);
   add('lords', tax.name + ' taxes', tax.lords); add('lords', levyName, levy.lords);
@@ -420,8 +437,8 @@ export function estateWhy(S) {
   add('commons', 'At peace with everyone', atWar(S).length ? 0 : 2);
   add('lords', 'Lords you left in their halls', Math.min(8, 2 * ids.filter(id => P(id).how === 'spare').length));
   add('lords', 'Halls you took', -Math.min(6, ids.filter(id => P(id).how === 'occupy').length));
-  add('lords', 'Knights in the host', Math.min(4, companies(S).filter(c => c.u.type === 'knights').length));
-  add('lords', 'Sellswords in the host', -Math.min(4, companies(S).filter(c => c.u.type === 'sellswords').length));
+  add('lords', 'Knights in your army', Math.min(4, companies(S).filter(c => c.u.type === 'knights').length));
+  add('lords', 'Sellswords in your army', -Math.min(4, companies(S).filter(c => c.u.type === 'sellswords').length));
   add('lords', 'The size of the debt', S.debt.owed > 600 ? -4 : 0);
   add('keepers', 'Hearths you put out', -18 * ((S.grey && S.grey.quenched) || 0));
   const ec = emberCap(S);

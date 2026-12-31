@@ -2,7 +2,7 @@
 // The whole battle is the plain object B (JSON-safe). Side 0 is always the player's, at the bottom of the screen.
 // Every number that touches B comes from + - * /, min, max, floor and abs, so a battle runs the same on every phone.
 import { rand } from '../rng.js';
-import { TYPES, K, G, TERRAIN, WEATHER, WALL, XP } from '../data/combat.js';
+import { TYPES, K, G, TERRAIN, WEATHER, WALL, XP, PERSONA } from '../data/combat.js';
 
 export const rr = (B, a, b) => a + (b - a) * rand(B);
 export const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
@@ -32,15 +32,33 @@ export function laneHas(B, s, l) { for (const u of B.units) if (u.side === s && 
 export const morCap = (u) => u.morMax * (K.CAP_FLOOR + (1 - K.CAP_FLOOR) * u.men / u.men0);
 export const strength = (u) => (isHol(u) ? Math.max(0.2, u.men / u.men0) : K.STR_FLOOR + (1 - K.STR_FLOOR) * u.men / u.men0);
 export const inMelee = (B, u) => B.tick - u.meleeT <= 1;
-export const braced = (B, u) => (u.post === 'hold' && B.tick - u.pt >= K.BRACE_SET) || onWall(B, u);
+export const isOpen = (B, u) => u.open > B.tick;          // caught at a bad moment: changing places, out of breath
+export const braced = (B, u) => !isOpen(B, u) && ((u.post === 'hold' && B.tick - u.pt >= K.BRACE_SET) || onWall(B, u));
 export const defPost = (u) => (T(u).cls === 'eng' ? 'hold' : 'adv');
 
-export function resolve(B, s) {
-  let v = 0;
-  for (const u of B.units) if (u.side === s && u.st === 'ok') v += T(u).val * u.men / u.men0;
-  for (const sp of B.sides[s].wait) v += TYPES[sp.type].val * sp.men / TYPES[sp.type].men;
-  return B.sides[s].val0 > 0 ? v / B.sides[s].val0 : 0;
+// How much of a side still stands, as a share of what it began with: men, and the heart they have left. This is the bar on the
+// screen and the only count of who is beaten (end.js). While two lanes are held by companies that are not wavering, or a company
+// that has not fought is still waiting, a side of living men is not beaten, and the count says so: it stays above the breaking point.
+const heartOf = (u) => (T(u).mor ? K.HEART_LOW + (1 - K.HEART_LOW) * Math.min(1, Math.max(0, u.mor) / (u.morMax * K.HEART_FULL)) : 1);
+export const worth = (u) => T(u).val * u.men / u.men0 * heartOf(u);
+export function steadyLanes(B, s) { let n = 0; for (const u of B.units) if (u.side === s && u.st === 'ok' && u.row === 0 && u.lane >= 0 && !u.wav) n++; return n; }
+export function unspent(B, s) {           // is anybody left who has not fought?
+  if (B.sides[s].wait.length) return true;
+  for (const u of B.units) if (u.side === s && u.st === 'ok' && u.row === 2 && u.kills === 0 && u.men >= u.start - 0.5) return true;
+  return false;
 }
+export function resolve(B, s) {
+  const S = B.sides[s];
+  let v = 0;
+  for (const u of B.units) if (u.side === s && u.st === 'ok') v += worth(u);
+  for (const sp of S.wait) v += TYPES[sp.type].val * sp.men / TYPES[sp.type].men;
+  v = S.val0 > 0 ? v / S.val0 : 0;
+  const least = B.set.breakAt[s] + K.STANDING;
+  return v > 0 && v < least && (unspent(B, s) || (!PERSONA[S.persona].grey && steadyLanes(B, s) >= K.HELD)) ? least : v;
+}
+export const blow = (B, s, l, what, who) => { if (B.lanes[l]) B.lanes[l].blow[s] = [B.tick, what, who || '']; };      // the last thing that hit this lane hard
+// What the story of the battle is told from afterwards (tell.js). Kept short, because a battle is saved at every order.
+export const note = (B, k, s, l, u, by, who) => { if (B.tale.length < 200) B.tale.push([B.tick, k, s, l, u || '', by || '', who || '']); };
 
 // ---------- environment ----------
 const terr = (B) => TERRAIN[B.set.terrain];
@@ -51,6 +69,13 @@ export function onWall(B, u) {            // a defender standing on a wall secti
   const w = wallOf(B, u);
   return !!w && u.lane >= 0 && w.hp[u.lane] > 0 && (u.row === 0 || u.row === 1) && u.post !== 'fall' && depth(u) <= G.FRONT + 0.6;
 }
+// The lines a defender keeps: the wall, and behind it a yard (once the gate has gone) or, on the last evening, the streets.
+export const keeps = (B, s) => (B.set.lines ? s !== B.set.attacker : !!B.set.wall && B.set.wall.side === s);
+export const backIn = (B, l) => (B.set.lines ? B.set.lines[l] > 0 : l === 1 && !!B.set.wall && B.set.wall.yard > 0);
+export const lineAt = (B, s, l) => (l < 0 || !keeps(B, s) ? 0 : backIn(B, l) ? K.YARD_DEPTH : G.FRONT);          // how deep it stands, 0 in the open
+export const lostLane = (B, s, l) => !!B.set.lines && B.set.lines[l] === 2 && s !== B.set.attacker;
+export const inYard = (B, u) => u.lane >= 0 && keeps(B, u.side) && backIn(B, u.lane) && u.post !== 'fall' && u.st === 'ok' && depth(u) <= K.YARD_DEPTH + 1.5;
+export const gateOpen = (B, l) => l === 1 && !!B.set.wall && B.set.wall.open > B.tick;
 export function atWall(B, u) {                   // an attacker facing a standing section in its lane
   const w = B.set.wall;
   return !!w && w.side !== u.side && u.lane >= 0 && w.hp[u.lane] > 0;
@@ -76,6 +101,7 @@ export function fatEnv(B, u) {
   if (!isDef(B, u) && te.aFat) m *= te.aFat;
   if (t.heavy && we.heavyFat) m *= we.heavyFat;
   if (hasTrait(B, u.side, 'quartermaster')) m *= 0.8;
+  if (B.sides[u.side].tire) m *= B.sides[u.side].tire;           // bread in store, or none
   return m;
 }
 export function misEnv(B, u) {
@@ -99,16 +125,17 @@ export function rangeOf(B, u) {
 export function atkEff(B, a, d, asFlanker) {
   const t = T(a);
   let x = t.atk * (1 + XP.atk * a.xp) * a.day * strength(a) * (1 - K.F_ATK * a.fat / 100) * B.sides[a.side].atk;
-  if (a.post === 'hold') x *= wallOf(B, a) && depth(a) <= G.FRONT + 0.6 ? 1 : K.HOLD_ATK; else if (a.post === 'press') x *= K.PRESS_ATK;
+  if (a.post === 'hold') x *= keeps(B, a.side) && depth(a) <= G.FRONT + 0.6 ? 1 : K.HOLD_ATK; else if (a.post === 'press') x *= K.PRESS_ATK;
   if (t.mor && a.mor < K.WAVER) x *= K.WAVER_ATK;
   if (a.dis > B.tick) x *= K.DISORDER_ATK;
+  if (a.brave > B.tick) x *= K.BRAVE_ATK;
   if (t.sunder && d && T(d).def >= 13) x *= 1.3;
   if (t.anticav && d && isCav(d)) x *= t.anticav;
   if (t.sunder && terr(B).axe) x *= terr(B).axe;
   if (isHol(a) && a.surge > B.tick) x *= K.SURGE_ATK;
   const col = B.sides[a.side].wait.length;                       // the weight of a column pressing up behind
   if (col) x *= 1 + Math.min(K.COLUMN_MAX, K.COLUMN_ATK * col);
-  if (d && !asFlanker && onWall(B, d)) x *= isCav(a) ? 0 : WALL.ESCALADE[B.set.wall.level];   // asFlanker: 0 frontal, 1 flank of an engaged unit, 2 flank of a free one
+  if (d && !asFlanker && onWall(B, d)) x *= isCav(a) ? 0 : B.set.wall.climb[d.lane] > B.tick ? 1 : B.set.wall.hp[1] > 0 || B.set.lines ? WALL.ESCALADE[B.set.wall.level] : 1 - (1 - WALL.ESCALADE[B.set.wall.level]) * WALL.INSIDE;   // asFlanker: 0 frontal, 1 flank of an engaged unit, 2 flank of a free one
   return x;
 }
 export function defEff(B, d, a, asFlanker) {
@@ -118,10 +145,12 @@ export function defEff(B, d, a, asFlanker) {
   else if (d.post === 'hold') x *= K.HOLD_DEF * (isDef(B, d) && te.dHoldDef ? te.dHoldDef : 1);
   else if (d.post === 'press') x *= K.PRESS_DEF;
   else if (d.post === 'fall') x *= K.FALL_DEF;
+  if (isOpen(B, d)) x *= K.OPEN_DEF;
   if (t.heavy && te.heavyDef) x *= te.heavyDef;
   if (a && T(a).embersteel && !(snuffed(B, a))) x *= 0.8;
   const w = wallOf(B, d);
-  if (w && !asFlanker && d.lane >= 0 && depth(d) <= G.FRONT + 0.6) x *= w.hp[d.lane] > 0 ? WALL.DEF[w.level] : WALL.RUBBLE_DEF;
+  if (!asFlanker && inYard(B, d)) x *= K.YARD_DEF;
+  else if (w && !asFlanker && d.lane >= 0 && depth(d) <= G.FRONT + 0.6) x *= w.hp[d.lane] > 0 ? WALL.DEF[w.level] : WALL.RUBBLE_DEF;
   if (asFlanker === 1) x *= K.FLANK_DEF;
   return x;
 }

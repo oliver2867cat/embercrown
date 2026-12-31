@@ -12,13 +12,14 @@
 import { step, on, raise, seasonOf, tell, clamp } from './core.js';
 import { pick, chance, weighted } from './rng.js';
 import { PROVINCES, neighbours } from './data/provinces.js';
-import { POWER, HOUSE_NUM as N, FRONT, SAY } from './data/powers.js';
+import { POWER, HOUSE_NUM as N, EYE, FRONT, SAY } from './data/powers.js';
 import { DOINGS } from './data/doings.js';
 import { atWar, friendly, garrisonMV, heldIds, lvl, matCap, mine, status } from './ledger.js';
 import { armiesAt, count, fieldMV, foesAt, homeOf, muster } from './war/armies.js';
 import { conquer } from './war/conquest.js';
 import { addRel, beginFeud, endFeud, houseMV, hostTarget, landsOf, living, restOf, seen, setStatus, touches, words } from './houses.js';
 import { conduct, friends, manFront, toPosts } from './ai-war.js';
+import { decide, look, sendParty } from './ai-eye.js';
 
 const line = (S, ev, h, text, more, tone, icon) => { tell(ev, words(S, h, text, more), tone || 'neutral', icon || h); };
 
@@ -30,6 +31,7 @@ step(500, 'powers', (S, ev) => {
   others(S, ev);
   const s = seasonOf(S.t);
   if (s === 0) spring(S, ev);
+  decide(S, ev);
   for (const h of living(S)) if (status(S, h) === 'war') { weary(S, h, ev); if (status(S, h) === 'war') conduct(S, h, ev); }
   for (const h of living(S)) if (status(S, h) !== 'war' && !S.houses[h].wars.length) toPosts(S, h, ev);
   friends(S, ev);
@@ -38,6 +40,7 @@ step(500, 'powers', (S, ev) => {
   if (s === 1) boatsSeen(S, ev);
   if (s === 2) reavers(S, ev);
   for (const h of living(S)) raiseMen(S, h);
+  look(S, ev);
   somethingHappens(S, ev);
 });
 
@@ -111,15 +114,15 @@ export function borderOf(S, h) {
   return heldIds(S).filter(p => neighbours(p).some(q => S.prov[q].owner === h)).sort((a, b) => garrisonMV(S, a) - garrisonMV(S, b))[0] || null;
 }
 const dares = (S, h, p) => POWER[h].aggr / 100 * houseMV(S, h) >= N.dare * (fieldMV(S) + garrisonMV(S, p));
-const held = (S, h) => { const w = S.houses[h].flags.word; return w !== undefined && (h === 'varkald' || S.t - w < N.word); };      // by a peace made at court
+const held = (S, h) => { const w = S.houses[h].flags.word; return w !== undefined && S.t - w < N.word; };      // by a peace made at court
 const losing = x => x.wars.length > 0 && x.exhaustion >= 20;
-function mayWar(S, h) { const x = S.houses[h]; return x.status === 'peace' && !x.wed && !held(S, h) && !losing(x) && !(x.dues > S.t) && !((x.tributeUntil || 0) > S.t) && !!borderOf(S, h); }
+function mayWar(S, h) { const x = S.houses[h]; return x.status === 'peace' && !x.flags.eye && !x.wed && !held(S, h) && !losing(x) && !(x.dues > S.t) && !((x.tributeUntil || 0) > S.t) && !!borderOf(S, h); }
 // Once the last act has begun there is a larger matter in the north than anybody's border: no new wars, and the old ones stop.
 const lastAct = S => (S.flags.act || 1) >= 3;
 const angry = (S, h) => S.houses[h].flags.grudge !== undefined && POWER[h].aggr >= 60 && houseMV(S, h) >= 0.8 * fieldMV(S);
 
 function winter(S, ev) {
-  if (lastAct(S) || (atWar(S).length && S.t < 20)) return;
+  if (lastAct(S) || (atWar(S).length && S.t < 20) || living(S).some(h => S.houses[h].flags.eye)) return;
   for (const h of living(S)) {
     const x = S.houses[h], F = x.flags;
     if (!mayWar(S, h) || POWER[h].from === null || S.t + 1 < POWER[h].from) continue;
@@ -147,7 +150,7 @@ function spring(S, ev) {
     delete x.flags.demand;
     const grudge = d.ans === 'grudge';
     if (d.ans === 'pay' || lastAct(S) || !mayWar(S, h)) continue;
-    if (grudge ? angry(S, h) || dares(S, h, borderOf(S, h)) : x.rel < 0 && dares(S, h, borderOf(S, h))) { delete x.flags.grudge; setStatus(S, h, 'war', { by: h, cause: grudge ? 'grudge' : 'demand' }, ev); } else { delete x.flags.grudge; line(S, ev, h, SAY.yields, null, 'good'); seen(S); }
+    if (grudge ? angry(S, h) || dares(S, h, borderOf(S, h)) : x.rel < 0 && dares(S, h, borderOf(S, h))) { delete x.flags.grudge; setStatus(S, h, 'war', { by: h, cause: grudge ? 'grudge' : 'demand' }, ev); sendParty(S, h, borderOf(S, h)); } else { delete x.flags.grudge; line(S, ev, h, SAY.yields, null, 'good'); seen(S); }
   }
   // those who knelt look at you again when the roads dry
   for (const h of living(S)) {
@@ -161,10 +164,15 @@ function spring(S, ev) {
 // strike, the war goes out by itself.
 // it has taken something from you, and you hold nothing that was ever its own
 const content = (S, h) => S.houses[h].flags.took !== undefined && !heldIds(S).some(p => PROVINCES[p].owner === h);
+// The Baron stops when he has lost twice in the field, or has lost Tollgate, and not for being tired. A house that came for one province
+// and was thrown back has had enough of it.
+const gaveIn = (S, h) => { const x = S.houses[h], F = x.flags;
+  if (h === 'varkald') return x.beaten >= EYE.twice || S.prov.tollgate.owner === 'player';
+  return F.beaten !== undefined && (F.lost !== undefined || !!F.small || x.beaten >= EYE.twice) && houseMV(S, h) <= N.proud * fieldMV(S); };
 function weary(S, h, ev) {
   const x = S.houses[h], F = x.flags;
   if (F.asks === undefined) {
-    if (x.exhaustion < N.tired && !(F.beaten !== undefined && F.lost !== undefined && houseMV(S, h) <= N.proud * fieldMV(S)) && F.grey === undefined && !content(S, h) && !lastAct(S)) return;
+    if (x.exhaustion < N.tired * (h === 'varkald' ? EYE.stubborn : 1) && !gaveIn(S, h) && F.grey === undefined && !content(S, h) && !lastAct(S)) return;
     if (x.warT === S.t) return;
     F.asks = S.t; delete F.aim;
     line(S, ev, h, SAY.ask[h], null, 'good', 'peace'); seen(S);

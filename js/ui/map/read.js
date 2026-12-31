@@ -4,6 +4,7 @@ import { ask } from '../../engine-entry.js';
 import { PROVINCES } from '../../engine/data/provinces.js';
 import { ownerName } from '../../engine/data/houses.js';
 import { PLACES, nearby } from './geo.js';
+import { seasonAt } from './season.js';
 
 export { PROVINCES };
 export const placeName = id => (PROVINCES[id] ? PROVINCES[id].name : 'that place');
@@ -33,18 +34,22 @@ export function movesOf(S, id) {
   return list(raw).map(m => {
     if (typeof m === 'string') m = { p: m };
     const p = m.p || m.to || m.at, o = S.prov[p] ? S.prov[p].owner : null;
-    return { p, kind: m.kind || m.k || (o === 'player' ? 'march' : 'attack'), off: m.off || null };
+    return { p, kind: m.kind || m.k || (o === 'player' ? 'march' : 'attack'), off: m.off || null, label: m.label || null, line: m.line || null };
   }).filter(m => PROVINCES[m.p]);
 }
 
 export function readMap(S) {
-  const P = {}, mine = [], armies = [];
+  const P = {}, mine = [], armies = [], season = seasonAt(S.t), mist = {}, marks = {};
+  for (const f of list(ask('frontInfo', [], S))) if (f && f.p) mist[f.p] = f.mist || 0;
+  // what is about to go wrong, each at the place where it will: the worst one there is drawn
+  const due = {};
+  for (const d of list(ask('dangers', [], S))) if (d && d.p) { marks[d.p] = Math.max(marks[d.p] || 0, d.bad || d.fatal ? 2 : 1); if (!due[d.p] && /army|march|attack|raid|war|siege/.test(d.k || '')) due[d.p] = d; }
   const owner = id => (S.prov && S.prov[id] ? S.prov[id].owner : PROVINCES[id].owner);
   for (const id of PLACES) {
     const D = PROVINCES[id], p = (S.prov && S.prov[id]) || {}, o = owner(id), F = D.features || [];
     if (o === 'player') mine.push(id);
     P[id] = { id, name: D.name, owner: o, terrain: D.terrain, seat: F.indexOf('seat') >= 0, fort: p.fort || 0, hearth: p.hearth || null, high: F.indexOf('highhearth') >= 0, harbour: F.indexOf('harbour') >= 0,
-      ruin: F.indexOf('ruin') >= 0, unrest: o === 'player' ? p.unrest || 0 : 0, build: o === 'player' && p.build ? (p.build.fort ? 'walls' : 'build') : null, near: o === 'player' ? Number(p.grey) || 0 : 0, sieged: null, threats: [] };
+      ruin: F.indexOf('ruin') >= 0, unrest: o === 'player' ? p.unrest || 0 : 0, build: o === 'player' && p.build ? (p.build.fort ? 'walls' : 'build') : null, mist: mist[id] || 0, mark: marks[id] || 0, pop: Math.round(p.pop || 0), b: p.b || {}, works: o === 'player' && p.build ? (p.build.fort ? 'walls' : p.build.b || null) : null, sieged: null, threats: [] };
   }
   const at = {};
   for (const a of list(S.armies)) {
@@ -56,9 +61,11 @@ export function readMap(S) {
     if (row.siege && P[row.siege.p]) P[row.siege.p].sieged = { by: a.owner, done: row.siege.done };
     if (foe) for (const n of nearby(a.at)) if (P[n].owner === 'player') P[n].threats.push(a.at);
   }
+  // whoever is expected at one of your places, and where he will come from
+  const coming = Object.keys(due).filter(p => P[p] && P[p].owner === 'player' && !P[p].sieged).map(p => [P[due[p].from] ? due[p].from : P[p].threats[0], p]).filter(c => c[0] && c[0] !== c[1]);
   // the player's own stand in front, where a thumb finds them
   for (const id of Object.keys(at)) { at[id].sort((x, y) => (x.owner === 'player' ? 0 : 1) - (y.owner === 'player' ? 0 : 1)); at[id].forEach((r, i) => { r.i = i; r.of = at[id].length; }); }
-  return { P, mine, armies, at, owner, falls: list(S.grey && S.grey.falls).filter(f => P[f.p] && P[f.p].owner !== 'grey').map(f => ({ p: f.p, soon: Math.max(1, f.t - S.t) })), battles: list(S.pendingBattles).map(b => b.at).filter(id => P[id]), sigil: (S.opts && S.opts.sigil) || 'crown' };
+  return { season, coming, P, mine, armies, at, owner, falls: list(S.grey && S.grey.falls).filter(f => P[f.p] && P[f.p].owner !== 'grey').map(f => ({ p: f.p, soon: Math.max(1, f.t - S.t) })), battles: list(S.pendingBattles).map(b => b.at).filter(id => P[id]), sigil: (S.opts && S.opts.sigil) || 'crown' };
 }
 
 // The order in which the panel's arrows walk the realm: the seat first, then outward; after your own, whoever borders you.

@@ -49,7 +49,7 @@ sheet({
   foot(s, u, a) {
     const f = find(a[0]), w = f && f.w, busy = !!(S.works && S.works.cur);
     if (!w || w.state === 'done' || w.state === 'cur') return foot({ right: btn({ label: 'Close', u: 'back', wide: true }) });
-    return foot({ left: btn({ label: 'Close', u: 'back' }), right: btn({ kind: 'primary', label: !w.off ? 'Begin this work' : busy ? 'Masons are busy' : w.state === 'locked' ? 'Not yet' : 'You cannot pay for it', u: 'begin:' + w.id, why: w.off }) });
+    return foot({ left: btn({ label: 'Close', u: 'back' }), right: btn({ kind: 'primary', label: !w.off ? 'Begin this work' : busy ? 'Masons are busy' : w.state === 'locked' || !/^You need/.test(w.off) ? 'Not yet' : 'You cannot pay for it', u: 'begin:' + w.id, why: w.off }) });
   },
 });
 command('begin', ([id]) => { actAndBack({ type: 'work', id }); });

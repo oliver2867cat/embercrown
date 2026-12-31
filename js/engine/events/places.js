@@ -25,7 +25,7 @@ const say = (x, S, c) => (typeof x === 'function' ? x(S, c) : x);
 
 // One card with several faces. pick(S, ctx) names the face; each has its own title, text, speaker (by, name) and, for every
 // option, label, hint, outcome, line (the advocate's), effects and hidden. A list instead of a string is told in turn.
-function faced(def, pick, faces) {
+export function faced(def, pick, faces) {
   const keys = Object.keys(faces), at = (S, c) => { const k = c && faces[c.face] ? c.face : pick(S, c || {}); return faces[k] ? k : keys[0]; };
   const turn = (x, S, c) => say(Array.isArray(x) ? nth(c, x) : x, S, c) || '';
   const only = (id, key) => keys.reduce((l, k) => l.concat((faces[k].a[id][key] || []).map(e => Object.assign({}, e, { if: (S, c) => at(S, c) === k && (!e.if || e.if(S, c)) }))), []);

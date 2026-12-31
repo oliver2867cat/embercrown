@@ -1,8 +1,9 @@
 // How a battle ends, and what is left of everyone afterwards.
 import { TYPES, K, TPS, PERSONA } from '../data/combat.js';
 import { SAY } from '../data/battle-lines.js';
-import { T, clamp, front, inMelee, isCav, isHol, isRanged, hasTrait, resolve, atkEff, defEff } from './core.js';
+import { T, clamp, front, inMelee, isCav, isHol, isRanged, hasTrait, resolve, atkEff, defEff, note } from './core.js';
 import { applyLoss } from './morale.js';
+import { lanesLost } from './lines.js';
 
 export function retreat(B, s, ev = []) {
   if (B.res) return { err: SAY.over };
@@ -25,15 +26,21 @@ export function checkEnd(B, ev) {
   if (B.res) return;
   const t = B.tick;
   const r = [resolve(B, 0), resolve(B, 1)];
+  if (lanesLost(B) >= K.LANES_LOST) return finish(B, B.set.attacker, 'lanes', ev);        // the last stand: two of three are gone
   const lost = [false, false];
   for (let s = 0; s < 2; s++) {
     const P = PERSONA[B.sides[s].persona];
     let alive = false;
     for (const u of B.units) if (u.side === s && u.st === 'ok') { alive = true; break; }
     let pendingHelp = B.sides[s].wait.length > 0;
-    for (const sc of B.script) if (sc.kind === 'reinforce' && sc.side === s && sc.at > t) pendingHelp = true;
-    if (!alive) lost[s] = !pendingHelp;
-    else if (r[s] < B.set.breakAt[s] && !(P.grey && pendingHelp)) lost[s] = true;
+    for (const sc of B.script) if ((sc.kind === 'reinforce' || sc.kind === 'help' || sc.kind === 'wave') && sc.side === s && sc.at > t) pendingHelp = true;
+    // under its breaking point for a while and not only for a moment: a rally, a fresh company or kindled courage can still turn it
+    const S = B.sides[s], run = !alive && B.units.some((u) => u.side === s && u.st === 'rout');
+    if (!alive && !run) { lost[s] = !pendingHelp; continue; }
+    if (r[s] < B.set.breakAt[s] && !(P.grey && pendingHelp)) {
+      if (!S.going) { ev.push({ k: 'mark', what: 'going', s }); note(B, 'going', s, -1); }
+      if (++S.going >= K.GOING) lost[s] = true;
+    } else if (S.going) { S.going = 0; ev.push({ k: 'mark', what: 'saved', s }); }
   }
   if (lost[0] || lost[1]) {
     const loser = lost[0] && lost[1] ? (r[0] === r[1] ? B.set.attacker : r[0] < r[1] ? 0 : 1) : lost[0] ? 0 : 1;
@@ -44,7 +51,7 @@ export function checkEnd(B, ev) {
   for (let s = 0; s < 2; s++) {
     const S = B.sides[s], P = PERSONA[S.persona];
     const walled = B.set.wall && B.set.wall.side === s;          // a garrison has nowhere to go
-    if (S.ai && P.quit && !walled && r[s] < P.quit && r[1 - s] > r[s] + 0.15 && !(B.set.mortal)) { retreat(B, s, ev); return; }
+    if (S.ai && P.quit && !walled && t > 400 && r[s] < P.quit && r[1 - s] > r[s] + 0.15 && !(B.set.mortal)) { retreat(B, s, ev); return; }
   }
   for (let s = 0; s < 2; s++) {          // turning points for the ticker, each once
     const S = B.sides[s];

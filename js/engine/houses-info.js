@@ -46,7 +46,8 @@ function wantsOf(S, h) {
   const x = S.houses[h], F = x.flags, w = F.wish;
   if (x.alive === false) return '';
   if (F.demand && F.demand.ans !== 'pay') return F.demand.ans === 'grudge' ? 'Satisfaction. They may come for it in the summer.' : 'Tribute: ' + F.demand.n + ' gold a season. If they do not get it, they may come for it.';
-  if (x.status === 'war') return F.asks !== undefined ? 'A truce. They are only waiting for you to offer it.' : F.aim ? PROVINCES[F.aim.p].name + '. Their host is gathering for it.' : 'To see you beaten.';
+  if (x.status === 'war') return F.asks !== undefined ? 'A truce. They are only waiting for you to offer it.' : F.aim ? PROVINCES[F.aim.p].name + '. Their army is gathering for it.' : 'To see you beaten.';
+  if (F.eye && F.eye.t !== null && S.prov[F.eye.p].owner === 'player') return F.eye.kind === 'raid' ? 'What is in the barns at ' + PROVINCES[F.eye.p].name + '.' : PROVINCES[F.eye.p].name + '. They have not said so.';
   if (x.dues > S.t) return 'The ' + (x.duesN || 0) + ' gold a season that you promised them.';
   if (w && w.until > S.t && (w.k === 'gift' || x.status === 'peace')) return WISH[w.k];
   if (atFront(S, h)) return 'To win their war in the south.';

@@ -3,11 +3,14 @@
 import { rand } from '../rng.js';
 import { K, G, INTENT, PERSONA, DIFF, WEATHER, SPELLS } from '../data/combat.js';
 import { tellLine, WHO } from '../data/battle-lines.js';
+import { ideas, start, landMove, trapsOver, FIRST } from './moves.js';
+import { titleOf } from './tell.js';
 import {
-  T, front, support, reserves, laneHas, column, inMelee, braced, isCav, isRanged, isHol, resolve, rangeOf, onWall, depth, hasTrait,
+  T, front, support, reserves, laneHas, column, inMelee, braced, isCav, isRanged, isHol, resolve, rangeOf, onWall, lostLane, depth, hasTrait, blow,
 } from './core.js';
 import { shock, wellRead } from './morale.js';
 import { order, cdReady } from './orders.js';
+import { hushed } from './lines.js';
 import { spell, drake } from './spells.js';
 
 function announce(B, s, c, ev) {
@@ -19,14 +22,17 @@ function announce(B, s, c, ev) {
   S.cp -= I.cost;
   const id = ++A.n;
   A.intent = { id, kind: c.kind, l: c.l, at: t + wind, t0: t, unit: c.unit || null };
+  if (c.from !== undefined) A.intent.from = c.from;
+  if (FIRST[c.kind]) A.past = [c.kind].concat(A.past).slice(0, 4);
+  start(B, s, A.intent);
   if (c.kind === 'pall') { const ef = front(B, 1 - s, c.l), es = support(B, 1 - s, c.l); A.intent.y0 = ef ? ef.y : -99; A.intent.y1 = es ? es.y : -99; }
   if (c.kind === 'charge') { const f = front(B, s, c.l); if (f) { f.post = 'ready'; f.run = 0; } }
   if (c.kind === 'volley') for (const u of B.units) if (u.side === s && u.lane === c.l && u.st === 'ok' && T(u).cls === 'rng') u.reload = Math.max(u.reload, t + wind + 1);
   if (c.kind === 'firestorm' || c.kind === 'ward' || c.kind === 'courage') { const r = spell(B, s, c.kind, c.l, ev, { cast: wind }); if (!r.ok) { A.intent = null; return; } }
   if (c.kind === 'drake') { const r = drake(B, s, c.l, ev); if (!r.ok) { A.intent = null; return; } }
   const who = c.unit ? B.units.find((u) => u.id === c.unit) : front(B, s, c.l);
-  const text = A.intent.text = tellLine(c.kind, S.persona, id, c.l, who ? WHO[who.type] : '');      // kept, so a saved battle shows its warning again
-  ev.push({ k: 'telegraph', s, id, intent: c.kind, l: c.l, at: t + wind, text });
+  const text = A.intent.text = I.quiet ? '' : tellLine(c.kind, S.persona, id, c.l, who ? WHO[who.type] : '', c.from, who ? titleOf(B, who) : null);      // kept, so a saved battle shows its warning again
+  if (!I.quiet) ev.push({ k: 'telegraph', s, id, intent: c.kind, l: c.l, at: t + wind, text });
 }
 
 function land(B, s, I, ev) {
@@ -65,24 +71,30 @@ function land(B, s, I, ev) {
         if (u.side === s || u.lane !== l || u.st !== 'ok' || (u.row !== 0 && u.row !== 1)) continue;
         const aim = u.row === 0 ? I.y0 : I.y1;
         if (aim > -90 && Math.abs(u.y - aim) > G.RING) { out = true; continue; }
-        if (u.unb > t) out = true;
-        shock(B, u, K.PALL_SHOCK, false); u.fat = Math.min(100, u.fat + K.PALL_FAT);
+        const calm = u.unb > t || B.lanes[l].calm[1 - s] > t;
+        if (calm) out = true;
+        shock(B, u, K.PALL_SHOCK * (calm ? 0.5 : 1), false); blow(B, 1 - s, l, 'pall'); u.fat = Math.min(100, u.fat + K.PALL_FAT);
       }
       if (out) wellRead(B, 1 - s, 'pall', l, ev);
       break;
     }
-    default: break;                       // spells and the drake were launched when the telegraph began
+    case 'firestorm': case 'ward': case 'courage': case 'drake': break;      // launched when the telegraph began
+    default: r = landMove(B, s, I, ev);
   }
   if (!r.ok && INTENT[I.kind].cost) B.sides[s].cp = Math.min(B.sides[s].cpMax, B.sides[s].cp + INTENT[I.kind].cost);   // an order that could not be given costs nothing
-  ev.push({ k: 'intent', s, id: I.id, intent: I.kind, l, ok: !!r.ok });
+  const over = { k: 'intent', s, id: I.id, intent: I.kind, l, ok: !!r.ok };
+  if (I.from !== undefined) over.m = I.from;
+  ev.push(over);
 }
 
+const LANES3 = [0, 1, 2];
 function candidates(B, s) {
   const S = B.sides[s], P = PERSONA[S.persona], e = 1 - s, t = B.tick, out = [];
   const rs = reserves(B, s);
   const myRes = resolve(B, s), enRes = resolve(B, e);
   let engagedLanes = 0;
   for (let l = 0; l < 3; l++) {
+    if (lostLane(B, s, l)) continue;
     const f = front(B, s, l), ef = front(B, e, l), sp = support(B, s, l), es = support(B, e, l);
     const engaged = !!(f && ef && inMelee(B, f) && Math.abs(ef.y - f.y) <= G.CONTACT);
     if (engaged) engagedLanes++;
@@ -105,7 +117,7 @@ function candidates(B, s) {
       if (te.brc >= 0.6 && br && !P.rash) u = 0;
       if (T(f).mor && f.mor < K.WAVER) u *= 0.5;
       out.push({ kind: 'recharge', l, u: u * P.charge });
-    } else if (engaged && cdReady(B, s, 'charge', l) && S.cp >= INTENT.press.cost && !isHol(f) && T(f).cls !== 'rng' && T(f).cls !== 'eng' && f.post !== 'press') {
+    } else if (engaged && cdReady(B, s, 'charge', l) && S.cp >= INTENT.press.cost && !isHol(f) && T(f).cls !== 'rng' && T(f).cls !== 'eng' && f.post !== 'press' && !onWall(B, f)) {
       let u = 0.62 + (T(ef).mor && ef.mor < 30 ? 0.8 : 0) + (T(ef).mor && T(f).mor ? Math.max(-0.3, Math.min(0.4, (f.mor - ef.mor) / 100)) : 0) + (f.luck - 1) * 0.6;
       if (braced(B, ef)) u *= P.rash || B.set.diff === 0 ? 0.7 : 0.15;
       if (T(f).mor && f.mor < K.WAVER) u *= 0.3;
@@ -152,7 +164,7 @@ function candidates(B, s) {
         else if (f && T(f).mor && f.mor < K.WAVER + 5 && !(sp && !isRanged(sp))) need = 1.7;
         else if (f && isRanged(f) && ef && !isRanged(ef)) need = 1.5;
         else if (f && engaged && f.fat > 55 && T(f).mor && f.mor < 50) need = 1.0;
-        else if (f && engaged && S.cp >= S.cpMax - 1 && t > 250) need = 0.75 + (T(f).mor ? (1 - f.mor / f.morMax) * 0.4 : 0);
+        else if (f && engaged && !onWall(B, f) && S.cp >= S.cpMax - 1 && t > 250) need = 0.75 + (T(f).mor ? (1 - f.mor / f.morMax) * 0.4 : 0);
         // the hammer falls on a tired anvil: the more shaken the pinned enemy, the better the moment
         if (horse && engaged && !(T(f).mor && f.mor < 15)) out.push({ kind: 'strike', l, u: (0.5 + (T(ef).mor ? (1 - ef.mor / ef.morMax) * 1.2 : 0.4) + T(ef).val / 600) * P.charge, unit: horse.id });
       }
@@ -198,12 +210,14 @@ function candidates(B, s) {
     for (const v of B.units) if (v.side === s && T(v).mor && ((v.st === 'ok' && v.row !== 2 && v.mor < K.WAVER) || (v.st === 'rout' && depth(v) > 6))) shaky++;
     if (shaky >= 2) out.push({ kind: 'courage', l: 1, u: 0.7 * shaky * P.spell });
   }
-  if (t > 300 && S.cp >= INTENT.allout.cost && engagedLanes >= 2 && (myRes > enRes + 0.12 || myRes < 0.55)) out.push({ kind: 'allout', l: 1, u: 1.0 * P.allout });
-  return out;
+  // (nobody who still stands on his own wall gives it up for a rush at the enemy)
+  if (t > 300 && !LANES3.some((l) => onWall(B, front(B, s, l) || {})) && S.cp >= INTENT.allout.cost && engagedLanes >= 2 && (myRes > enRes + 0.12 || myRes < 0.55)) out.push({ kind: 'allout', l: 1, u: 1.0 * P.allout });
+  return ideas(B, s, out);
 }
 
 function greyThink(B, s, ev) {
   const S = B.sides[s], e = 1 - s, t = B.tick;
+  if (hushed(B, s)) return null;           // between two waves they stand still
   // the Hollowed need no orders to come on: the next body of them walks in, at no cost, wherever the tide is thinnest:
   // an empty lane first, then a lane with nothing behind its front, then to take the place of a front worn below half
   const rs = reserves(B, s);
@@ -231,24 +245,28 @@ function greyThink(B, s, ev) {
     for (const u of B.units) if (u.side === s && u.lane === l && u.st === 'ok' && T(u).pall) hush = true;
     if (hush && S.cp >= INTENT.pall.cost) out.push({ kind: 'pall', l, u: 1.0 + (inMelee(B, ef) ? 0.3 : 0) });
   }
-  return out;
+  return ideas(B, s, out);
 }
 
-// Captains act for themselves when their commander says nothing: the plainest order the field asks for, at its normal price.
-const OWN = { reserve: 'reserve', strike: 'reserve', rally: 'rally' };
-function ownStep(B, s, ev) {
-  const S = B.sides[s], t = B.tick;
-  if (!S.own || t < S.lastT + K.OWN_AFTER || t < S.ownT + K.OWN_EVERY || t % 10) return;
-  const c = candidates(B, s).filter((x) => OWN[x.kind] && x.u >= K.OWN_BAR).sort((a, b) => b.u - a.u || a.l - b.l)[0];
-  if (c) order(B, s, OWN[c.kind], c.l, ev, { own: true, unit: c.unit });
+const AGAIN = [0.4, 0.6, 0.75, 0.9];       // how much less he likes a move he has made 1, 2, 3, 4 warnings ago
+// What a led company does by itself, free and slower than an order: pushed hard for a while, it closes its ranks (a hold of its
+// own, `self`), and opens them again when the push is over. Stepping into a gap is the other thing (normalize in move.js).
+function closeRanks(B, s) {
+  for (let l = 0; l < 3; l++) {
+    const f = front(B, s, l), ef = front(B, 1 - s, l);
+    if (!f || onWall(B, f)) continue;
+    const pushed = ef && ef.post === 'press' && inMelee(B, f);
+    if (f.self === 2 && f.post === 'hold' && B.tick - f.pt < K.UP_AGAIN) continue;       // stepped back from an enemy wall: up again in a moment (move.js)
+    if (f.self && (f.post !== 'hold' || !pushed)) { if (f.post === 'hold') f.post = 'adv'; f.self = 0; }
+    else if (pushed && f.post === 'adv' && f.open <= B.tick && ef.pt - B.tick <= K.PRESS_T - K.CLOSE_RANKS) { f.post = 'hold'; f.pt = B.tick; f.self = 1; }
+  }
 }
-
 export function aiStep(B, s, ev) {
   const S = B.sides[s], A = S.ai;
   if (B.res) return;
-  if (!A) { ownStep(B, s, ev); return; }
+  if (!A) { closeRanks(B, s); return; }    // a side that is led has nobody who spends its Command for it
   const t = B.tick, D = DIFF[B.set.diff], P = PERSONA[S.persona];
-  if (A.intent && t >= A.intent.at) { const I = A.intent; A.intent = null; land(B, s, I, ev); }
+  if (A.intent && t >= A.intent.at) { const I = A.intent; A.intent = null; land(B, s, I, ev); A.next = Math.max(A.next, t + D.breath + (B.wave && P.grey ? K.STAND_BREATH : 0)); }
   for (let l = 0; l < 3; l++) {
     if (A.hold[l] && t >= A.hold[l]) {
       const f = front(B, s, l), ef = front(B, 1 - s, l);
@@ -258,12 +276,17 @@ export function aiStep(B, s, ev) {
     }
   }
   if (t < A.next) return;
+  trapsOver(B, s, ev);
   A.next = t + D.react;
   if (A.intent) return;
   let c = P.grey ? greyThink(B, s, ev) : candidates(B, s);
   if (c && A.only) c = c.filter((x) => A.only.indexOf(x.kind) >= 0);
   if (!c || !c.length) return;
-  for (const x of c) x.u *= 1 + D.noise * (rand(B) * 2 - 1);
+  // no commander asks the same question twice running, or the player would only ever need one answer
+  for (const x of c) {
+    x.u *= 1 + D.noise * (rand(B) * 2 - 1);
+    if (FIRST[x.kind]) { const i = A.past.indexOf(x.kind); if (i >= 0) x.u *= AGAIN[i]; if (A.past.length && FIRST[A.past[0]] === FIRST[x.kind]) x.u *= 0.7; }
+  }
   c.sort((a, b) => b.u - a.u || a.l - b.l);
   let pick = c[0];
   if (c.length > 1 && rand(B) < D.blunder) pick = c[1];

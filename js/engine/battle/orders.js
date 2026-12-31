@@ -3,11 +3,13 @@
 import { TYPES, K, G, ORD } from '../data/combat.js';
 import { SAY } from '../data/battle-lines.js';
 import {
-  T, front, support, reserves, column, inMelee, braced, isCav, isHol, isRanged, hasTrait, onWall, atWall, setDepth,
-  rangeOf, atkEff, defEff, defPost, morCap,
+  T, front, support, reserves, column, inMelee, braced, isCav, isHol, isRanged, hasTrait, onWall, atWall, keeps, backIn, lostLane, gateOpen, setDepth,
+  rangeOf, atkEff, defEff, defPost, morCap, blow, note, unspent,
 } from './core.js';
 import { applyLoss, shock, hazard, wellRead } from './morale.js';
 import { volley } from './fight.js';
+import { struck } from './moves.js';
+import { giveGround } from './lines.js';
 
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 export const laneOk = (l) => l === 0 || l === 1 || l === 2;
@@ -23,7 +25,7 @@ export function readyAt(B, s, kind, lane) {      // the tick from which this ord
 }
 export const cdReady = (B, s, kind, lane) => B.tick >= readyAt(B, s, kind, lane);
 export const engaged = (B, f, ef) => !!(f && ef && inMelee(B, f) && Math.abs(ef.y - f.y) <= G.CONTACT);
-const busy = (f) => f.post === 'wheel' || f.post === 'pursue';
+const busy = (f) => (f.post === 'wheel' ? SAY.crossing : f.post === 'pursue' ? SAY.chasing : null);
 const pushed = (B, f, ef) => !!(ef && ef.post === 'press' && f && inMelee(B, f));
 const hearsRally = (B, u, s, lane) => u.side === s && u.lane === lane && T(u).mor && ((u.st === 'ok' && u.row !== 2) || u.st === 'rout');
 
@@ -40,16 +42,17 @@ function looseTarget(B, u, s, lane) {
 export function isRelease(B, s, kind, lane, opt = {}) {
   if (kind !== 'hold' || opt.free || opt.set) return false;
   const f = front(B, s, lane);
-  return !!f && f.post === 'hold';
+  return !!f && f.post === 'hold' && !f.self;
 }
 // Why the field itself forbids this order, whatever the Command and the clock say. Null when it does not.
 export function blocked(B, s, kind, lane, opt = {}) {
   const f = front(B, s, lane), ef = front(B, 1 - s, lane);
+  if (lostLane(B, s, lane) && !f && kind !== 'rally') return SAY.lostLane;
   switch (kind) {
     case 'charge':
       if (!f) return SAY.noLeader;
       if (T(f).cls === 'rng' || T(f).cls === 'eng' || isHol(f)) return SAY.noCharge;
-      if (busy(f) || f.post === 'fall') return SAY.busy;
+      if (busy(f) || f.post === 'fall') return busy(f) || SAY.walking;
       if (!ef) return SAY.noFoe;
       if (B.lanes[lane].fire > B.tick) return SAY.burning;
       if (engaged(B, f, ef)) return null;
@@ -58,16 +61,20 @@ export function blocked(B, s, kind, lane, opt = {}) {
     case 'hold':
       if (!f) return SAY.noLeader;
       if (isRelease(B, s, kind, lane, opt)) return onWall(B, f) ? SAY.onWall : null;
-      return busy(f) ? SAY.busy : null;
+      return busy(f);
     case 'loose':
       for (const u of B.units) if (looseTarget(B, u, s, lane)) return null;
       return SAY.noBows;
     case 'fall':
       if (!f) return SAY.noLeader;
-      return busy(f) || f.post === 'fall' ? SAY.busy : null;
+      if (onWall(B, f)) return B.set.lines ? SAY.streets : lane === 1 ? SAY.gateFirst : SAY.noBehind;          // a wall given up is a battle given up
+      if (keeps(B, s) && backIn(B, lane)) return SAY.lastLine;
+      return busy(f) || (f.post === 'fall' ? SAY.walking : null);
     case 'reserve': {
       const rs = reserves(B, s);
-      return (opt.unit ? rs.some((u) => u.id === opt.unit) : rs.length) ? null : SAY.noReserve;
+      if (opt.unit ? rs.some((u) => u.id === opt.unit) : rs.length) return null;
+      for (const u of B.units) if (u.side === s && u.st === 'ok' && u.row === 2) return SAY.resting;
+      return SAY.noReserve;
     }
     default:                                       // rally
       for (const u of B.units) if (hearsRally(B, u, s, lane)) return null;
@@ -102,12 +109,14 @@ function doCharge(B, s, lane, f, ef, ev, opt) {    // returns what the charge tu
     f.post = 'fall'; f.fell = 0; f.run = 0; f.fallT = t; f.again = 1;
     return 'recharge';
   }
+  const open = gateOpen(B, lane) && s !== B.set.wall.side;
   if (braced(B, ef)) {                             // broke on a set shield wall
-    shock(B, f, K.PRESS_REBUFF); f.dis = t + K.DISORDER_T;
+    shock(B, f, K.PRESS_REBUFF); f.dis = t + K.DISORDER_T; blow(B, s, lane, 'rebuff'); note(B, 'rebuff', s, lane, f.type, '', ef.type);
     if (opt.tele) wellRead(B, 1 - s, 'shieldwall', lane, ev, ef, opt.t0);
     return 'rebuffed';
   }
-  f.post = 'press'; f.pt = t + K.PRESS_T; shock(B, ef, K.PRESS_SHOCK);
+  f.post = 'press'; f.pt = t + K.PRESS_T; shock(B, ef, K.PRESS_SHOCK * (open ? K.GATE_CHARGE : 1)); blow(B, 1 - s, lane, open ? 'gate' : 'push', f.type);
+  if (open) { const n = applyLoss(B, ef, ef.men * K.GATE_LOSS, 'charge', f); note(B, 'through', 1 - s, lane, ef.type, '', f.type); ev.push({ k: 'loss', u: ef.id, n: Math.round(n), cause: 'gate' }); }
   return 'press';
 }
 function doLoose(B, s, lane, ev, opt) {
@@ -127,6 +136,7 @@ function doLoose(B, s, lane, ev, opt) {
     fired++;
   }
   B.lanes[lane].looseT[s] = t;
+  const hitF = front(B, e, lane); if (fired && hitF && !inMelee(B, hitF)) blow(B, e, lane, 'arrow');
 }
 function doRally(B, s, lane, f, ef, ev, opt) {
   const S = B.sides[s], deaf = pushed(B, f, ef);   // men under a push do not listen
@@ -135,12 +145,13 @@ function doRally(B, s, lane, f, ef, ev, opt) {
     if (!hearsRally(B, u, s, lane)) continue;
     if (u.st === 'ok') u.mor = Math.min(morCap(u), u.mor + gain); else comeBack(B, u, ev);
   }
+  B.lanes[lane].calm[s] = B.tick + K.CALM_T;
   if (deaf && opt.tele) wellRead(B, 1 - s, 'pressed', lane, ev);
   if (S.cmd.st === 'ok') { S.cmd.lane = lane; S.cmd.exposed = B.tick + K.EXPOSED_T; }
 }
 
-// opt: free (already paid for when it was announced), tele and t0 (it was announced, and when), own (the captains gave
-// it unasked), unit (which reserve), set (never toggle a Hold off).
+// opt: free (already paid for when it was announced), tele and t0 (it was announced, and when), unit (which reserve),
+// set (never toggle a Hold off).
 export function order(B, s, kind, lane, ev = [], opt = {}) {
   const t = B.tick, no = refusal(B, s, kind, lane, opt);
   const f = front(B, s, lane), ef = front(B, 1 - s, lane);
@@ -150,13 +161,13 @@ export function order(B, s, kind, lane, ev = [], opt = {}) {
   }
   const S = B.sides[s], cost = opt.free ? 0 : costOf(B, s, kind, lane);
   if (isRelease(B, s, kind, lane, opt)) {
-    f.post = defPost(f); f.pt = t; S.lastT = t;
+    f.post = defPost(f); f.pt = t;
     ev.push({ k: 'order', s, o: 'release', l: lane });
     return { ok: true, released: true };
   }
   let what = kind, sent;
   if (kind === 'charge') what = doCharge(B, s, lane, f, ef, ev, opt);
-  else if (kind === 'hold') { if (f.post !== 'hold') { f.post = 'hold'; f.pt = t; f.run = 0; } }
+  else if (kind === 'hold') { f.self = 0; if (f.post !== 'hold') { f.post = 'hold'; f.pt = t; f.run = 0; } }
   else if (kind === 'loose') doLoose(B, s, lane, ev, opt);
   else if (kind === 'fall') {
     if (engaged(B, f, ef)) {
@@ -164,23 +175,23 @@ export function order(B, s, kind, lane, ev = [], opt = {}) {
       partingBlow(B, f, ef, ev);
       if (!isCav(ef) && hesitates(ef)) ef.hes = t + K.HESITATE;
     }
+    if (B.set.wall && B.set.wall.side === s && lane === 1 && !backIn(B, 1)) giveGround(B, 1, ev);         // through the yard
     f.post = 'fall'; f.fell = 0; f.run = 0; f.fallT = t;
   } else if (kind === 'reserve') {
     const rs = reserves(B, s), r = opt.unit ? rs.find((u) => u.id === opt.unit) : rs[0];
-    commit(B, r, lane); sent = r.id;
+    commit(B, r, lane); sent = r.id; if (!unspent(B, s)) note(B, 'last', s, lane, r.type);
   } else doRally(B, s, lane, f, ef, ev, opt);
 
   S.cp -= cost; S.orders++;
-  if (opt.own) S.ownT = t; else S.lastT = t;
   const o = ORD[kind];
   if (!opt.free && o.cd) {
     if (o.scope === 'lane') B.lanes[lane].cd[s][kind] = t + o.cd - (kind === 'loose' && hasTrait(B, s, 'bowmaster') ? 30 : 0);
     else S.cd[kind] = t + o.cd;
   }
   const said = { k: 'order', s, o: what, l: lane, cost };
-  if (opt.own) said.own = true;
   if (sent) said.u = sent;
   ev.push(said);
+  struck(B, s, kind, lane, ev);
   return { ok: true };
 }
 

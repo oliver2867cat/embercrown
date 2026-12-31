@@ -9,7 +9,7 @@ import { HOUSE } from './data/houses.js';
 import { UNIT } from './data/units.js';
 import { seatName } from './data/people.js';
 import { DECISIONS } from './events.js';
-import { blest, r2, heldIds, mine, done, lvl, revealed, seated, boundHearths, emberCap, emberIncome, yieldOf, companies, recent } from './ledger.js';
+import { blest, emberUpkeep, goldIncome, grainCap, manpowerCap, matIncome, unrestTarget, upkeep, r2, heldIds, mine, done, lvl, revealed, seated, boundHearths, emberCap, emberIncome, yieldOf, companies, recent } from './ledger.js';
 import { lacking, overCap, nameOf, seasonsText, wardstoneOff, unrestWord } from './provinces-info.js';
 
 const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
@@ -107,12 +107,28 @@ action('work', {
   },
 });
 // called by step 100 when the last season is up, and by { work: id }. Hook 'work' { id } lets other modules mark the day.
+// What a Work changes in this realm, today, in the player's own numbers: the same sums with it and without it.
+const sumsWith = (S, l) => {
+  const X = Object.assign({}, S, { works: Object.assign({}, S.works, { done: l }) }), ids = heldIds(X);
+  return { gold: goldIncome(X).total - upkeep(X).total, grain: ids.reduce((n, p) => n + yieldOf(X, p).fieldsYear, 0), mat: matIncome(X).total, ember: emberIncome(X).total - emberUpkeep(X).total,
+    room: grainCap(X), men: manpowerCap(X), unrest: ids.length ? ids.reduce((n, p) => n + unrestTarget(X, p), 0) / ids.length : 0 };
+};
+// now: sumsWith(S, S.works.done), if the caller has it already
+export function workWorth(S, id, now) {
+  const have = done(S, id), others = have ? S.works.done.filter(w => w !== id) : S.works.done;
+  now = now || sumsWith(S, S.works.done);
+  const A = have ? sumsWith(S, others) : now, B = have ? now : sumsWith(S, others.concat(id)), d = k => Math.round(B[k] - A[k]), out = [], add = (n, text, icon, down) => { if (n) out.push({ text: (n > 0 ? '+' : '-') + Math.abs(n) + ' ' + text, tone: n > 0 === !down ? 'good' : 'bad', icon }); };
+  add(d('gold'), 'gold a season', 'gold'); add(d('mat'), 'materials a season', 'mat'); add(d('grain'), 'grain a year', 'grain'); add(d('ember'), 'Ember a season', 'ember');
+  add(d('room'), 'room for grain', 'grain'); add(d('men'), 'room for manpower', 'manpower'); add(d('unrest'), 'unrest', 'unrest', true);
+  return out;
+}
 export function finishWork(S, id, ev) {
   if (done(S, id)) return;
   S.works.done.push(id);
   if (S.works.cur && S.works.cur.id === id) S.works.cur = null;
   if (id === 'rekindle') { Object.assign(S.prov.solmere, { hearth: 'live', bound: mine(S, 'solmere') }); S.ashOwn += EMBER.rekindleAsh; }
-  tell(ev, WORK[id].name + ': finished, at last.', 'good', 'work');
+  const own = workWorth(S, id).filter(c => c.tone === 'good').slice(0, 2).map(c => c.text);
+  tell(ev, WORK[id].name + ': finished, at last.' + (own.length ? ' From now on: ' + own.join(', ') + '.' : ''), 'good', 'work');
   chron(S, WORK[id].name + ' was finished.', 'work');
   emit('work', S, { id }, ev);
 }
@@ -121,9 +137,11 @@ effect('work', {
   describe: (S, e) => (own(WORK, e.work) ? { text: WORK[e.work].name + ', at no cost', tone: 'good', icon: 'work' } : null),
   apply(S, e, ctx, ev) { if (own(WORK, e.work)) finishWork(S, e.work, ev); },
 });
+// is there a Work that could be begun today? (worksInfo knows it too, but also reckons what each is worth, and that takes time)
+export const workWaits = S => PATHS.some(p => (p.after !== 'reveal' || revealed(S)) && WORKS.some(id => WORK[id].path === p.id && listed(S, id) && !done(S, id) && !workOff(S, id)));
 // the paths for the Works screen. A path that must not be known about is not there at all.
 export function worksInfo(S) {
-  const cur = S.works.cur;
+  const cur = S.works.cur, now = sumsWith(S, S.works.done);
   return {
     cur: cur ? { id: cur.id, name: WORK[cur.id].name, left: Math.max(1, cur.left), total: WORK[cur.id].seasons, text: 'Ready in ' + seasonsText(Math.max(1, cur.left)) + '.' } : null,
     done: S.works.done.length,
@@ -132,7 +150,7 @@ export function worksInfo(S) {
       works: WORKS.filter(id => WORK[id].path === p.id && listed(S, id)).map(id => {
         const w = WORK[id], off = workOff(S, id), c = costOf(w), over = overCap(S, c.mat), tight = c.ember > emberCap(S) ? 'Your Hearth cannot hold this much Ember yet.' : null;
         const ready = w.needs.every(n => n.split('|').some(x => needMet(S, x)));
-        return { id, name: w.name, text: w.text, chips: w.chips.concat(revealed(S) && c.ember ? [lives(c.ember)] : []), gold: c.gold, mat: c.mat, ember: c.ember, seasons: w.seasons,
+        return { id, name: w.name, text: w.text, chips: workWorth(S, id, now).map(x => Object.assign(x, { text: x.text + ' in your realm as it is' })).concat(w.chips, revealed(S) && c.ember ? [lives(c.ember)] : []), gold: c.gold, mat: c.mat, ember: c.ember, seasons: w.seasons,
           state: done(S, id) ? 'done' : cur && cur.id === id ? 'cur' : ready ? 'open' : 'locked', off, can: !off, note: tight || over,
           needs: w.needs.map(n => ({ text: cap1(needText(n)), met: n.split('|').some(x => needMet(S, x)) })) };
       }),

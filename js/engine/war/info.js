@@ -7,14 +7,17 @@ import { UNITS } from '../data/ids.js';
 import { NOTE, TRAITS } from '../data/battle-lines.js';
 import { TAKEN } from '../data/buildings.js';
 import { PROVINCES, SEAT } from '../data/provinces.js';
-import { CHOICES, GRADES } from '../data/war.js';
+import { CHOICES, GRADES, WAR_NUM } from '../data/war.js';
 import { finished } from '../battle.js';
-import { armyLimits, caps, done, friendly, heldIds, lvl, manpowerRegen, mine, upkeep } from '../ledger.js';
-import { armiesOf, armyById, besiegers, fighters, foesAt, fullMen, companyName, garrisonUnits, hostile, leaderOfArmy, mv, siegeLeft, siegeLength } from './armies.js';
+import { STEPS, armyLimits, caps, clerks, done, friendly, goldIncome, grainNeed, heldIds, lvl, manpowerRegen, mine, unrestTarget, upkeep } from '../ledger.js';
+import { TERRAIN } from '../data/buildings.js';
+import { INTO, LATE } from '../data/north.js';
+import { deadNear, mist } from '../north/gloom.js';
+import { armiesOf, armyById, besiegers, fighters, foesAt, fullMen, companyName, garrisonUnits, hostile, leaderOfArmy, mv, placesOf, siegeLeft, siegeLength, thinned } from './armies.js';
 import { cap1, chance, estimate, foeName, groundInfo, known, oddsOf, placeOf, skyAt, skyInfo, troops, wallLine } from './intel.js';
-import { joiners, moveOff, planAttack, planDefence, reach, yours, TIRED } from './plans.js';
-import { price, raiseOff, recruitOff, training } from './recruit.js';
-import { choicesAt } from './conquest.js';
+import { intoInfo, joiners, moveOff, planAttack, planDefence, reach, yours, TIRED } from './plans.js';
+import { HIRED, late, price, raiseOff, recruitOff, training } from './recruit.js';
+import { choicesAt, mistNote, mistPeople } from './conquest.js';
 import { lossesOf } from './fight.js';
 
 const seasons = n => (n === 1 ? 'one season' : n + ' seasons');
@@ -23,8 +26,13 @@ const chip = (text, tone, icon) => ({ text, tone: tone || 'neutral', icon: icon 
 // ---------------------------------------------------------------------------------------- an army
 const unitInfo = (S, u) => ({
   id: u.id, type: u.type, name: companyName(u.type), men: u.men, full: fullMen(u.type), xp: u.xp || 0, grade: GRADES[u.xp || 0] || GRADES[0],
-  wait: u.ready > S.t ? u.ready - S.t : 0, leaves: u.until !== undefined ? Math.max(1, u.until - S.t) : null, line: NOTE[u.type] || '', up: UNIT[u.type] ? UNIT[u.type].up : 0,
+  wait: u.ready > S.t ? u.ready - S.t : 0, leaves: u.until !== undefined ? Math.max(1, u.until - S.t) : null, extra: u.extra || null, line: NOTE[u.type] || '', up: UNIT[u.type] ? UNIT[u.type].up : 0,
 });
+// "6 of 6 companies, and 2 more who need no place"; "7 companies. Your title feeds 6, and nobody can join until one leaves."
+function countLine(a, size) {
+  const n = placesOf(a), x = a.units.length - n, more = x ? ', and ' + x + ' more who need no place' : '';
+  return n > size ? n + ' companies' + more + '. Your title allows ' + size + ', so nobody can join until ' + (n - size === 1 ? 'two leave.' : 'some leave.') : n + ' of ' + size + ' companies' + more;
+}
 const captain = (S, a) => { const c = leaderOfArmy(S, a); return { name: c.name, skill: c.skill, traits: c.traits.map(t => ({ id: t, text: TRAITS[t] || '' })) }; };
 function stateLine(S, a) {
   if (a.siege) { const n = siegeLeft(S, a); return 'Besieging ' + placeOf(a.siege.p) + '. About ' + seasons(n) + ' more.'; }
@@ -44,7 +52,7 @@ export function armyInfo(S, id) {
   const L = armyLimits(S), sum = f => a.units.reduce((n, u) => n + (UNIT[u.type][f] || 0), 0);
   return Object.assign(out, {
     off: a.moved ? TIRED : null, n: a.units.length, men: a.units.reduce((n, u) => n + u.men, 0), full: a.units.reduce((n, u) => n + fullMen(u.type), 0), value: Math.round(mv(fighters(S, a))),
-    units: a.units.map(u => unitInfo(S, u)), leader: captain(S, a), size: L.size, over: a.units.length > L.size, upkeep: { gold: sum('up'), grain: sum('eat'), ember: sum('burn') },
+    units: a.units.map(u => unitInfo(S, u)), leader: captain(S, a), size: L.size, places: placesOf(a), extra: a.units.length - placesOf(a), over: placesOf(a) > L.size, count: countLine(a, L.size), upkeep: { gold: sum('up'), grain: sum('eat'), ember: sum('burn') },
   });
 }
 export function raiseInfo(S) {
@@ -68,7 +76,11 @@ export function recruitInfo(S, id) {
       when: wait ? 'Ready in ' + seasons(wait) + '.' : 'Ready at once.', off: recruitOff(S, id, type),
     };
   });
-  return { army: id, at: a.at, atName: placeOf(a.at), n: a.units.length, size: armyLimits(S).size, manpower: S.manpower, rows: rows.filter(r => !r.off).concat(rows.filter(r => r.off)) };
+  if (late(S)) {
+    const U = UNIT.sellswords;
+    rows.unshift({ unit: HIRED, type: 'sellswords', extra: true, name: 'A hired company', one: 'a hired company', line: 'They need no place in your army, and stay ' + LATE.hire.stay + ' seasons.', men: U.men, value: U.mv, cost: price(S, HIRED), upkeep: { gold: U.up, grain: U.eat, ember: 0 }, wait: 0, when: 'Ready at once.', off: recruitOff(S, id, HIRED) });
+  }
+  return { army: id, at: a.at, atName: placeOf(a.at), n: a.units.length, places: placesOf(a), size: armyLimits(S).size, manpower: S.manpower, rows: rows.filter(r => !r.off).concat(rows.filter(r => r.off)) };
 }
 
 // ---------------------------------------------------------------------------------------- where it can go
@@ -78,6 +90,8 @@ export function moveOptions(S, id) {
   if (a.siege) out.push({ p: a.at, name: placeOf(a.at), kind: 'siege', label: 'The siege of ' + placeOf(a.at), off: null });
   else if (foesAt(S, 'player', a.at).length || (hostile(S, 'player', S.prov[a.at].owner) && S.prov[a.at].owner !== 'grey')) out.push({ p: a.at, name: placeOf(a.at), kind: 'attack', label: 'Attack at ' + placeOf(a.at), off: planAttack(S, id, a.at, 'assault').off || null });
   for (const p of reach(S, a)) {
+    const into = S.prov[p].owner === 'grey' && intoInfo(S, p);
+    if (into) { const off = planAttack(S, id, p, 'assault').off || null; out.push({ p, name: placeOf(p), kind: 'mist', label: 'March into the mist', line: intoLine(S, p, into), off }); continue; }
     const o = S.prov[p].owner, peace = o === 'player' || friendly(S, o), fight = o !== 'grey' && (!peace || foesAt(S, 'player', p).length > 0);
     out.push({ p, name: placeOf(p), kind: fight ? 'attack' : 'march', label: (fight ? 'Attack ' : 'March to ') + placeOf(p), off: fight ? planAttack(S, id, p, 'assault').off || null : moveOff(S, id, p) });
   }
@@ -93,26 +107,58 @@ const ourSide = (S, f) => {
 const field = (S, f) => ({ ground: groundInfo(f.terrain || PROVINCES[f.at].terrain), weather: skyInfo(f.weather || skyAt(S, f.at)), walls: { level: f.wall, line: wallLine(f.wall) }, odds: chance(oddsOf(S, f)), mine: ourSide(S, f), foe: Object.assign({ owner: f.foe, name: cap1(f.name || foeName(S, f.foe)) }, known(S, f)) });
 const LEAD = 'You command the battle yourself. Your Ember can turn it.', LEAVE = 'Your captains fight it at the odds shown, and spend no Ember.';
 
+const intoLine = (S, p, I) => 'It costs ' + I.ember + ' Ember to keep a way open. About ' + I.n + ' companies wait in there. Win, and ' + placeOf(p) + ' is yours again, cold and almost empty.';
+// What a siege of that place would be, truly: how long, and what every season of it eats.
+function siegeInfo(S, a, to, n) {
+  const men = a.units.reduce((m, u) => m + u.men, 0), k = TERRAIN[PROVINCES[to].terrain].winter * (done(S, 'standinghost') ? 0.5 : 1), one = seasonOf(S.t) === 3 ? WAR_NUM.winterLoss : WAR_NUM.siegeLoss;
+  let bread = 0; for (const u of a.units) bread += UNIT[u.type].eat;
+  let winters = 0; for (let i = 0; i < n; i++) if (seasonOf(S.t + i) === 3) winters++;
+  const gone = Math.max(1, Math.round(men * k * one)), hungry = 1 - thinned(S, to), G = lvl(S.prov[to], 'granary');
+  return { seasons: n, men: gone, grain: bread, line: 'About ' + seasons(n) + (G ? ', for they have a granary' : '') + '. Each costs you some ' + gone + ' men and ' + bread + ' grain' + (winters && one !== WAR_NUM.winterLoss ? ', and winter twice as many men' : '') + '. '
+    + (hungry > 0 ? 'Inside, ' + Math.round(100 * hungry) + ' in 100 can no longer stand on the wall.' : 'Every season fewer of them can stand on the wall.') };
+}
+// The province as it would be under each answer, for sums: now, and in a year.
+function heldAs(S, p, how, later) {
+  const x = Object.assign({}, S.prov[p], { owner: 'player', how, held: later ? 5 : 0, withhold: false, build: null, unrest: TAKEN[how].unrest });
+  if (S.prov[p].owner === 'grey') Object.assign(x, { pop: mistPeople(S, p, how), unrest: 10, how: PROVINCES[p].owner === 'player' ? 'core' : how });
+  else if (how === 'sack') x.pop = Math.max(0.5, x.pop * 0.75);
+  const V = Object.assign({}, S, { prov: Object.assign({}, S.prov, { [p]: x }) });
+  if (later) x.unrest = Math.min(x.unrest, unrestTarget(V, p));
+  return V;
+}
+const net = S => { const g = goldIncome(S).total; return g + clerks(S, g).steward - upkeep(S).total; };
+export const bringsIn = (S, p, how) => { const now = net(S); return { now: net(heldAs(S, p, how, false)) - now, later: net(heldAs(S, p, how, true)) - now }; };
+// what holding this place will mean: the one thing that matters most
+function afterLine(S, p) {
+  const x = S.prov[p], name = placeOf(p), o = x.owner, rel = S.houses && S.houses[o] ? S.houses[o].rel : 0;
+  if (o === 'grey') return 'It will lie at the edge of the mist again. Give it walls, or it goes the same way.';
+  if (deadNear(S, p)) return (mist(S, p) >= 2 ? 'The mist is on the road there already.' : 'The mist is next door.') + ' It will come for ' + name + ', and what it takes has never come back.';
+  if (heldIds(S).length >= 4) { const n = bringsIn(S, p, 'occupy'); if (n.later < 12) return 'It would hardly pay. With so much land, governing ' + name + ' costs you nearly all that it brings.'; }
+  if (rel <= -40) return 'Its people hate you. Keep a company there for the first year, or they will rise.';
+  return STEPS[p] >= 4 && !done(S, 'roads') ? 'It is far from your hall. Governing it is dear, and help comes late.' : null;
+}
 // both: as if every army standing beside this one went too. join lists them, whether they are counted or not.
 export function battlePreview(S, id, to, both) {
   const a = yours(S, id);
   if (!a || !S.prov[to]) return null;
   const o = S.prov[to].owner, fort = S.prov[to].fort, storm = planAttack(S, id, to, 'assault', both), ring = planAttack(S, id, to, 'siege', both), name = placeOf(to), pl = storm.off ? ring : storm;
-  const out = { army: id, at: to, name, owner: o, ownerName: o === 'player' ? '' : cap1(foeName(S, o)), off: storm.off && ring.off ? storm.off : null, warn: [], modes: [], declares: pl.declares || null, siege: null, join: joiners(S, a, to).map(x => ({ id: x.id, name: cap1(x.name) })), both: !!both };
+  const out = { army: id, at: to, name, owner: o, ownerName: o === 'player' ? '' : cap1(foeName(S, o)), off: storm.off && ring.off ? storm.off : null, warn: [], modes: [], declares: pl.declares || null, siege: null, behind: null, after: o === 'player' || friendly(S, o) ? null : afterLine(S, to), join: joiners(S, a, to).map(x => ({ id: x.id, name: cap1(x.name) })), both: !!both };
   if (out.off) return out;
   if (pl.declares) out.warn.push(chip('This begins a war with ' + foeName(S, pl.declares), 'warn', 'attack'));
   if (seasonOf(S.t) === 3 && o !== 'player' && !friendly(S, o)) out.warn.push(chip('Winter abroad costs men', 'warn', 'army'));
   if (!storm.off) {
     Object.assign(out, field(S, storm.f));
     const walls = storm.f.wall > 0;
-    out.modes.push({ k: 'assault', act: { type: a.siege && a.at === to ? 'siege' : 'attack', army: id, to, mode: 'assault', k: 'assault', both: !!both }, label: walls ? 'Storm the walls' : 'Attack ' + name, odds: out.odds, off: null, lead: LEAD, auto: LEAVE,
-      line: storm.gates ? 'Win the field, and the siege of ' + name + ' begins.' : storm.takes ? 'Win, and ' + name + ' is yours today.' : 'Win, and the enemy is driven out of ' + name + '.' });
+    if (storm.f.into) out.warn.push(chip('-' + storm.f.into + ' Ember', 'warn', 'ember'));
+    if (storm.gates) { const g = garrisonUnits(S, to), men = g.reduce((n, u) => n + u.men, 0); out.behind = { n: g.length, men, line: g.length + (g.length === 1 ? ' company' : ' companies') + ', about ' + Math.round(men / 10) * 10 + ' men, will not come out to this fight. They will still be on the walls after it.' }; }
+    out.modes.push({ k: 'assault', act: { type: a.siege && a.at === to ? 'siege' : 'attack', army: id, to, mode: 'assault', k: 'assault', both: !!both }, label: storm.f.into ? 'March into the mist' : walls ? 'Storm the walls' : 'Attack ' + name, odds: out.odds, off: null, lead: LEAD, auto: LEAVE,
+      line: storm.f.into ? intoLine(S, to, intoInfo(S, to)) : storm.gates ? 'Win the field, and the siege of ' + name + ' begins. The town is not yours yet.' : storm.takes ? 'Win, and ' + name + ' is yours today.' : 'Win, and the enemy is driven out of ' + name + '.' });
   }
-  if (fort && o !== 'player' && !friendly(S, o) && !storm.gates) {
+  if (fort && o !== 'player' && o !== 'grey' && !friendly(S, o)) {
     // the engines this army would bring count before they are there
     const engines = !done(S, 'siegeworks') && a.at !== to && fighters(S, a).some(u => u.type === 'siege') && !armiesOf(S, 'player').some(x => x.at === to && fighters(S, x).some(u => u.type === 'siege'));
-    out.siege = { seasons: a.siege && a.at === to ? siegeLeft(S, a) : Math.max(1, siegeLength(S, to, 'player') - (engines ? 1 : 0)) };
-    out.modes.push({ k: 'siege', act: { type: 'attack', army: id, to, mode: 'siege', both: !!both }, label: 'Lay siege', odds: null, off: ring.off || null,
+    out.siege = siegeInfo(S, a, to, a.siege && a.at === to ? siegeLeft(S, a) : Math.max(1, siegeLength(S, to, 'player') - (engines ? 1 : 0)));
+    if (!storm.gates) out.modes.push({ k: 'siege', act: { type: 'attack', army: id, to, mode: 'siege', both: !!both }, label: 'Lay siege', odds: null, off: ring.off || null,
       line: 'About ' + seasons(out.siege.seasons) + '. Your army stays outside the walls and eats from your stores.' });
   }
   return out;
@@ -121,7 +167,7 @@ export function defenceInfo(S, i) {
   const f = planDefence(S, i), all = (S.pendingBattles || []).length;
   if (!f) return null;
   const by = cap1(f.name || foeName(S, f.foe)), land = mine(S, f.at), name = placeOf(f.at);
-  const stake = f.how === 'raid' ? 'If you lose, they will rob ' + name + ' and go.' : !land ? 'If you lose, your army is driven out of ' + name + '.' : f.at === SEAT ? 'If you lose, Cinderfell falls, and the crown with it.' : f.foe === 'rebels' ? 'If you lose, the rebels take ' + name + '.' : 'If you lose, ' + name + ' falls to ' + foeName(S, f.foe) + '.';
+  const stake = f.how === 'raid' ? 'If you lose, they will rob ' + name + ' and go.' : !land ? 'If you lose, your army is driven out of ' + name + '.' : f.at === SEAT ? 'If you lose, Cinderfell falls, and the crown with it.' : f.foe === 'rebels' ? 'If you lose, the rebels take ' + name + '.' : f.foe === 'grey' ? 'If you lose, ' + name + ' is gone. What the mist takes has never come back.' : 'If you lose, ' + name + ' falls to ' + foeName(S, f.foe) + '.';
   return Object.assign({ i, id: S.pendingBattles[i].id, of: all, at: f.at, name, kind: f.how, title: by + (f.how === 'raid' ? ' has come to rob ' : ' has come for ') + name, stake, fatal: land && f.at === SEAT && f.how !== 'raid', leader: known(S, f).leader }, field(S, f), {
     modes: [{ k: 'lead', act: { type: 'defend', i }, label: 'Lead them yourself', line: LEAD, off: null }, { k: 'auto', act: { type: 'defend', i, auto: true }, label: 'Leave it to the captains', line: LEAVE, off: null }],
   });
@@ -136,10 +182,11 @@ function summary(S) {
   const text = f.kind === 'stand' ? (won ? 'Nobody has got over the wall. Nobody out there is leaving, either.' : 'The gate is down, and they are coming in. They are not hurrying.') : won ? (f.takes ? placeOf(f.at) + ' is yours to deal with.' : f.gates ? 'The field is yours. The walls are not, yet.' : 'The field at ' + where + ' is yours.')
     : f.kind === 'defend' && f.gar === 'me' && f.how !== 'raid' ? placeOf(f.at) + ' cannot be held against ' + who + '.' : f.story ? 'The day belongs to ' + who + '.' : 'Your army must fall back.';
   return {
-    kind: 'battle', won, title: r.title, sub: where, text, line: r.line, scene: won ? 'field' : 'burning', chips: chips.concat((B.about && B.about.spoils) || []), losses: lossesOf(r),
+    kind: 'battle', won, title: r.title, sub: where, text, line: r.line, why: r.why || null, turns: r.turns || [], scene: won ? 'field' : 'burning', chips: chips.concat((B.about && B.about.spoils) || []), losses: lossesOf(r),
     units: r.units[us].map(u => ({ type: u.type, name: companyName(u.type), men: u.start, left: u.disband ? 0 : u.men, lost: !!u.disband, militia: u.src === null })), foe: { name: cap1(who), men: Math.round(r.losses[them].start), fell: Math.round(r.losses[them].start - r.losses[them].end) }, options: [],
   };
 }
+const EMPTY_HINT = { spare: 'Those who had a house here may have it again.', occupy: 'A company, and a fire in every chimney.', sack: 'Lead, bells, hinges. Nobody is left to mind.' };
 export function aftermathInfo(S) {
   if (S.battle && S.battle.res) return summary(S);
   const A = S.aftermath;
@@ -147,11 +194,13 @@ export function aftermathInfo(S) {
   const p = A.p, pr = S.prov[p], from = foeName(S, A.from), only = choicesAt(p);
   const gold = Math.round(12 * pr.pop + 40 * (lvl(pr, 'market') + lvl(pr, 'port')) + 60 * pr.fort + (PROVINCES[p].features.indexOf('bank') >= 0 ? 400 : 0) + (PROVINCES[p].features.indexOf('freecity') >= 0 ? 300 : 0));
   const sign = (n, word, icon) => (n ? [chip(word + ' ' + (n > 0 ? '+' : '-') + Math.abs(n), n > 0 && word !== 'Dread' ? 'good' : word === 'Dread' ? 'neutral' : 'bad', icon)] : []);
+  const dead = A.from === 'grey', L = dead ? mistNote(S, p) : null;
   const options = only.map(k => {
-    const T = TAKEN[k];
+    const T = TAKEN[k], N = bringsIn(S, p, k), money = [chip((N.now >= 0 ? '+' : '') + N.now + ' gold a season now, ' + (N.later >= 0 ? '+' : '') + N.later + ' in a year', N.later > 0 ? 'good' : 'bad', 'gold')];
+    if (dead) return { k, label: CHOICES[k].label, hint: EMPTY_HINT[k], off: null, warn: [], chips: [chip('About ' + Math.max(1, Math.round(10 * mistPeople(S, p, k))) + '00 people come back', 'neutral', 'people')].concat(k === 'sack' ? [chip('+' + INTO.strip + ' gold', 'good', 'gold'), chip('+' + INTO.strip + ' materials', 'good', 'mat')] : !L.left && Object.keys(L.b || {}).length ? [chip('One building still stands', 'good', 'build')] : [], money) };
     return {
-      k, label: CHOICES[k].label, hint: CHOICES[k].hint, off: null, warn: k === 'sack' ? [chip('Every house will hear of it', 'warn', 'eye')] : [],
-      chips: (k === 'sack' ? [chip('+' + gold + ' gold', 'good', 'gold'), chip('+' + Math.round(2 * pr.pop) + ' materials', 'good', 'mat'), chip('One in four dead or fled', 'bad', 'people')] : []).concat(sign(T.honor, 'Honour', 'honour'), sign(T.dread, 'Dread', 'dread'),
+      k, label: CHOICES[k].label, hint: CHOICES[k].hint, off: null, warn: k === 'sack' ? [chip('Every other house ' + TAKEN.sack.others, 'warn', 'eye')] : k === 'spare' && A.from !== 'rebels' ? [chip('Without a company there, he may write to ' + from, 'warn', 'lords')] : k === 'occupy' ? [chip('Unrest +' + TAKEN.occupy.alone + ' while no company stands there', 'warn', 'unrest')] : [],
+      chips: money.concat(k === 'sack' ? [chip('+' + gold + ' gold', 'good', 'gold'), chip('+' + Math.round(2 * pr.pop) + ' materials', 'good', 'mat'), chip('One in four dead or fled', 'bad', 'people')] : []).concat(sign(T.honor, 'Honour', 'honour'), sign(T.dread, 'Dread', 'dread'),
         [chip('Unrest ' + T.unrest, T.unrest > 30 ? 'bad' : 'neutral', 'unrest')], A.from === 'rebels' ? [] : [chip(cap1(from) + ' ' + T.rel, 'bad', A.from)]),
     };
   });

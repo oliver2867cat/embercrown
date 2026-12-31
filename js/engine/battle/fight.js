@@ -2,9 +2,10 @@
 import { G, K, XP, WALL, DT } from '../data/combat.js';
 import {
   T, rr, clamp, front, support, flankers, laneHas, strength, inMelee, braced, isCav, isHol, isRanged, hasTrait, depth,
-  wallOf, chgEnv, misEnv, rangeOf, atkEff, defEff, armEff, morCap,
+  wallOf, inYard, gateOpen, chgEnv, misEnv, rangeOf, atkEff, defEff, armEff, blow, note,
 } from './core.js';
 import { applyLoss, shock, wellRead } from './morale.js';
+import { breach, crack } from './lines.js';
 
 // ---------- charge impact ----------
 // w8: 1 for an ordered charge, AUTO_CHARGE for horse that simply rode in, FLANK_CHARGE for horse sent round from the reserve.
@@ -15,7 +16,8 @@ export function impact(B, a, d, ev, w8 = 1, flank = 0, str = strength(a), counte
   if (a.sup > t || a.dis > t) imp *= K.SUPPRESSED_CHARGE;
   let raw = K.CHARGE * w8 * ta.chg * str * imp * chgEnv(B, a) * rr(B, 0.8, 1.2) * (1 + XP.atk * a.xp) * a.day;
   const w = wallOf(B, d);
-  if (w && depth(d) <= G.FRONT + 0.6) raw *= w.hp[d.lane] > 0 ? 0 : 0.3;
+  const open = !!w && gateOpen(B, d.lane) ? K.GATE_CHARGE : 1;                    // through a gate that has only just gone
+  if (inYard(B, d)) raw *= K.YARD_CHARGE; else if (w && depth(d) <= G.FRONT + 0.6) raw *= w.hp[d.lane] > 0 ? 0 : open > 1 ? open : 0.3;
   const rear = !flank && (d.post === 'fall' || d.st === 'rout');
   const br = !flank && braced(B, d);
   let brace = rear || counter || flank ? 0 : br || isHol(d) ? td.brc : td.brc * K.NATURAL_BRACE;
@@ -23,7 +25,7 @@ export function impact(B, a, d, ev, w8 = 1, flank = 0, str = strength(a), counte
   const ward = L.ward[d.side] > t ? K.WARD_CHARGE : 1;
   const kills = raw * (1 - brace) * ward / (td.def * (1 + XP.def * d.xp) / 10);
   const n = applyLoss(B, d, kills, 'charge', a);
-  shock(B, d, K.SHOCK * w8 * ta.chg * imp * (1 - brace) * ward * (rear ? 1.5 : 1));
+  shock(B, d, K.SHOCK * w8 * ta.chg * imp * open * (1 - brace) * ward * (rear ? 1.5 : 1));
   let refl = 0;
   if (br && td.brc >= 0.6 && isCav(a) && !rear) {
     refl = applyLoss(B, a, raw * brace * K.REFLECT / (ta.def / 10), 'charge', d);
@@ -31,6 +33,8 @@ export function impact(B, a, d, ev, w8 = 1, flank = 0, str = strength(a), counte
     a.dis = t + K.DISORDER_T; a.post = 'adv';
   } else if (w8 >= 1 && !flank) { a.post = 'press'; a.pt = t + K.MOMENTUM_T; }
   a.run = 0;
+  if (refl > 0) { blow(B, a.side, a.lane, 'rebuff'); note(B, 'rebuff', a.side, a.lane, a.type, '', d.type); }
+  else if (n >= d.men0 * 0.08 || flank) { blow(B, d.side, d.lane, flank ? 'flank' : 'charge', a.type); if (!flank) note(B, 'charge', d.side, d.lane, d.type, '', a.type); }
   if (a.tele > t && !flank && (refl > 0 || a.sup > t || ward < 1)) wellRead(B, d.side, refl > 0 ? 'spears' : ward < 1 ? 'ward' : 'volley', a.lane, ev, refl > 0 ? d : null, a.t0);
   if (d.tele > t && rear) wellRead(B, a.side, 'rear', a.lane, ev);
   ev.push({ k: 'impact', u: a.id, target: d.id, l: a.lane, kills: Math.round(n), braced: br, rear, reflected: Math.round(refl), ordered: w8 >= 1, flank: !!flank });
@@ -77,11 +81,12 @@ export function volley(B, u, tg, mult, massed, ev) {
 export function hitWall(B, l, dmg, ev) {
   const w = B.set.wall;
   if (!w || w.hp[l] <= 0) return;
+  const was = w.hp[l], half = w.max[l] * K.GATE_CRACKS;
   w.hp[l] -= dmg;
+  if (l === 1 && was > half && w.hp[l] <= half && w.hp[l] > 0) crack(B, ev);
   if (w.hp[l] <= 0) {
     w.hp[l] = 0;
-    ev.push({ k: 'wall', l, hp: 0, breached: true });
-    for (const v of B.units) if (v.lane === l && v.st === 'ok') { if (v.side === w.side) shock(B, v, WALL.BREACH_SHOCK); else if (T(v).mor) v.mor = Math.min(morCap(v), v.mor + 5); }
+    breach(B, l, ev);
   }
 }
 

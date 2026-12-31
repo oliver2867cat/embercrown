@@ -62,7 +62,7 @@ export function dot(key, r, stops) {
 
 // What each house wears on the field (art.md 8.2: line colours lifted until they read on every ground)
 export const WEAR = {
-  player: '#fe9f49', varkald: '#c2643a', merrow: '#5fb9b6', dravane: '#dc4e7d', hollin: '#96b362', sarn: '#f1e2ae',
+  player: '#f7a44c', varkald: '#b23a2c', merrow: '#5fb9b6', dravane: '#dc4e7d', hollin: '#96b362', sarn: '#f1e2ae',
   lanternford: '#b7adec', stonekin: '#7a97b6', fens: '#c794b7', grey: '#b5b0a6', none: '#a89a80',
 };
 export const wearOf = owner => WEAR[owner] || WEAR.none;

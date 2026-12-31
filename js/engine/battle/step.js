@@ -2,7 +2,7 @@
 import { rand } from '../rng.js';
 import { K, G, DT, WALL } from '../data/combat.js';
 import {
-  T, rr, clamp, setDepth, depth, front, support, reserves, isHol, isRanged, morCap, resolve, onWall, fatEnv, snuffed,
+  T, rr, clamp, setDepth, depth, front, support, reserves, isOpen, isHol, isRanged, morCap, resolve, onWall, fatEnv, snuffed, note,
 } from './core.js';
 import { breakBatch } from './morale.js';
 import { addUnit } from './setup.js';
@@ -10,6 +10,8 @@ import { normalize, moveLane, moveOthers } from './move.js';
 import { fightLane, shoot } from './fight.js';
 import { burn } from './spells.js';
 import { checkEnd } from './end.js';
+import { commit } from './orders.js';
+import { keepLanes, waves, hushed } from './lines.js';
 
 // ---------- one tick ----------
 // The column: companies beyond the first ten come up one at a time into any gap in the reserve.
@@ -22,7 +24,7 @@ function arrivals(B, ev) {
     if (held >= G.RESERVE_MAX) continue;
     const u = addUnit(B, s, S.wait.shift(), true);
     u.q = 40; S.waitT = B.tick + G.ARRIVE_T;
-    ev.push({ k: 'arrive', s, u: u.id, left: S.wait.length });
+    ev.push({ k: 'arrive', s, u: u.id, left: S.wait.length, text: '', house: null });
   }
 }
 
@@ -40,6 +42,7 @@ export function step(B, ev = []) {
   moveOthers(B, ev);
   for (let l = 0; l < 3; l++) fightLane(B, l, ev);
   shoot(B, ev);
+  keepLanes(B, ev); waves(B, ev);
   upkeep(B, ev);
   checkEnd(B, ev);
   return ev;
@@ -51,6 +54,20 @@ function runScript(B, sc, ev) {
     const q0 = reserves(B, sc.side).length;
     sc.units.forEach((sp, n) => { const u = addUnit(B, sc.side, sp); u.q = q0 + n; ids.push(u.id); });
     ev.push({ k: 'reinforce', s: sc.side, units: ids, text: sc.text || '' });
+  } else if (sc.kind === 'help') {        // people who come up while it is being fought
+    let q = reserves(B, sc.side).length;
+    sc.here = 1;
+    for (const sp of sc.units) addUnit(B, sc.side, sp).q = q++;
+    for (const u of B.units) if (u.side === sc.side && u.st === 'ok' && u.row !== 2 && T(u).mor) u.mor = Math.min(morCap(u), u.mor + K.HELP_LIFT);
+    ev.push({ k: 'arrive', s: sc.side, text: sc.text || '', house: sc.house || null, left: 0 });
+    note(B, 'help', sc.side, -1);
+  } else if (sc.kind === 'wave') {        // the next of them: straight into the lanes that are open, the rest behind
+    const W = B.wave, s = sc.side, us = sc.units.map((sp) => addUnit(B, s, sp));
+    W.n++; W.hush = 0; W.val = us.reduce((n, u) => n + T(u).val * u.men / u.men0, 0);
+    us.forEach((u, i) => { u.q = 10 + i; });
+    for (const u of B.units) if (u.side === s && u.st === 'ok' && u.row === 0 && u.post === 'hold') u.post = 'adv';
+    for (const l of [1, 0, 2]) if (us.length && !front(B, s, l)) { const u = us.shift(); commit(B, u, l); setDepth(u, K.WAVE_DEPTH); }
+    ev.push({ k: 'wave', n: W.n, of: W.of, text: sc.text || '' });
   } else if (sc.kind === 'defect') {      // units of one type change sides (a scripted betrayal)
     for (const u of B.units) {
       if (u.side !== sc.side || u.type !== sc.type || u.st !== 'ok') continue;
@@ -97,7 +114,7 @@ function upkeep(B, ev) {
         if (onWall(B, u)) m *= WALL.MOR;
         u.mor -= m;
       }
-      if (u.dealtT > 0) u.mor += K.M_WIN * u.dealtT;
+      if (u.dealtT > 0 && !isOpen(B, u)) u.mor += K.M_WIN * u.dealtT;
       if (u.flankT === t) u.mor -= K.FLANK_DRAIN * DT;
       if (u.fat >= K.SPENT_AT) u.mor -= K.SPENT_DRAIN * DT;
       if (ty.paid && res[s] < K.PAID_AT) u.mor -= K.PAID_DRAIN * DT;
@@ -114,17 +131,19 @@ function upkeep(B, ev) {
     u.lossT = 0; u.lossM = 0; u.dealtT = 0;
     if ((t + u.i * 13) % K.TIDE_T === 0) u.luck = rr(B, K.TIDE_LO, K.TIDE_HI);
     // a wavering unit under pressure may break at any moment
-    if (ty.mor && u.row !== 2 && (t + u.i * 7) % 10 === 0 && u.mor > 0 && u.mor < K.WAVER && u.unb <= t && (fighting || t - u.shotT < 30)
-      && rand(B) < K.WAVER_BREAK * (1 - u.mor / K.WAVER)) u.mor = 0;
+    if (ty.mor && u.row !== 2 && (t + u.i * 7) % 10 === 0 && u.mor > 0 && u.mor < K.SHAKY && u.unb <= t && (fighting || t - u.shotT < 30)
+      && rand(B) < K.WAVER_BREAK * (1 - u.mor / K.SHAKY)) u.mor = 0;
   }
   // breaks, in a loop because one rout can start the next
   // (everyone who is due to break this pass is picked first, so neither side gains from the order of the list)
+  // one company at a time: men who have just seen others run need a moment before they run themselves
+  const held = B.sides.map((S) => t < S.brokeT + K.BREAK_GAP);
   for (let pass = 0; pass < 24; pass++) {
-    const due = [];
+    const due = [], picked = [held[0], held[1]];
     for (const u of B.units) {
       if (u.st !== 'ok') continue;
       if (u.men <= u.men0 * (isHol(u) ? K.CRUMBLE : K.SHATTER)) due.push([u, 'dead']);
-      else if (T(u).mor && u.mor <= 0 && u.row !== 2) due.push([u, 'rout']);
+      else if (T(u).mor && u.mor <= 0 && u.row !== 2) { if (picked[u.side]) u.mor = 1; else { due.push([u, 'rout']); held[u.side] = picked[u.side] = true; } }
     }
     if (!due.length) break;
     breakBatch(B, due, ev);

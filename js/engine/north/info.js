@@ -4,7 +4,7 @@ import { MIST, SAY } from '../data/north.js';
 import { realmBurn } from '../works.js';
 import { mine, revealed } from '../ledger.js';
 import { when } from '../core.js';
-import { assaultSize, dead, deadNear, due, front, gathers, mist, resistWhy, resistance } from './gloom.js';
+import { assaultSize, coming, dead, deadNear, front, gathers, mist, resistWhy, resistance } from './gloom.js';
 import { count, readyLabel, readyLines, readySum } from './host.js';
 import { words } from './falls.js';
 
@@ -17,7 +17,7 @@ export function frontInfo(S, p) {
   if (!isProvince(p) || !S.prov[p]) return null;
   const name = PROVINCES[p].name, own = mine(S, p);
   if (dead(S, p)) return { p, front: false, dead: true, mist: 4, word: 'Lost', text: 'No word comes back from ' + name + '.', soon: false, known: null };
-  const edge = deadNear(S, p), m = mist(S, p), soon = own && due(S, p);
+  const edge = deadNear(S, p), m = mist(S, p), soon = own && coming(S, p);
   const out = { p, front: edge > 0, dead: false, mist: m, word: MIST[m].word, text: words(soon ? (p === SEAT ? SAY.soonHall : SAY.soon) : MIST[m].text, { p: name }), soon, known: null };
   if (revealed(S) && own && edge) {
     const need = resistance(S, p), have = Math.min(need, Math.round(S.prov[p].gloom || 0));

@@ -3,6 +3,8 @@ import { action, emit, say, tell, cue, chron, raise, clamp } from '../core.js';
 import { PROVINCES, SEAT, SEAT_OF, isProvince } from '../data/provinces.js';
 import { HOUSES } from '../data/ids.js';
 import { TAKEN } from '../data/buildings.js';
+import { INTO, SAY } from '../data/north.js';
+import { r2 } from '../ledger.js';
 import { fmt } from '../events.js';
 import { placeLine } from '../data/places.js';
 import { CHOICES } from '../data/war.js';
@@ -35,7 +37,7 @@ function bereave(S, h, p, to, ev) {
     x.alive = false; x.power = 0;
     removeArmies(S, h);
     S.pendingBattles = (S.pendingBattles || []).filter(b => armyById(S, b.attacker));
-    news(S, ev, cap1(foeName(S, h)) + verb(h, ' holds no land any more, and its host has gone home for good.', ' hold no land any more, and their host has gone home for good.'), 'neutral', 'attack');
+    news(S, ev, cap1(foeName(S, h)) + verb(h, ' holds no land any more, and its army has gone home for good.', ' hold no land any more, and their army has gone home for good.'), 'neutral', 'attack');
     chron(S, cap1(foeName(S, h)) + verb(h, ' lost the last of its land.', ' lost the last of their land.'), 'war');
   } else if (SEAT_OF[h] === p && typeof x.power === 'number') { x.power = Math.ceil(x.power / 2); muster(S, h); }
 }
@@ -85,23 +87,38 @@ export const choicesAt = p => (has(p, 'ruin') ? ['occupy'] : ['spare', 'occupy',
 export function take(S, p, k, ev) {
   const from = S.prov[p].owner, name = placeOf(p), how = choicesAt(p).indexOf(k) >= 0 ? k : 'occupy';
   if (from === 'player') return null;
+  const mist = from === 'grey' ? mistNote(S, p) : null, name_ = [S.honor, S.dread];
   const loot = takeProvince(S, p, how, ev), T = TAKEN[how], st = S.stats;
   S.prov[p].was = from;
+  if (mist) { [S.honor, S.dread] = name_; wake(S, p, how, mist, loot); }
   st.taken = (st.taken || 0) + 1;
   if (how === 'sack') st.sacked = (st.sacked || 0) + 1;
   if (how === 'occupy') st.occupied = (st.occupied || 0) + 1;
   for (const h of HOUSES) {
-    const x = S.houses && S.houses[h], n = h === from ? T.rel : how === 'sack' ? -5 : 0;
+    const x = S.houses && S.houses[h], n = h === from ? T.rel : how === 'sack' && !mist ? T.others : 0;
     if (x && x.alive !== false && n) x.rel = clamp(x.rel + n, -100, 100);
   }
   bereave(S, from, p, 'player', ev);
   for (const a of armiesOf(S, 'player')) if (a.siege && a.siege.p === p) a.siege = null;
   clear(S, p);
-  say(ev, how === 'sack' ? name + ' is yours, what is left of it. ' + loot.gold + ' gold and ' + loot.mat + ' materials were carried off.' : name + ' is yours.', how === 'sack' ? 'warn' : 'good');
+  say(ev, mist ? fill(SAY.out, name) : how === 'sack' ? name + ' is yours, what is left of it. ' + loot.gold + ' gold and ' + loot.mat + ' materials were carried off.' : name + ' is yours.', how === 'sack' ? 'warn' : 'good');
   cue(ev, how === 'sack' ? 'ash' : 'horn');
-  chron(S, { spare: name + ' was taken, and its lords kept their halls.', occupy: name + ' was taken for the crown.', sack: name + ' was taken, and burned for three days.' }[how], 'war');
+  chron(S, mist ? fill(SAY.outChron, name) : { spare: name + ' was taken, and its lords kept their halls.', occupy: name + ' was taken for the crown.', sack: name + ' was taken, and burned for three days.' }[how], 'war');
   emit('conquest', S, { p, from, to: 'player', how }, ev);
   return loot;
+}
+// Fetched back out of the mist: one in ten of its people, one building that still has a roof, and nobody's anger.
+const fill = (text, name) => text.replace('{p}', name);
+export const mistNote = (S, p) => (S.grey && S.grey.lost && S.grey.lost[p]) || { t: S.t, pop: PROVINCES[p].pop, b: {}, from: PROVINCES[p].owner };
+export const mistPeople = (S, p, how) => r2(Math.max(0.5, mistNote(S, p).pop * INTO.people * (how === 'spare' ? 1.5 : 1)));
+function wake(S, p, how, note, loot) {
+  const x = S.prov[p], left = how === 'sack' || note.left ? null : Object.keys(note.b || {}).sort((a, b) => note.b[b] - note.b[a])[0];
+  const mine_ = PROVINCES[p].owner === 'player';
+  Object.assign(x, { pop: mistPeople(S, p, how), b: left ? { [left]: 1 } : {}, unrest: 10, gloom: 0, was: mine_ ? undefined : isHouse(note.from) ? note.from : PROVINCES[p].owner });
+  if (mine_) { x.how = 'core'; delete x.was; }
+  if (how === 'sack') { const n = INTO.strip; loot.gold += n; loot.mat += n; S.res.gold += n; S.res.mat += n; }
+  if (S.grey) { S.grey.regained = (S.grey.regained || 0) + 1; delete (S.grey.lost || {})[p]; }
+  S.stats.fromMist = (S.stats.fromMist || 0) + 1;
 }
 let after = () => {};                       // what story.js wants done when the table is clear again
 export const whenClear = fn => { after = fn; };

@@ -1,7 +1,7 @@
 // The people round the table: a councillor, an inquiry, an accusation, and the ruler's sister.
 // Every chair is drawn by the same lines in the same order. This file never looks at the state of the realm to decide what to
 // show about a person: only at councilInfo(), which treats them all alike.
-import { S, sheet, command, dispatch, dialogDef, render } from '../app.js';
+import { S, U, sheet, command, dispatch, dialogDef, render, saveU } from '../app.js';
 import { ask } from '../../engine-entry.js';
 import { section, btn, foot, seal, sigil, say, esc, radio, para } from '../dom.js';
 import { bearing } from './court.js';
@@ -36,15 +36,23 @@ sheet({
     '</div><p class="small aside-note">They will not be told. Word comes with the new season.</p>',
   foot() {
     const c = chosen && at(chosen), ok = c && c.inquiry, any = chairs().filter(x => x.inquiry)[0];
-    return foot({ left: btn({ label: 'Not now', u: 'back' }), right: btn({ kind: 'primary', label: 'Open it' + (any ? ' \u00B7 ' + any.inquiry.cost + ' gold' : ''), a: ok ? { type: 'investigate', seat: c.seat } : null, why: !ok ? 'Choose somebody first.' : c.inquiry.reason }) });
+    return foot({ left: btn({ label: 'Not now', u: 'back' }), right: btn({ kind: 'primary', label: 'Open it' + (any ? ' \u00B7 ' + any.inquiry.cost + ' gold' : ''), u: ok ? 'look-into:' + c.seat : null, why: !ok ? 'Choose somebody first.' : c.inquiry.reason }) });
   },
   unmount() { chosen = null; },
+});
+// Once it is paid for, the business of the sheet is done: it goes, and the ledger underneath says who is being looked into.
+command('look-into', ([seat]) => {
+  const was = U.sheets;
+  U.sheets = []; U.tab = 'court'; U.seg.court = 'whispers'; U.scroll['court:whispers'] = 0;
+  const r = dispatch({ type: 'investigate', seat });
+  if (!r || !r.ok) U.sheets = was;
+  saveU(); render();
 });
 command('inquire', ([seat]) => { chosen = chosen === seat ? null : seat; render(); });
 
 dialogDef('inquire', seat => {
   const c = at(seat);
-  return c && { title: 'Have ' + c.name + ' looked into?', text: 'It costs ' + c.inquiry.cost + ' gold. Word comes with the new season.', acts: [{ label: 'Open the inquiry', kind: 'primary', a: { type: 'investigate', seat } }, { label: 'Not now' }] };
+  return c && { title: 'Have ' + c.name + ' looked into?', text: 'It costs ' + c.inquiry.cost + ' gold. Word comes with the new season.', acts: [{ label: 'Open the inquiry', kind: 'primary', u: 'look-into:' + seat }, { label: 'Not now' }] };
 });
 // The accusation arrives as a matter that cannot wait, so its card takes the screen by itself.
 dialogDef('accuse', seat => {

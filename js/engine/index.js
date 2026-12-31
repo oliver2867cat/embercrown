@@ -27,6 +27,7 @@ import './events/last_winters.js';
 import './events/places.js';
 import './events/harcourt.js';
 import './events/dragon.js';
+import './events/sieges.js';
 import './towns.js';
 import './council.js';
 import './court.js';
@@ -55,3 +56,14 @@ export { frontInfo, readiness, northInfo } from './grey.js';
 // the other powers
 export { houseInfo, housesInfo, powerRank, warCost } from './diplomacy.js';
 export { advice, locked, lessons } from './advice.js';
+// Whatever else these modules export reaches the screens too, so a new function needs no line here (two modules must
+// never export the same name: tests/whole-reigns checks it).
+export * from './economy.js';
+export * from './estates.js';
+export * from './works.js';
+export * from './season.js';
+export * from './war/intel.js';
+export * from './military.js';
+export * from './grey.js';
+export * from './diplomacy.js';
+export * from './advice.js';

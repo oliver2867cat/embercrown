@@ -40,7 +40,7 @@ function estates() {
   const list = ask('estateInfo', [], S), on = list.filter(e => e.id === U.realm.estate)[0];
   if (!list.length) return '';
   const loud = on ? [] : list.filter(e => e.line);
-  return '<section class="section estates" data-lesson="estates"><h2 class="section-title">The three who hold you up</h2><div class="three">' + list.map(e => presence(e, e === on)).join('') + '</div>' + (on ? council(on) : loud.map(e => '<p class="estate-say ' + (e.band === 'boon' ? 'good' : 'warn') + '">' + mark(e.id) + '<span>' + esc(e.band === 'boon' ? e.name + ': ' + low1(e.line) : e.line) + '</span></p>').join('')) + '</section>';
+  return '<section class="section estates"><h2 class="section-title">The three who hold you up</h2><div class="three" data-lesson="estates">' + list.map(e => presence(e, e === on)).join('') + '</div>' + (on ? council(on) : loud.map(e => '<p class="estate-say ' + (e.band === 'boon' ? 'good' : 'warn') + '">' + mark(e.id) + '<span>' + esc(e.band === 'boon' ? e.name + ': ' + low1(e.line) : e.line) + '</span></p>').join('')) + '</section>';
 }
 function names() {
   const N = ask('nameInfo', null, S), price = ask('miraclesInfo', {}, S).price;
@@ -98,12 +98,23 @@ function law(L) {
     L.options.map(o => '<button type="button" role="radio" aria-checked="' + o.on + '" aria-label="' + esc(o.name) + '" class="seg' + ((p ? o === p : o.on) ? ' on' : '') + (p && o.on ? ' was' : '') + '" data-u="law:' + L.k + ':' + o.v + '"><span>' + esc(LAW_LABEL[o.id] || o.name) + '</span></button>').join('') + '</div>' +
     (!p ? '<p class="law-say">\u201C' + esc(now.text) + '\u201D</p>' + (now.chips.length ? chips(now.chips) : '')
       : '<p class="law-say">\u201C' + esc(p.text) + '\u201D</p><p class="law-now">Now ' + esc(low1(now.name)) + '. ' + esc(p.name) + ' would mean:</p>' + (c.chips.length ? chips(c.chips) : '<p class="small">Very little, either way.</p>') + c.warn.map(w => '<p class="law-warn ' + (w.good ? 'good' : 'warn') + '">' + icon(w.good ? 'info' : 'warning', { size: 18 }) + '<span>' + esc(w.text) + '</span></p>').join('') +
-        (p.off ? '<p class="warn">' + esc(p.off) + '</p>' : '<p class="small">A new law must stand for two seasons.</p>') + (p.off ? '' : btn({ kind: 'primary', wide: true, label: enact(L, p), u: 'enact:' + L.k + ':' + p.v }))) + '</div>';
+        (p.off ? '<p class="warn">' + esc(p.off) + '</p>' : '<p class="small">A new law must stand for two seasons.</p>')) + '</div>';
+}
+// The way to say yes to a law is always in view: it stands at the foot of the page while an answer is being weighed.
+function lawBar(list) {
+  const w = U.realm.law, L = w && list.filter(l => l.k === w.k)[0], p = L && w.v !== L.now ? L.options[w.v] : null;
+  return p ? '<div class="law-bar">' + btn({ label: 'Leave it', u: 'law:' + L.k + ':' + L.now }) + btn({ kind: 'primary', label: enact(L, p), u: 'enact:' + L.k + ':' + p.v, why: p.off }) + '</div>' : '';
 }
 const hard = (L, o) => o.v > L.now && (['crushing', 'mass'].indexOf(o.id) >= 0 || change(L, o).warn.some(w => w.hard));
-const laws = () => hero({ scene: 'hall', cls: 'laws-hero', html: '<h1>The laws</h1><p class="hero-sub">What you take, what you give back, and who has to carry a spear for it.</p>' }) + '<div class="laws">' + ask('lawInfo', [], S).map(law).join('') + '</div>';
+const laws = (list = ask('lawInfo', [], S)) => hero({ scene: 'hall', cls: 'laws-hero', html: '<h1>The laws</h1><p class="hero-sub">What you take, what you give back, and who has to carry a spear for it.</p>' }) + '<div class="laws">' + list.map(law).join('') + '</div>' + lawBar(list);
 const lawOf = k => ask('lawInfo', [], S).filter(l => l.k === k)[0];
-command('law', ([k, v]) => { const L = lawOf(k); U.realm.law = L && Number(v) !== L.now ? { k, v: Number(v) } : null; audio.cue('tap'); saveU(); render(); });
+command('law', ([k, v]) => { const L = lawOf(k); U.realm.law = L && Number(v) !== L.now ? { k, v: Number(v) } : null; audio.cue('tap'); saveU(); render();
+  // what it would change must be in view too
+  const el = document.querySelector('.law.open'), pane = el && el.closest('.scroll'), bar = pane && pane.querySelector('.law-bar');
+  if (!bar) return;
+  const r = el.getBoundingClientRect(), q = pane.getBoundingClientRect(), under = r.bottom - bar.getBoundingClientRect().top + 8, head = r.top - q.top - 62;
+  if (under > 0) pane.scrollTop += Math.min(under, Math.max(0, head));
+});
 command('enact', ([k, v]) => {
   const L = lawOf(k), o = L && L.options[v];
   if (!o) return;
@@ -118,20 +129,31 @@ dialogDef('law', arg => {
 });
 
 // ---------------------------------------------------------------------------------------------
+// A dot means something new, and it goes once the page has been looked at: works that could be begun, an estate in trouble
+function workable() {
+  const W = !ask('locked', {}, S).works && ask('worksInfo', null, S);
+  return W && !W.cur ? W.paths.map(p => p.works.filter(w => w.can).map(w => w.id).join()).filter(Boolean).join() : '';
+}
+const troubled = () => ask('estateInfo', [], S).filter(e => e.value < e.crisis.at).map(e => e.id).join();
+const fresh = (was, now) => !!now && now.split(',').some(x => String(was || '').split(',').indexOf(x) < 0);
+const newWorks = () => fresh(U.seen.works, workable()), newTrouble = () => fresh(U.seen.overview, troubled());
 const PARTS = { overview: () => crown() + ready() + estates() + names() + expected() + land(), laws, works: worksScreen, hearth: hearthScreen };
 const LABEL = { overview: 'Overview', laws: 'Laws', works: 'Works', hearth: 'Hearth' };
 screen({
   id: 'realm', title: 'Realm', icon: 'realm',
   badge() {
-    const lock = ask('locked', {}, S), W = !lock.works && ask('worksInfo', null, S);
-    return (W && !W.cur && W.paths.some(p => p.works.some(w => w.can))) || ask('estateInfo', [], S).some(e => e.value < e.crisis.at) ? { dot: true } : null;
+    return newWorks() || newTrouble() ? { dot: true } : null;
   },
   render() {
     U.realm = U.realm || {};
     const lock = ask('locked', {}, S), want = U.seg.realm, on = PARTS[want] && !lock[want] ? want : 'overview';
-    return '<div class="scroll realm seg-' + on + '"><div class="realm-segs">' + segments({ label: 'Realm', on, u: 'seg:realm', items: Object.keys(PARTS).map(id => ({ id, label: LABEL[id], lock: lock[id] || null })) }) + '</div>' + PARTS[on]() + '</div>';
+    return '<div class="scroll realm seg-' + on + '"><div class="realm-segs">' + segments({ label: 'Realm', on, u: 'seg:realm', items: Object.keys(PARTS).map(id => ({ id, label: LABEL[id], lock: lock[id] || null, dot: id !== on && (id === 'works' ? newWorks() : id === 'overview' && newTrouble()) })) }) + '</div>' + PARTS[on]() + '</div>';
   },
-  mount(el) { document.getElementById('stage').classList.toggle('has-act', !!el.querySelector('.btn.primary')); },
+  mount(el) {
+    const on = U.seg.realm === 'works' ? 'works' : ['laws', 'hearth'].indexOf(U.seg.realm) < 0 ? 'overview' : '', now = on === 'works' ? workable() : troubled();
+    if (on && (U.seen[on] || '') !== now) { U.seen[on] = now; saveU(); }
+    document.getElementById('stage').classList.toggle('has-act', !!el.querySelector('.btn.primary'));
+  },
   unmount() { document.getElementById('stage').classList.remove('has-act'); },
 });
 // A line of advice may lead to a segment of another tab, so choosing a segment also brings its tab forward.

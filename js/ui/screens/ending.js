@@ -27,7 +27,7 @@ function slidePage(n) {
 // The reckoning. The lines come one at a time, then what the crown's weight and the ending itself were worth, and the sum
 // is always exactly the sum of what is on the page.
 function counted(o) {
-  const lines = (o.lines || []).map(l => ({ label: l.hidden ? 'What you were never told' : l.label, n: l.n })), sum = lines.reduce((n, l) => n + l.n, 0);
+  const lines = (o.lines || []).map(l => ({ label: l.hidden ? 'What you were never told' : l.label, n: l.n, note: l.note })), sum = lines.reduce((n, l) => n + l.n, 0);
   const weighed = Math.round(sum * (o.factor || 1)), rest = (o.score || 0) - weighed;
   if (weighed !== sum) lines.push({ label: weighed > sum ? 'A harder crown' : 'A gentler crown', n: weighed - sum, extra: true });
   if (rest) lines.push({ label: rest > 0 ? o.title : 'A reign cut short', n: rest, extra: true });
@@ -40,7 +40,8 @@ function lastPage() {
     '<div class="named"><span class="named-seal">' + seal('crown', { size: 96, charge: S.opts.sigil }) + '</span><h1>' + say(STYLE[S.opts.style] + ' ' + S.opts.name) + '</h1>' + (o.epithet ? '<p class="epithet">' + say(o.epithet) + '</p>' : '') +
     '<p class="reigned">' + say([years(o), o.title].filter(Boolean).join(' \u00B7 ')) + '</p></div>' +
     '<ul class="counts">' + (o.counts || []).map(c => '<li><span>' + say(c.label) + '</span><b>' + num(c.n) + '</b></li>').join('') + '</ul>' +
-    '<h2 class="section-title">What it came to</h2><ul class="tally sum">' + lines.map((l, i) => '<li class="' + (l.extra ? 'extra' : '') + '" style="--i:' + i + '"><span>' + say(l.label) + '</span><i></i><b>' + (l.extra ? signed(l.n) : num(l.n)) + '</b></li>').join('') + '</ul>' +
+    ((o.oaths || []).length ? '<h2 class="section-title">What you swore</h2><ul class="swore">' + o.oaths.map(x => '<li class="' + esc(x.status) + '"><span>' + say(x.title) + (x.to ? '<small>' + say(x.to) + '</small>' : '') + '</span><b>' + (x.status === 'kept' ? 'Kept' : 'Broken') + '</b></li>').join('') + '</ul>' : '') +
+    '<h2 class="section-title">What it came to</h2><ul class="tally sum">' + lines.map((l, i) => '<li class="' + (l.extra ? 'extra' : '') + '" style="--i:' + i + '"><span>' + say(l.label) + (l.note ? '<small>' + say(l.note) + '</small>' : '') + '</span><i></i><b>' + (l.extra ? signed(l.n) : num(l.n)) + '</b></li>').join('') + '</ul>' +
     '<div class="total"><span>Legacy</span><b class="figure" data-n="' + (done ? o.score : 0) + '">' + num(done ? o.score : 0) + '</b></div>' +
     '<p class="remembered">' + say(remembered(o)) + '</p>' +
     rows([row({ title: 'Read the chronicle', u: 'sheet:chronicle', go: true }), row({ title: 'Keep this reign as a save code', u: 'sheet:savecode', go: true }), store.hall().length > 1 ? row({ title: 'Past reigns', value: store.hall().length, u: 'sheet:reigns', go: true }) : '']),

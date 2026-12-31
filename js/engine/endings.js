@@ -6,7 +6,7 @@ import { ENDINGS, SLIDES, EPITHETS } from './data/epilogue.js';
 import { RANKS } from './data/ranks.js';
 import { difficulty } from './data/difficulty.js';
 import { heldIds, goldIncome, revealed } from './ledger.js';
-import { settleAll } from './oaths.js';
+import { settleAll, oathInfo } from './oaths.js';
 import { hashSeed } from './rng.js';
 
 // The pages after the closing card, in the order they are told: [group, how many it may have]. In the groups marked
@@ -32,22 +32,23 @@ on('outcomeRead', (S, x, ev) => {
   emit('end', S, { ending: id }, ev);
 });
 
-// Every line of the legacy, before the factor and the ending: [{ id, label, n }]. The cold road keeps its mouth shut until the ruler knows.
+// Every line of the legacy, before the factor and the ending: [{ id, label, n, note }]; note says in a few words what was counted. The cold road keeps its mouth shut until the ruler knows.
 export function legacyLines(S) {
   const held = heldIds(S), sum = f => held.reduce((n, id) => n + f(S.prov[id]), 0), n = held.length || 1, share = S.stats.spared === undefined ? 1 : S.stats.spared;
   const friends = Object.keys(S.houses || {}).filter(h => S.houses[h].alive !== false && ['ally', 'vassal'].indexOf(S.houses[h].status) >= 0).length;
   const greyed = Object.keys(S.prov).filter(id => S.prov[id].owner === 'grey').length, all = Object.keys(S.prov).length;
+  const count = (k, one, many) => k + ' ' + (k === 1 ? one : many), owed = Math.round(S.debt.owed || 0), burned = Math.round(S.ashOwn || 0), out = (S.grey && S.grey.quenched) || 0;
   const list = [
-    ['realm', 'The realm', 40 * held.length + 4 * sum(p => p.pop) * share],
-    ['wealth', 'Wealth', clamp(2 * goldIncome(S).total + S.res.gold / 10 - S.debt.owed / 5, 0, 500)],
-    ['people', 'The people', S.estates.commons + S.estates.lords + S.estates.keepers + Math.max(0, 50 - sum(p => p.unrest) / n)],
-    ['name', 'Your name', 3 * S.honor],
-    ['works', 'Great works', 25 * S.works.done.length],
-    ['friends', 'Friends', 40 * friends],
-    ['cold', 'The cold road', Math.max(0, 300 - 2 * S.ashOwn) + 60 * ((S.grey && S.grey.quenched) || 0)],
-    ['land', 'The living land', 20 * (all - greyed)],
+    ['realm', 'The realm', 40 * held.length + 4 * sum(p => p.pop) * share, count(held.length, 'province', 'provinces') + ' of your own, and the people in ' + (held.length === 1 ? 'it' : 'them') + '.'],
+    ['wealth', 'Wealth', clamp(2 * goldIncome(S).total + S.res.gold / 10 - S.debt.owed / 5, 0, 500), 'What comes in, and what was put by' + (owed ? ', less a part of what you owed.' : '.')],
+    ['people', 'The people', S.estates.commons + S.estates.lords + S.estates.keepers + Math.max(0, 50 - sum(p => p.unrest) / n), 'The Commons, the lords and the Keepers, and how quiet your towns were.'],
+    ['name', 'Your name', 3 * S.honor, 'Your honour, which stood at ' + Math.round(S.honor) + '.'],
+    ['works', 'Great works', 25 * S.works.done.length, S.works.done.length ? count(S.works.done.length, 'work', 'works') + ' finished.' : 'None was finished.'],
+    ['friends', 'Friends', 40 * friends, friends ? count(friends, 'house', 'houses') + ' sworn or allied to you.' : 'No house was sworn or allied to you.'],
+    ['cold', 'The cold road', Math.max(0, 300 - 2 * S.ashOwn) + 60 * out, (burned ? 'The Ember you burned came from somebody.' : 'You burned next to nothing.') + (out ? ' ' + count(out, 'Hearth', 'Hearths') + ' you put out.' : '')],
+    ['land', 'The living land', 20 * (all - greyed), count(all - greyed, 'province', 'provinces') + ', yours or not, that the mist didn\'t have.'],
   ];
-  return list.map(x => ({ id: x[0], label: x[1], n: Math.round(x[2]), hidden: x[0] === 'cold' && !revealed(S) }));
+  return list.map(x => ({ id: x[0], label: x[1], n: Math.round(x[2]), note: x[0] === 'cold' && !revealed(S) ? 'It was counted, all the same.' : x[3], hidden: x[0] === 'cold' && !revealed(S) }));
 }
 export function legacy(S, ending) {
   const lines = legacyLines(S), D = difficulty(S), base = lines.reduce((n, l) => n + l.n, 0) * (D.score || 1);
@@ -84,7 +85,7 @@ on('end', (S, x, ev) => {
   S.over = {
     ending: x.ending, win: !!E.win, title: E.title, text: words(S, E.text, c), scene: E.scene || 'ashes', t: S.t, years, span: years === 1 ? 'one year' : years + ' years',
     score: L.score, lines: L.lines, factor: L.factor, bonus: L.bonus, remembered: words(S, REMEMBERED.filter(r => L.score >= r[0])[0][1]),
-    epithet: by ? words(S, by.text) : '', slides, rank: RANKS[Math.max(0, S.rank || 0)].title,
+    epithet: by ? words(S, by.text) : '', oaths: oathInfo(S).filter(o => o.status !== 'open').map(o => ({ title: o.title, to: o.toName || '', status: o.status })).reverse(), slides, rank: RANKS[Math.max(0, S.rank || 0)].title,
     counts: [['Provinces held', heldIds(S).length], ['Oaths kept', st.oathsKept || 0], ['Oaths broken', st.oathsBroken || 0], ['Battles won', st.battlesWon || 0], ['Ember drawn', st.emberSpent || 0], ['Matters judged', st.answers || 0]]
       .map(c => ({ label: c[0], n: c[1] })),
   };

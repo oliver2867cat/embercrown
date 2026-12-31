@@ -1,14 +1,16 @@
 // What the player may order: raising and paying off companies, marching, attacking, and answering those who attack.
-import { action, effect, applyEffect, EFFECTS, say, cue } from '../core.js';
+import { action, custom, on, clamp, effect, applyEffect, EFFECTS, say, cue } from '../core.js';
 import { UNIT } from '../data/units.js';
-import { armyLimits } from '../ledger.js';
+import { LATE, SAY } from '../data/north.js';
+import { armyLimits, lvl, mine } from '../ledger.js';
+import { offer } from './conquest.js';
 import { spendEmber } from '../works.js';
 import { working } from '../council.js';
 import * as BT from '../battle.js';
-import { armiesOf, armyById, dropArmy, firstHeld, goHome, hurt, laySiege, newArmy, newUnit, open, siegeLeft, sweepEmpty } from './armies.js';
+import { armiesOf, armyById, besieged, besiegers, dropArmy, firstHeld, goHome, hurt, laySiege, newArmy, newUnit, open, placesOf, siegeLeft, siegeLength, sweepEmpty } from './armies.js';
 import { cap1, placeOf } from './intel.js';
 import { moveOff, planAttack, planDefence, yours } from './plans.js';
-import { isUnit, pay, price, raiseOff, recruitOff, training } from './recruit.js';
+import { HIRED, isUnit, late, pay, price, raiseOff, recruitOff, training } from './recruit.js';
 import { closePending, decided, openFight, prunePending, settle } from './fight.js';
 
 // ---------------------------------------------------------------------------------------- companies
@@ -16,7 +18,7 @@ const unitIn = (a, u) => a.units.filter(x => x.id === u)[0] || null;
 function hire(S, a, type, ev) {
   const c = price(S, type, a.at), wait = training(S, type);
   pay(S, c, n => spendEmber(S, n, ev, 'recruit', a.at));
-  return { type, xp: S.council && working(S, 'marshal') ? 1 : 0, ready: S.t + wait };
+  return { type, xp: Math.min(2, (S.council && working(S, 'marshal') ? 1 : 0) + (lvl(S.prov[a.at], 'barracks') > 2 ? 1 : 0)), ready: S.t + wait };
 }
 
 action('raise', {
@@ -29,6 +31,13 @@ action('raise', {
 action('recruit', {
   check: (S, a) => recruitOff(S, a.army, a.unit),
   run(S, a, ev) {
+    if (a.unit === HIRED) {
+      const x = armyById(S, a.army);
+      pay(S, price(S, HIRED), () => {});
+      x.units.push(newUnit(S, { type: 'sellswords', xp: 1, until: S.t + LATE.hire.stay, extra: HIRED }));
+      say(ev, 'A captain has taken your gold. His company stays for ' + (LATE.hire.stay === 2 ? 'two' : LATE.hire.stay) + ' seasons.', 'good'); cue(ev, 'coin');
+      return;
+    }
     const x = armyById(S, a.army), u = newUnit(S, hire(S, x, a.unit, ev));
     x.units.push(u);
     const wait = u.ready ? u.ready - S.t : 0;
@@ -54,7 +63,7 @@ action('transfer', {
     if (x === y) return 'That company is in this army already.';
     if (!unitIn(x, a.u)) return 'That company is not in this army.';
     if (x.at !== y.at) return 'The two armies must stand in the same province.';
-    if (y.units.length >= armyLimits(S).size) return 'The other army is full.';
+    if (!unitIn(x, a.u).extra && placesOf(y) >= armyLimits(S).size) return 'The other army is full.';
     return x.moved && !y.moved ? 'These men have marched already this season. They can change armies in the next.' : null;
   },
   run(S, a, ev) {
@@ -70,6 +79,7 @@ action('move', {
   check: (S, a) => moveOff(S, a.army, a.to),
   run(S, a, ev) {
     const x = armyById(S, a.army);
+    if (S.prov[a.to].owner === 'grey') { attack(S, a.army, a.to, 'assault', !!a.auto, ev); return; }          // into the mist
     x.siege = null; x.at = a.to; x.moved = true;
     say(ev, cap1(x.name) + ' has come to ' + placeOf(a.to) + '.', 'neutral'); cue(ev, 'step');
   },
@@ -95,6 +105,7 @@ function attack(S, id, to, mode, auto, ev, both) {
     say(ev, cap1(a.name) + ' has laid siege to ' + placeOf(to) + '. It should yield in ' + (n === 1 ? 'one season.' : n + ' seasons.'), 'good'); cue(ev, 'horn');
     return;
   }
+  if (pl.f.into) { spendEmber(S, pl.f.into, ev, 'mist', to); say(ev, SAY.into, 'warn'); }
   if (a.at !== to) for (const x of [a].concat(pl.f.join.map(j => armyById(S, j)))) x.siege = null;
   openFight(S, Object.assign(pl.f, { takes: pl.takes, gates: pl.gates }), !!auto, ev);
 }
@@ -153,12 +164,60 @@ during('battle.retreat', B => {
 }, S => { BT.begin(S.battle); BT.retreat(S.battle, side(S.battle)); decided(S); });
 during('battle.done', B => (B.res ? null : 'The battle is not settled yet.'), (S, a, ev) => { settle(S, ev); });
 
+// ---------------------------------------------------------------------------------------- the last years: a town sends its young
+// Once for every province: a company of Levy Spears, at once, wherever your army is nearest. It needs no place in it.
+export function callOff(S, p) {
+  const C = LATE.call, x = S.prov[p];
+  if (!x || !mine(S, p)) return 'It is not yours to call on.';
+  if (!late(S)) return 'It has not come to that.';
+  if (x.called) return 'They have sent everybody they could spare.';
+  if (besieged(S, p)) return placeOf(p) + ' is under siege. Its young men cannot get out.';
+  if (x.pop < C.least) return 'There are hardly enough people in ' + placeOf(p) + ' to bake its bread.';
+  return x.unrest >= 60 ? 'They will not come from ' + placeOf(p) + ' while unrest is at 60 or more.' : armiesOf(S, 'player').length ? null : 'You have no army to send them to.';
+}
+export const callInfo = (S, p) => (late(S) && mine(S, p) ? { label: 'Call up its young men', off: callOff(S, p), act: { type: 'callup', p },
+  line: 'One company of Levy Spears, at once, and it needs no place in your army. ' + LATE.call.pop + ',000 people fewer, unrest +' + LATE.call.unrest + ', Commons ' + LATE.call.commons + '. It can be done once.' } : null);
+on('provinceInfo', (S, x) => { if (S.armies) x.I.call = callInfo(S, x.p); });
+action('callup', {
+  check: (S, a) => callOff(S, a.p),
+  run(S, a, ev) {
+    const C = LATE.call, x = S.prov[a.p], l = armiesOf(S, 'player'), to = l.filter(y => y.at === a.p)[0] || l.filter(y => y.at === 'cinderfell')[0] || l[0];
+    x.called = S.t; x.pop = Math.round((x.pop - C.pop) * 100) / 100; x.unrest = clamp(x.unrest + C.unrest, 0, 100);
+    if (S.estates) S.estates.commons = clamp(S.estates.commons + C.commons, 0, 100);
+    to.units.push(newUnit(S, { type: 'spears', extra: 'called' }));
+    say(ev, 'The young of ' + placeOf(a.p) + ' have come to ' + to.name + '. Some of them brought their own spears.', 'warn'); cue(ev, 'horn');
+  },
+});
+
+// ---------------------------------------------------------------------------------------- a day before the walls
+// { do: 'siege', n }: what an answer on the card siege_day does to its clock. The gates open when the outcome has been read.
+const ring = (S, ctx) => { const p = ctx && ctx.p, l = p ? besiegers(S, p).filter(a => a.owner === 'player') : []; return l.filter(a => a.id === ctx.army)[0] || l[0] || null; };
+custom('siege', {
+  valid: e => (e.n === 1 || e.n === -1 || e.n === 'open' || e.n === 'lift' ? null : 'siege: n must be -1, 1, open or lift'),
+  describe(S, e, ctx) {
+    const a = ring(S, ctx), left = a ? siegeLeft(S, a) : 2;
+    return e.n === 'open' || (e.n === -1 && left <= 1) ? { text: 'The gate stands open', tone: 'good', icon: 'fort' } : e.n === 'lift' ? { text: 'The siege ends, and your army goes home', tone: 'bad', icon: 'fort' }
+      : e.n < 0 ? { text: 'The siege ends a season sooner', tone: 'good', icon: 'hourglass' } : { text: 'The siege lasts a season longer', tone: 'bad', icon: 'hourglass' };
+  },
+  apply(S, e, ctx) {
+    const a = ring(S, ctx);
+    if (!a) return;
+    const all = besiegers(S, a.siege.p).filter(x => x.owner === 'player'), need = siegeLength(S, a.siege.p, 'player');
+    if (e.n === 'lift') { for (const x of all) { goHome(S, x); x.moved = true; } return; }
+    for (const x of all) { if (e.n !== 'open') x.siege.turns -= e.n; if (e.n === 'open' || x.siege.turns >= need) x.siege.open = true; }
+  },
+});
+on('outcomeRead', (S, x, ev) => {
+  if (!S.armies || S.over) return;
+  for (const a of armiesOf(S, 'player')) if (a.siege && a.siege.open) { const p = a.siege.p; if (S.prov[p].owner !== 'player') { offer(S, p); say(ev, placeOf(p) + ' has opened its gates to you.', 'good'); } delete a.siege.open; }
+});
+
 // ---------------------------------------------------------------------------------------- what cards give and take
 const many = (n, type) => (n === 1 ? cap1(UNIT[type].one) : n + ' companies of ' + UNIT[type].name);
 // New men go to an army with room for them, at home if they can; an army is made for them if there is none.
 export function join(S, list) {
   for (const u of list) {
-    const l = armiesOf(S, 'player'), L = armyLimits(S), room = l.filter(a => a.units.length < L.size).sort((a, b) => (open(S, 'player', b.at) ? 1 : 0) - (open(S, 'player', a.at) ? 1 : 0) || a.units.length - b.units.length)[0], home = firstHeld(S);
+    const l = armiesOf(S, 'player'), L = armyLimits(S), room = l.filter(a => placesOf(a) < L.size).sort((a, b) => (open(S, 'player', b.at) ? 1 : 0) - (open(S, 'player', a.at) ? 1 : 0) || a.units.length - b.units.length)[0], home = firstHeld(S);
     if (room) room.units.push(newUnit(S, u)); else if ((l.length < L.armies || !l.length) && home) newArmy(S, { owner: 'player', at: home, units: [u] }); else if (l.length) l[0].units.push(newUnit(S, u));
   }
 }

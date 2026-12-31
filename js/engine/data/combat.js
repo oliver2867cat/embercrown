@@ -38,8 +38,8 @@ export const TYPES = {
   rangers:    { name: 'Hollin Rangers',  men: 70,  atk: 7,  def: 7,  arm: 1.0, shield: 0, mis: 13, range: 55, reload: 22, chg: 0,  brc: 0.10, spd: 4.6, mor: 70, sta: 0.9, cls: 'rng', val: 140, muster: 18, evade: 2, woodcraft: 1 },
   sellswords: { name: 'Sellswords',      men: 100, atk: 12, def: 13, arm: 1.5, shield: 1, mis: 0,  range: 0,  reload: 0,  chg: 5,  brc: 0.60, spd: 3.8, mor: 68, sta: 1.0, cls: 'inf', val: 110, muster: 18, paid: 1, anticav: 1.3 },
   // The Hollowed. No morale, never rout, strength falls in step with numbers, fall apart at 20 percent.
-  drifters:   { name: 'Drifters',        men: 160, atk: 4,  def: 4,  arm: 0.8, shield: 0, mis: 0,  range: 0,  reload: 0,  chg: 0,  brc: 0.30, spd: 2.4, mor: 0,  sta: 0,   cls: 'hol', val: 50, muster: 14 },
-  ashbound:   { name: 'Ashbound',        men: 100, atk: 9,  def: 13, arm: 1.8, shield: 0, mis: 0,  range: 0,  reload: 0,  chg: 0,  brc: 0.50, spd: 2.4, mor: 0,  sta: 0,   cls: 'hol', val: 120, muster: 14 },
+  drifters:   { name: 'Drifters',        men: 160, atk: 4.6,  def: 4,  arm: 0.8, shield: 0, mis: 0,  range: 0,  reload: 0,  chg: 0,  brc: 0.30, spd: 2.4, mor: 0,  sta: 0,   cls: 'hol', val: 50, muster: 14 },
+  ashbound:   { name: 'Ashbound',        men: 100, atk: 10.5,  def: 13, arm: 1.8, shield: 0, mis: 0,  range: 0,  reload: 0,  chg: 0,  brc: 0.50, spd: 2.4, mor: 0,  sta: 0,   cls: 'hol', val: 120, muster: 14 },
   hushed:     { name: 'The Hushed',      men: 50,  atk: 3,  def: 6,  arm: 1.0, shield: 0, mis: 0,  range: 0,  reload: 0,  chg: 0,  brc: 0.00, spd: 2.2, mor: 0,  sta: 0,   cls: 'hol', val: 90, muster: 14, pall: 1 },
 };
 
@@ -54,7 +54,7 @@ export const K = {
   MELEE: 1.0,          // men per second killed when atk == def at full strength
   STR_FLOOR: 0.5,      // a formed unit keeps this share of its punch however thin it gets
   HOLD_ATK: 0.65, HOLD_DEF: 1.25, HOLD_MOR: 1.0, HOLD_FAT: 0.7, BRACE_SET: 15, SHIELD: 2.0,
-  PRESS_ATK: 1.3, PRESS_DEF: 0.9, PRESS_T: 60, PRESS_SHOCK: 6, PRESS_REBUFF: 10, MOMENTUM_T: 40,
+  PRESS_ATK: 1.3, PRESS_DEF: 0.9, PRESS_T: 60, PRESS_SHOCK: 6, CLOSE_RANKS: 20, UP_AGAIN: 40, PRESS_REBUFF: 10, MOMENTUM_T: 40,
   FALL_DEF: 0.7, ROUT_DEF: 0.5, WAVER_ATK: 0.8, DISORDER_ATK: 0.75,
   FLANK_DEF: 0.8, FLANK_SPLIT: 0.3, FLANK_SHOCK: 8, FLANK_DRAIN: 1.0, WHEEL_T: 40,
   // charge
@@ -64,11 +64,11 @@ export const K = {
   RANGED: 0.12, ENGINE_SHOCK: 2, LOOSE_MULT: 2, LOOSE_SHOCK: 4, LOOSE_SHOCK_EXTRA: 2, SUPPRESS_T: 30,
   INTO_MELEE: 0.5, LOOSE_INTO_MELEE: 0.6, ENFILADE: 0.6, CHARGING_TARGET: 1.25, COLUMN: 1.25,
   // morale
-  M_CAS: 1.6, M_WIN: 0.4, WAVER: 25, PANIC: 0.35, WAVER_BREAK: 0.06, REGEN: 2.0, REGEN_RESERVE: 1.0, RESERVE_CAP: 0.5, REGEN_AFTER_MELEE: 20, REGEN_AFTER_SHOT: 30,
+  M_CAS: 1.6, M_WIN: 0.4, WAVER: 25, SHAKY: 14 /* below this they may run at any moment */, PANIC: 0.25, CALM_T: 80 /* after a rally, words from the other side do half as much */, WAVER_BREAK: 0.08, REGEN: 2.0, REGEN_RESERVE: 1.0, RESERVE_CAP: 0.5, REGEN_AFTER_MELEE: 20, REGEN_AFTER_SHOT: 30,
   CAP_FLOOR: 0.4, RANKS_BEHIND: 0.85, BANNER: 0.8,
-  ROUT_SAME: 8, ROUT_ADJ: 5, ROUT_FAR: 2, THEY_RUN: 8, THEY_RUN_FAR: 2,
-  RALLY: 12, RALLY_BACK: 0.3, COURAGE: 10, COURAGE_T: 50,
-  SPENT_AT: 75, SPENT_DRAIN: 0.4, PAID_AT: 0.6, PAID_DRAIN: 1.0, GREY_COLD: 0.3, PALL_DRAIN: 0.4, PALL_SHOCK: 12, PALL_FAT: 10, SURGE_T: 60, SURGE_ATK: 1.5,
+  ROUT_SAME: 5, ROUT_ADJ: 3, ROUT_FAR: 1, THEY_RUN: 8, THEY_RUN_FAR: 2,
+  RALLY: 15, RALLY_BACK: 0.3, COURAGE: 14, COURAGE_T: 60,
+  SPENT_AT: 75, SPENT_DRAIN: 0.4, PAID_AT: 0.6, PAID_DRAIN: 1.0, GREY_COLD: 0.5, PALL_DRAIN: 0.4, PALL_SHOCK: 12, PALL_FAT: 10, SURGE_T: 60, SURGE_ATK: 1.5,
   // fatigue per second
   F_MARCH: 0.6, F_CHARGE: 2.5, F_MELEE: 1.0, F_SHOOT: 0.3, F_REST: 2.0, F_RESERVE: 3.0, F_PRESS: 2.0,
   F_ATK: 0.30, F_DEF: 0.15, F_SPD: 0.25,
@@ -78,16 +78,27 @@ export const K = {
   // army
   COLUMN_ATK: 0.03, COLUMN_MAX: 0.6,   // attack for every company still waiting behind the field
   BASE: 8, BASE_DRAIN: 1.0,            // an enemy front this close to your baseline costs every unit on the field this much morale a second
-  // captains' initiative: a player's side acts for itself after OWN_AFTER ticks without an order, at most once every OWN_EVERY
-  OWN_AFTER: 100, OWN_EVERY: 60, OWN_BAR: 0.8,
-  BREAK_AT: 0.35, STAND_AT: 0.15, GREY_EBB: 0.3, DAY_FIELD: 2400, DAY_WALL: 1800, DAY_STAND: 3000, DAY_EACH: 50, PLUG_T: 30, REST_T: 200, REST_HORSE: 150, READ_BONUS: 3, COMMIT_SPD: 1.3, COMMIT_WING_DELAY: 15,
+  // when a side is beaten (see end.js): it stands on fewer than HELD steady lanes, has nobody fresh left to send, and its strength is
+  // under its breaking point, for GOING ticks together. Whoever brings one of the three back in that time has saved the day.
+  HELD: 2, GOING: 50, STANDING: 0.03 /* and while it is not beaten its strength never shows less than its breaking point and this */, BREAK_GAP: 25 /* ticks between two companies that run on one side */, HEART_LOW: 0.3 /* a company at the end of its courage counts for this much of itself */, HEART_FULL: 0.6 /* of its best: from here on it counts whole */,
+  // a lane nobody holds: the support steps up at once, the next reserve walks in unasked after PLUG_T
+  BREAK_AT: 0.35, STAND_AT: 0.08, GREY_EBB: 0.24, DAY_FIELD: 2400, DAY_WALL: 1700, DAY_STAND: 3000, DAY_EACH: 50, PLUG_T: 40, RELIEVE_T: 10, REST_T: 200, REST_HORSE: 150, READ_BONUS: 2, MET_BACK: 1, COMMIT_SPD: 1.3, COMMIT_WING_DELAY: 15,
   // spells and drake
   FIRE_FRONT: 0.15, FIRE_SUPPORT: 0.10, FIRE_MIN: 8, FIRE_SHOCK: 14, FIRE_SHOCK_SUP: 8, FIRE_HORSE: 10, FIRE_MISS: 0.25, FIRE_HOLLOW: 1.5, GREY_ANSWER: 40, GREY_ANSWER_T: 150, FIRE_SPILL: 0.3, FIRE_CAST: 20, FIRE_BURN: 60,
   WARD_T: 100, WARD_MIS: 0.3, WARD_FIRE: 0.25, WARD_CHARGE: 0.7,
   DRAKE_FRONT: 0.15, DRAKE_SUPPORT: 0.10, DRAKE_SHOCK: 8, DRAKE_SHOCK_SUP: 5, DRAKE_CD: 300, DRAKE_CAST: 60, DRAKE_STING: 0.6,
   SPELL_CD: 150,
   // commander
-  HAZ_LANE_BREAK: 0.25, HAZ_VOLLEY: 0.04, HAZ_VOLLEY_EXPOSED: 0.15, HAZ_FIRE: 0.08, EXPOSED_T: 60, RALLY_PRESSED: 0.5, STRUCK_SHOCK: 12, STRUCK_REGEN: 0.5,
+  // openings: for a few seconds a company is not ready for a blow. Who strikes then strikes harder
+  OPEN_DEF: 0.75, OPEN_T: 40, OPEN_SHOCK: 6, OPEN_LOSS: 0.04, REST_FAT: 20, REST_MOR: 5, SKIRMISH: 2.6, SKIRMISH_SHOCK: 7, CAUGHT: 0.1, CAUGHT_SHOCK: 10, HUNT_LOSS: 0.15, HUNT_SHOCK: 12, HUNT_PAID: 0.15, CAPTAIN_MOR: 10, CAPTAIN_HIT: 0.4, BRAVE_T: 70, BRAVE_ATK: 1.2,
+  MASS_SHOCK: 6, TRAP_T: 60, TRAP_SHOCK: 14, TRAP_LOSS: 0.06, FEINT_COOL: 6, DRUMS_SHOCK: 7, DRUMS_SUPPORT: 3, CLOSE_LOSS: 0.05, CLOSE_SHOCK: 7, CROWD_SHOCK: 6,
+  // walls: pitch from above, a sally, ladders and the ram
+  BREACH_LOSS: 0.1, BREACH_FEAR: 13, PITCH_LOSS: 0.07, PITCH_SHOCK: 8, SALLY_GATE: 0.35, SALLY_SHOCK: 11, SALLY_LOSS: 0.06, CLIMB_T: 100, CLIMB_SHOCK: 6, RAM_HIT: 0.3,
+  // a gate that breaks is open for GATE_T: both sides feel it, a charge through it counts for more, and the yard behind it is a second line
+  GATE_CRACKS: 0.5, CRACK_SHOCK: 4, GATE_T: 140, GATE_STUN: 30, GATE_SHOCK: 6, GATE_SHUT: [8, 14], GATE_LIFT: 8, GATE_CHARGE: 1.8, GATE_LOSS: 0.08, YARD_DEF: 1.3, YARD_CHARGE: 0.6, YARD_DEPTH: 15, COME_ON: 25,
+  // the last stand: a lane that nobody holds for LOST_T is lost; a wave that has only WAVE_LEFT of itself left stops, and the next comes WAVE_T later
+  LOST_T: 45, LANE_LOST: 10, LANES_LOST: 2, WAVE_T: 80, WAVE_LEFT: 0.35, WAVE_DEPTH: 14, HELP_LIFT: 6, STAND_EBB: 0.25, STAND_BREATH: 45,
+  HAZ_LANE_BREAK: 0.18, HAZ_VOLLEY: 0.04, HAZ_VOLLEY_EXPOSED: 0.15, HAZ_FIRE: 0.08, EXPOSED_T: 60, RALLY_PRESSED: 0.5, STRUCK_SHOCK: 12, STRUCK_REGEN: 0.5,
 };
 
 // Orders: Command cost and cooldown (ticks). scope 'lane' cooldowns are per lane, 'army' are global.
@@ -122,20 +133,20 @@ export const WEATHER = {
 
 // Walls. Index = fort level. hp per wall section (the centre gate has GATE of it).
 export const WALL = {
-  HP: [0, 60, 120, 200], GATE: 0.75,
-  ESCALADE: [1, 0.6, 0.45, 0.32],     // attacker melee multiplier while the section stands
-  DEF: [1, 1.15, 1.3, 1.45],          // defender defence multiplier on a standing section
+  HP: [0, 60, 105, 170], GATE: 0.75,
+  ESCALADE: [1, 0.63, 0.66, 0.58], INSIDE: 0.3,     // attacker melee multiplier while the section stands; what is left of that once the gate is gone and there are stairs
+  DEF: [1, 1.12, 1.15, 1.22],          // defender defence multiplier on a standing section
   ARM: [1, 1.3, 1.6, 2.0],            // defender missile resistance multiplier on a standing section
-  MIS: 1.25, RANGE: 10, MOR: 0.7,     // defenders shoot harder and further, and lose heart slower
-  ENGINE: 18, RAM: 1.5, PICKS: 0.5, GREY: 3,   // wall damage: per engine shot at full crew, per second at the gate, per second at a wall
+  MIS: 1.25, RANGE: 10, MOR: 0.9,     // defenders shoot harder and further, and lose heart slower
+  ENGINE: 18, RAM: 1.9, PICKS: 0.7, GREY: 2.3,   // wall damage: per engine shot at full crew, per second at the gate, per second at a wall
   RUBBLE_DEF: 1.1, BREACH_SHOCK: 10, FIRE_GATE: 20, FIRE_PALISADE: 30, UNOPPOSED: 5,
 };
 
 // Difficulty: 0 story, 1 standard, 2 iron (S.opts.difficulty).
 export const DIFF = [
-  { id: 'story',    windup: 1.4,  regen: 0.8,  noise: 0.5,  blunder: 0.25, react: 30, playerMor: 8 },
-  { id: 'standard', windup: 1.0,  regen: 1.55, noise: 0.25, blunder: 0.10, react: 18, playerMor: 0 },
-  { id: 'iron',     windup: 0.75, regen: 1.7,  noise: 0.10, blunder: 0.0,  react: 10, playerMor: 0 },
+  { id: 'story',    windup: 1.4,  regen: 0.8,  noise: 0.5,  blunder: 0.25, react: 30, breath: 50, playerMor: 8 },
+  { id: 'standard', windup: 1.0,  regen: 1.1, noise: 0.25, blunder: 0.10, react: 18, breath: 30, playerMor: 0 },
+  { id: 'iron',     windup: 0.75, regen: 1.35,  noise: 0.10, blunder: 0.0,  react: 10, breath: 15, playerMor: 0 },
 ];
 
 // Enemy intents: wind-up in ticks at standard difficulty, Command cost (paid when the telegraph starts).
@@ -144,33 +155,69 @@ export const INTENT = {
   press:   { wind: 40, cost: 3 },
   recharge: { wind: 20, cost: 3 },
   volley:  { wind: 35, cost: 2 },
-  hold:    { wind: 15, cost: 2 },
+  hold:    { wind: 15, cost: 2, quiet: 1 },    // quiet: done without a word, because there is no answer to it
   fall:    { wind: 20, cost: 2 },
   reserve: { wind: 20, cost: 3 },
   strike:  { wind: 20, cost: 3 },
   rally:   { wind: 30, cost: 3 },
   allout:  { wind: 60, cost: 6 },
   firestorm: { wind: 50, cost: 0 },
-  ward:    { wind: 20, cost: 0 },
-  courage: { wind: 20, cost: 0 },
+  ward:    { wind: 20, cost: 0, quiet: 1 },
+  courage: { wind: 20, cost: 0, quiet: 1 },
   drake:   { wind: 60, cost: 0 },
   surge:   { wind: 50, cost: 3 },
   pall:    { wind: 50, cost: 3 },
+  // openings: they are not ready for a blow, and will be stronger if none comes
+  relief:  { wind: 40, cost: 3 },
+  tired:   { wind: 45, cost: 1 },
+  still:   { wind: 45, cost: 2 },
+  hunt:    { wind: 45, cost: 3 },
+  skirmish: { wind: 45, cost: 2 },
+  captain: { wind: 45, cost: 2 },
+  mass:    { wind: 50, cost: 3 },
+  // tricks and threats
+  feint:   { wind: 35, cost: 2 },
+  drums:   { wind: 40, cost: 2 },
+  close:   { wind: 40, cost: 3 },
+  crowd:   { wind: 50, cost: 2 },
+  // round a wall
+  pitch:   { wind: 45, cost: 2 },
+  sally:   { wind: 40, cost: 3 },
+  ladders: { wind: 45, cost: 3 },
+  ram:     { wind: 50, cost: 3 },
+  breach:  { wind: 45, cost: 1 },      // the gate has gone: they come in
+  yard:    { wind: 40, cost: 1 },      // the gate has gone: they run back to the yard, or close the gap
+  gap:     { wind: 45, cost: 1 },
+};
+// The orders that strike into an opening: given in its lane while it lasts, they call the move off.
+export const STRIKES = {
+  relief: ['charge'], tired: ['charge'], still: ['charge'], skirmish: ['charge', 'loose'], captain: ['charge', 'loose'], mass: ['charge'], rally: ['charge'], sally: ['charge'],
+  yard: ['charge', 'loose'], gap: ['charge', 'loose'],
+  drums: ['rally', 'courage'], close: ['fall'], pitch: ['fall'], crowd: ['reserve'], hunt: ['reserve', 'loose'], ladders: ['loose', 'reserve'], ram: ['loose', 'firestorm', 'reserve'],
 };
 
 // Personalities: multipliers on the intent utilities, and the Resolve at which they quit the field (0 = never).
 export const PERSONA = {
-  captain: { charge: 1.0, press: 1.0, volley: 1.0, hold: 1.0, fall: 0.6, reserve: 1.0, rally: 1.0, allout: 0.8, spell: 1.0, quit: 0 },
-  bully:   { charge: 1.3, press: 1.4, volley: 0.7, hold: 0.5, fall: 0.2, reserve: 1.2, rally: 0.6, allout: 1.5, spell: 1.0, quit: 0, infCharge: 1, rash: 1 },
-  banker:  { charge: 0.8, press: 0.9, volley: 1.2, hold: 1.4, fall: 1.0, reserve: 1.2, rally: 1.2, allout: 0.4, spell: 1.0, quit: 0.55 },
-  proud:   { charge: 1.5, press: 1.2, volley: 0.9, hold: 0.8, fall: 0.3, reserve: 1.1, rally: 1.0, allout: 1.2, spell: 1.0, quit: 0 },
-  hunter:  { charge: 0.6, press: 0.7, volley: 1.6, hold: 1.2, fall: 1.5, reserve: 1.0, rally: 1.0, allout: 0.3, spell: 1.0, quit: 0.5, feint: 1 },
-  zealot:  { charge: 1.0, press: 1.3, volley: 1.0, hold: 0.8, fall: 0.1, reserve: 1.0, rally: 1.3, allout: 1.3, spell: 1.6, quit: 0 },
-  reaver:  { charge: 1.4, press: 1.1, volley: 0.8, hold: 0.6, fall: 0.8, reserve: 1.0, rally: 0.7, allout: 1.0, spell: 1.0, quit: 0.6, infCharge: 1 },
-  stonekin:{ charge: 1.0, press: 1.3, volley: 0.8, hold: 1.5, fall: 0.3, reserve: 1.0, rally: 1.0, allout: 0.8, spell: 1.0, quit: 0, infCharge: 1 },
-  grey:    { charge: 0, press: 0, volley: 0, hold: 0, fall: 0, reserve: 1.5, rally: 0, allout: 0, spell: 0, quit: 0, grey: 1 },
+  captain: { charge: 1.0, press: 1.0, volley: 1.0, hold: 1.0, fall: 0.6, reserve: 1.0, rally: 1.0, allout: 0.8, spell: 1.0, feint: 0.6, drums: 0.8, captain: 0.9, mass: 1.0, quit: 0 },
+  bully:   { charge: 1.3, press: 1.4, volley: 0.7, hold: 0.5, fall: 0.2, reserve: 1.2, rally: 0.6, allout: 1.5, spell: 1.0, feint: 0, drums: 1.3, captain: 1.2, mass: 1.2, quit: 0, infCharge: 1, rash: 1 },
+  banker:  { charge: 0.8, press: 0.9, volley: 1.2, hold: 1.4, fall: 1.0, reserve: 1.2, rally: 1.2, allout: 0.4, spell: 1.0, feint: 0.9, drums: 0.5, captain: 0.4, mass: 1.0, quit: 0.55 },
+  proud:   { charge: 1.5, press: 1.2, volley: 0.9, hold: 0.8, fall: 0.3, reserve: 1.1, rally: 1.0, allout: 1.2, spell: 1.0, feint: 0.8, drums: 0.7, captain: 1.3, mass: 1.1, quit: 0 },
+  hunter:  { charge: 0.6, press: 0.7, volley: 1.6, hold: 1.2, fall: 1.5, reserve: 1.0, rally: 1.0, allout: 0.3, spell: 1.0, feint: 1.5, drums: 0.4, captain: 0.6, mass: 0.8, quit: 0.5 },
+  zealot:  { charge: 1.0, press: 1.3, volley: 1.0, hold: 0.8, fall: 0.1, reserve: 1.0, rally: 1.3, allout: 1.3, spell: 1.6, feint: 0.2, drums: 1.4, captain: 1.1, mass: 1.0, quit: 0 },
+  reaver:  { charge: 1.4, press: 1.1, volley: 0.8, hold: 0.6, fall: 0.8, reserve: 1.0, rally: 0.7, allout: 1.0, spell: 1.0, feint: 1.1, drums: 1.2, captain: 0.8, mass: 0.9, quit: 0.6, infCharge: 1 },
+  stonekin:{ charge: 1.0, press: 1.3, volley: 0.8, hold: 1.5, fall: 0.3, reserve: 1.0, rally: 1.0, allout: 0.8, spell: 1.0, feint: 0.2, drums: 1.0, captain: 0.9, mass: 1.0, quit: 0, infCharge: 1 },
+  grey:    { charge: 0, press: 0, volley: 0, hold: 0, fall: 0, reserve: 1.5, rally: 0, allout: 0, spell: 0, feint: 0, drums: 1, captain: 0, mass: 0, quit: 0, grey: 1 },
 };
 
+// The last stand (north/last.js lays it out, battle/auto.js weighs it). Times in ticks; waves are shares of all who come.
+// hold: how often the captains hold it, by readiness, straight lines between the points: the labels in data/north.js say this in
+// words. The rest of what was prepared is seen on the field: tire is what bread does, stout what walls and watch do.
+export const STAND = {
+  waves: [0.26, 0.32, 0.42], at: [850, 1700], last: 2750,
+  hold: [[0, 0.01], [30, 0.03], [40, 0.12], [50, 0.3], [60, 0.45], [70, 0.6], [80, 0.77], [90, 0.88], [100, 0.95]],
+  tire: [1.3, -0.6], stout: [1.2, 2], friends: [380, 1000, 1600], own: [420, 960, 1520], folk: [1000, 1620], lastlight: 460, folkMen: 80, folkAt: [6, 10],
+  fit: { c: 11.14, me: 7.81, foe: 6.56, n: -8.1, stout: 1.64, late: 0.78, first: -3.3, nl: 0.97, me2: 0.61, late2: 1.68, mel: -0.73, men: -0.95, wall: [-2.24, 0, 1.22, 2.54], grim: [7.27, 2.3] }, grim: [0.15, 90], guard: 0.4,
+};
 export const FORMS = ['shield', 'hammer', 'horns', 'deep'];
 
 // Commanders. skill 1 to 5 (3 is ordinary): Command at the start and its flow. Traits: what each does is told in

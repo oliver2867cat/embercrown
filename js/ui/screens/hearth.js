@@ -4,7 +4,7 @@ import { ask } from '../../engine-entry.js';
 import { sheet, command, dialogDef, dispatch, render, saveU, closeSheets, S, U } from '../app.js';
 import { audio } from '../audio.js';
 import { burst, calm } from '../fx.js';
-import { say as esc, curly, num, hero, medal, section, btn, foot, chips, effectRows, icon, seal, sigil, radio, para, plural, countWord } from '../dom.js';
+import { say as esc, curly, num, signed, hero, medal, section, btn, foot, chips, effectRows, icon, seal, sigil, radio, para, plural, countWord } from '../dom.js';
 
 const FACE = { calm: 'clear' };                    // where the rules' mark is an estate and not a drawing
 const info = () => ask('miraclesInfo', null, S);
@@ -41,8 +41,10 @@ function tally(I) {
 export function hearthScreen() {
   const I = info();
   if (!I) return '';
+  // the bar at the top says what is left when the Emberguard have had theirs, and this must be the same figure
+  const L = ask('ledger', null, S), gain = L && L.ember ? Math.round(L.ember.net) : I.gain;
   const w = ask('councilInfo', [], S).filter(c => c.seat === 'warden')[0], keeper = w && !w.vacant ? w.name : null;
-  const head = '<h1>The Hearth of Cinderfell</h1>' + bowl(I) + '<button type="button" class="hearth-have" data-u="sheet:account:ember"><b>' + num(I.ember) + '</b> Ember, <span class="' + (I.gain > 0 ? 'good' : '') + '">+' + I.gain + ' a season</span></button>' +
+  const head = '<h1>The Hearth of Cinderfell</h1>' + bowl(I) + '<button type="button" class="hearth-have" data-u="sheet:account:ember"><b>' + num(I.ember) + '</b> Ember, <span class="' + (gain > 0 ? 'good' : gain < 0 ? 'bad' : '') + '">' + signed(gain) + ' this season</span></button>' +
     (I.price ? '<p class="ash"><b>Ash ' + num(I.price.own) + '</b><span>' + esc(I.price.text) + '</span></p>' : '');
   return hero({ scene: 'hearth', cls: 'hearth-hero', live: true, html: head }) +
     '<div class="keeper">' + seal('warden', { size: 44, broken: !keeper }) + '<p>' + (keeper ? '<b>' + esc(keeper) + '</b> keeps the fire. ' : 'Nobody keeps the fire now. ') + (I.limit ? '<em>' + esc(I.limit) + '</em>' : keeper ? 'Ask, and it is done.' : '') + '</p></div>' +

@@ -5,14 +5,20 @@
 /* the bars throw a little shadow on the table, so nothing on it runs hard into their edges */
 .mapscreen::before, .mapscreen::after { content: ""; position: absolute; inset: 0 0 auto; height: 26px; background: linear-gradient(180deg, rgba(5, 7, 10, 0.72), rgba(5, 7, 10, 0)); }
 .mapscreen::after { inset: auto 0 0; height: 40px; background: linear-gradient(0deg, rgba(5, 7, 10, 0.78), rgba(5, 7, 10, 0)); }
-.mc { position: absolute; right: 8px; bottom: calc(var(--panel, 0px) + 12px); z-index: 1; display: flex; flex-direction: column; border-radius: var(--radius-2); overflow: hidden; pointer-events: auto;
-  background: rgba(16, 21, 28, 0.90); box-shadow: inset 0 0 0 1px var(--line-1), var(--rim-cold), var(--shadow-2); }
-.mc[hidden], .mp[hidden] { display: none; }
-.mc .icon-btn { border-radius: 0; box-shadow: inset 0 1px 0 var(--line-1); }
+.mc { position: absolute; right: 8px; top: 8px; z-index: 1; display: flex; border-radius: var(--radius-2); overflow: hidden; pointer-events: auto;
+  background: rgba(16, 21, 28, 0.86); box-shadow: inset 0 0 0 1px var(--line-1), var(--rim-cold), var(--shadow-2); }
+.mc[hidden], .mp[hidden], .mn[hidden] { display: none; }
+.mc .icon-btn { border-radius: 0; box-shadow: inset 1px 0 0 var(--line-1); }
 .mc .icon-btn:first-child { box-shadow: none; }
 .mc .spent { color: var(--ink-4); }
-.mc.square { flex-direction: row; }
-.mc.square .icon-btn { box-shadow: inset 1px 0 0 var(--line-1); }
+/* the seasons that are left, and how ready you are for the end of them */
+.mn { position: absolute; left: 8px; top: 8px; z-index: 1; pointer-events: auto; }
+.mn button { display: block; min-width: 132px; min-height: 44px; padding: 4px 12px 6px; text-align: left; border-radius: var(--radius-2); background: rgba(16, 21, 28, 0.90); box-shadow: inset 0 0 0 1px rgba(157, 187, 212, 0.34), var(--shadow-2); }
+.mn button:active { background: var(--stone-3); }
+.mn b { display: block; font: 600 14px/18px var(--font-body); color: var(--ink-1); }
+.mn span { display: block; font: var(--type-small); line-height: 16px; color: var(--frost); }
+.mn i { display: block; height: 2px; margin-top: 3px; border-radius: 1px; background: rgba(157, 187, 212, 0.22); }
+.mn i i { margin: 0; background: var(--frost); }
 .mp { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 2; pointer-events: auto; padding: 8px 12px 12px; border-radius: var(--radius-2); background: linear-gradient(180deg, var(--stone-2), #11161e);
   box-shadow: inset 0 0 0 1px var(--line-1), var(--rim-cold), var(--rim-ember), var(--shadow-3); }
 .mp.rise { animation: mp-rise var(--dur-base) var(--ease-out); }
@@ -40,11 +46,13 @@
 .mp-dest { flex: none; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 10px; font: var(--type-ui); color: var(--ink-1); text-align: left; }
 .mp-dest + .mp-dest { box-shadow: inset 0 1px 0 var(--line-1); }
 .mp-dest > span { flex: 1; min-width: 0; }
+.mp-dest.mist .row-go { color: var(--frost); }
 .mp-dest em { font: var(--type-small); font-style: normal; color: var(--ink-3); }
 .mp-dest.attack .row-go, .mp-dest.siege .row-go { color: var(--bad); }
 .mp-dest.on { background: var(--stone-3); }
-.mp-dest.on .ring::after { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, var(--ember-200), var(--ember-500) 70%); box-shadow: var(--glow-1); }
 .mp-dest[aria-disabled="true"] { color: var(--ink-3); }
+/* once a place is picked, a short phone gives the room to the map */
+@media (max-height: 740px) { .mp.picked .mp-dests { max-height: 88px; } }
 .tiny .mp { padding: 4px 10px 10px; }
 .tiny .mp-head { min-height: 44px; }
 .tiny .mp-names h2 { font: var(--type-title-s); }

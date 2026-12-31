@@ -23,8 +23,13 @@ export function newUnit(S, x) {
   const type = typeof x === 'string' ? x : x.type, u = { id: uid(S, 'u'), type, men: clamp(Math.round((x && x.men) || fullMen(type)), 1, fullMen(type)), xp: (x && x.xp) || 0 };
   if (x && x.ready > S.t) u.ready = x.ready;
   if (x && x.until !== undefined) u.until = x.until;
+  if (x && x.extra) u.extra = x.extra;                       // 'hired' or 'called': takes no place in an army
   return u;
 }
+
+// companies that take up a place in an army. Hired captains and the young of the towns, in the last years, do not.
+export const placesOf = a => a.units.filter(u => !u.extra).length;
+export const extrasOf = (S, k) => armiesOf(S, 'player').reduce((n, a) => n + a.units.filter(u => u.extra === k).length, 0);
 
 // ---------------------------------------------------------------------------------------- armies
 const all = S => S.armies || [];
@@ -34,15 +39,17 @@ export const armiesAt = (S, p) => all(S).filter(a => a.at === p);
 export const fieldMV = S => armiesOf(S, 'player').reduce((n, a) => n + mv(fighters(S, a)), 0);
 export const count = (S, owner) => armiesOf(S, owner).reduce((n, a) => n + (a.vanish ? 0 : a.units.length), 0);
 
+// Behind walls that have been shut in for some seasons, fewer can still stand on them.
+export const thinned = (S, p) => { const t = armiesAt(S, p).reduce((n, a) => (a.siege && a.siege.p === p ? Math.max(n, a.siege.turns) : n), 0); return 1 - Math.min(WAR_NUM.hungerMost, WAR_NUM.hunger * Math.max(0, t)); };
 // The militia of a province as companies. They have no id: nobody writes their losses down, and they are whole again next time.
 // Steep ground, a pass and a watchtower do not make a man stronger. They give more people the time and the place to stand, so
 // on the field they are more spears; the walls themselves the battlefield knows (battle.md).
 export function garrisonUnits(S, p) {
   const pr = S.prov[p], out = [];
   if (!pr || pr.owner === 'grey') return out;
-  const g = garrisonOf(S, p, pr), one = type => out.push({ id: null, type, men: UNIT[type].men, xp: 0 });
+  const g = garrisonOf(S, p, pr), hungry = thinned(S, p), one = type => out.push({ id: null, type, men: Math.round(UNIT[type].men * hungry), xp: 0 });
   for (const type of ['spears', 'menatarms', 'archers']) for (let i = 0; i < g[type]; i++) one(type);
-  for (let i = Math.round((garrisonMV(S, p, pr) / (1 + 0.4 * pr.fort) - mv(out)) / UNIT.spears.mv); i > 0; i--) one('spears');
+  for (let i = Math.round((garrisonMV(S, p, pr) / (1 + 0.4 * pr.fort) - mv(out) / hungry) / UNIT.spears.mv); i > 0; i--) one('spears');
   return out;
 }
 

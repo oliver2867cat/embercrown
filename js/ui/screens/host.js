@@ -13,6 +13,13 @@ const H = () => ask('hostInfo', null, S);
 const army = id => ask('armyInfo', null, S, id);
 const GRADE = { green: 0, trained: 1, veteran: 2, elite: 3 };
 const pay = u => [u.gold ? whole(u.gold) + ' gold' : '', u.grain ? whole(u.grain) + ' grain' : '', u.ember ? whole(u.ember) + ' Ember' : ''].filter(Boolean).join(' and ') + ' a season';
+// how many companies, and how many it may have. One that has more than its share (a gift, a lost title) is said to have, not shown as "8 of 7".
+// Hired companies and called-up young men need no place: they are named beside the count, not in it.
+const held = a => (a.places === undefined ? a.n : a.places), extra = a => a.n - held(a), fullUp = a => held(a) >= a.size;
+const rooms = a => (held(a) > a.size ? companies(held(a)) + ', and your title allows ' + a.size : held(a) + ' of ' + a.size + ' companies') + (extra(a) ? ', and ' + extra(a) + ' more' : '');
+// whether anybody at all could still join: a company for hire can, when every place is taken
+const joinable = a => !fullUp(a) || ((ask('recruitInfo', null, S, a.id) || {}).rows || []).some(r => r.extra && !r.off);
+const fullWhy = a => (held(a) > a.size ? 'This army has ' + held(a) + ' companies already, and your title allows ' + a.size + '. A greater crown can lead larger ones.' : 'This army is full: your title allows ' + a.size + ' companies. A greater crown can lead larger ones.');
 const lost = a => a.full - a.men;
 // the army's state in three or four words, and whether anybody should worry
 const state = a => (a.siege ? ['Besieging ' + a.atName + ' \u00B7 ' + (a.siege.left === 1 ? 'one more season' : 'about ' + a.siege.left + ' more seasons'), ''] : /^Shut in/.test(a.line) ? [a.line, 'bad'] : ['At ' + a.atName + ' \u00B7 ' + (a.moved ? 'has marched' : /training/.test(a.line) ? 'still in training' : 'ready to march'), a.moved ? 'spent' : 'ready']);
@@ -26,7 +33,7 @@ function banner(a) {
   const [text, tone] = state(a), short = lost(a), shut = a.siege ? null : ring(a), left = shut && shut.siege ? shut.siege.left : 0;
   return '<article class="army ' + tone + '"><button type="button" class="army-head" data-u="sheet:army:' + a.id + '">' + mySigil(48) + '<span class="army-names"><span class="army-name">' + esc(a.name) + '</span><span class="army-state">' + (tone === 'ready' ? '<i class="ember-dot"></i>' : '') + esc(text) + '</span></span>' + icon('chevron-right', { size: 18, cls: 'row-go' }) +
     '<ul class="muster">' + a.units.map(line).join('') + '</ul><span class="army-sum"><span><b>' + whole(a.men) + '</b> men in ' + companies(a.n) + '</span>' + (short > 9 ? '<span class="warn">' + whole(short) + ' hurt or missing</span>' : '') + '</span>' + (shut ? '<span class="army-shut">' + icon('siege', { size: 18 }) + '<span>' + esc(left > 1 ? 'The walls can hold about ' + left + ' more seasons.' : 'The walls will not hold another season.') + '</span></span>' : '') + '</button>' +
-    '<div class="army-acts">' + (shut && !a.moved ? btn({ label: 'Break the siege', icon: 'attack', u: 'sheet:attack:' + a.id + ':' + a.at }) : '') + (shut && !a.moved ? '' : btn({ label: 'Give orders', icon: a.siege ? 'siege' : 'march', u: 'select:army:' + a.id })) + btn({ label: a.n >= a.size ? 'Full' : 'Recruit', icon: 'plus', u: 'sheet:recruit:' + a.id, why: a.n >= a.size ? 'This army is full. A greater crown can lead larger ones.' : null }) + '</div></article>';
+    '<div class="army-acts">' + (shut && !a.moved ? btn({ label: 'Break the siege', icon: 'attack', u: 'sheet:attack:' + a.id + ':' + a.at }) : '') + (shut && !a.moved ? '' : btn({ label: 'Give orders', icon: a.siege ? 'siege' : 'march', u: 'select:army:' + a.id })) + btn({ label: joinable(a) ? fullUp(a) ? 'Hire' : 'Recruit' : 'Full', icon: 'plus', u: 'sheet:recruit:' + a.id, why: joinable(a) ? null : fullWhy(a) }) + '</div></article>';
 }
 // Foreign banners in your land or a day's march from it. Never more than is known of them.
 function near() {
@@ -39,7 +46,7 @@ const stranger = a => '<button type="button" class="row stranger' + (a.foe ? ' f
 function head(h) {
   const m = h.manpower, fact = (n, text, sub) => '<div class="fact"><b>' + n + '</b><span>' + text + '</span>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
   return hero({ scene: 'field', cls: 'host-hero', html: '<h1>The host</h1><p class="hero-sub">' + esc(!h.armies.length ? 'You have nobody under arms.' : 'They cost ' + pay(h.upkeep) + '.') + '</p><div class="facts">' +
-    fact(whole(h.armies.reduce((n, a) => n + a.men, 0)), 'men') + fact(whole(m.have) + ' of ' + Math.floor(m.cap), 'manpower', m.have >= Math.floor(m.cap) ? 'full' : m.back ? '+' + Math.round(m.back * 10) / 10 + ' a season' : '') + fact(h.armies.length + ' of ' + h.limits.armies, plural(h.limits.armies, 'army', 'armies')) + '</div>' });
+    fact(whole(h.armies.reduce((n, a) => n + a.men, 0)), 'men') + fact(m.have > Math.floor(m.cap) ? whole(m.have) : whole(m.have) + ' of ' + Math.floor(m.cap), 'manpower', m.have > Math.floor(m.cap) ? 'you can keep ' + Math.floor(m.cap) : m.have >= Math.floor(m.cap) ? 'full' : m.back ? '+' + Math.round(m.back * 10) / 10 + ' a season' : '') + fact(h.armies.length + ' of ' + h.limits.armies, plural(h.limits.armies, 'army', 'armies')) + '</div>' });
 }
 function raising(h) {
   const why = (h.raise[0] || {}).off;
@@ -70,13 +77,13 @@ sheet({
     const L = a.leader;
     return '<div class="army-sheet"><div class="leader">' + seal(raw.cmd === 'marshal' ? 'marshal' : 'plain', { size: 56 }) + '<div class="leader-text"><span class="kicker">Led by</span><b>' + esc(L.name) + '</b><span class="leader-skill">' + pips({ n: L.skill, max: 10, label: 'Command' }) + '<span>Command ' + L.skill + '</span></span></div></div>' +
       L.traits.filter(t => t.text).map(t => '<p class="trait">' + icon('host', { size: 18 }) + '<span>' + esc(t.text) + '</span></p>').join('') +
-      section(a.n + ' of ' + a.size + ' companies', '<div class="rows">' + a.units.map(x => '<button type="button" class="row company g' + GRADE[x.grade] + (x.wait ? ' raw' : '') + '" data-u="sheet:unit:' + id + ':' + x.id + '"><span class="row-lead"><span class="medal plain" style="--m:40px">' + unitGlyph(x.type, { size: 22 }) + '</span></span><span class="row-text"><span class="row-title">' + esc(x.name) + (x.xp ? pips({ n: x.xp, max: 3, label: x.grade }) : '') + '</span>' + ranks(x) + '<span class="row-sub">' + esc(unitSub(x)) + '</span></span>' + icon('chevron-right', { size: 18, cls: 'row-go' }) + '</button>').join('') + '</div>') +
+      section(rooms(a), '<div class="rows">' + a.units.map(x => '<button type="button" class="row company g' + GRADE[x.grade] + (x.wait ? ' raw' : '') + '" data-u="sheet:unit:' + id + ':' + x.id + '"><span class="row-lead"><span class="medal plain" style="--m:40px">' + unitGlyph(x.type, { size: 22 }) + '</span></span><span class="row-text"><span class="row-title">' + esc(x.name) + (x.xp ? pips({ n: x.xp, max: 3, label: x.grade }) : '') + '</span>' + ranks(x) + '<span class="row-sub">' + esc(unitSub(x)) + '</span></span>' + icon('chevron-right', { size: 18, cls: 'row-go' }) + '</button>').join('') + '</div>') +
       '<p class="army-cost">' + mark('gold', 18) + '<span>It costs ' + esc(pay(a.upkeep)) + '.' + (lost(a) > 0 ? ' The hurt come back a few at a time while it rests on friendly ground.' : '') + '</span></p></div>';
   },
   foot(s, u, [id]) {
     const a = army(id);
     if (!a) return foot({ right: btn({ label: 'Close', wide: true, u: 'back' }) });
-    return foot({ left: btn({ label: 'Give orders', u: 'select:army:' + id }), right: btn({ kind: 'primary', label: a.n >= a.size ? 'No room for more' : 'Recruit', u: 'sheet:recruit:' + id, why: a.n >= a.size ? 'This army is full. A greater crown can lead larger ones.' : null }) });
+    return foot({ left: btn({ label: 'Give orders', u: 'select:army:' + id }), right: btn({ kind: 'primary', label: joinable(a) ? fullUp(a) ? 'Hire a company' : 'Recruit' : 'No room for more', u: 'sheet:recruit:' + id, why: joinable(a) ? null : fullWhy(a) }) });
   },
 });
 // One company
@@ -102,33 +109,41 @@ dialogDef('disband', arg => {
 // ---------------------------------------------------------------------------------------------
 // Recruiting. One tap raises one company and the sheet stays open: three companies are three taps in the same place.
 const cost = c => price(c, S.res).replace(/<\/span>$/, (c.manpower ? '<span class="cost' + (S.manpower < c.manpower ? ' short' : '') + '">' + mark('manpower', 16) + '<span>' + c.manpower + ' manpower</span></span>' : '') + '</span>');
-const lacks = r => (S.res.gold < r.cost.gold ? 'Not enough gold' : S.res.mat < r.cost.mat ? 'Not enough materials' : S.res.ember < r.cost.ember ? 'Not enough Ember' : S.manpower < r.cost.manpower ? 'Not enough manpower' : 'Not here, not yet');
+const lacks = r => (!/^You need /.test(r.off) ? 'Not here, not yet' : /manpower/.test(r.off) ? 'Not enough manpower' : S.res.gold < r.cost.gold ? 'Not enough gold' : S.res.mat < r.cost.mat ? 'Not enough materials' : 'Not enough Ember');
 // what this place could give if you had the means, and what it cannot give at all; the order must not jump while you recruit
+// A full army hides every other reason behind its own. The list is asked for as if there were one place free, so that it reads the same
+// before and after the last company joins; the button says that there is no room.
+function rowsOf(R) {
+  if ((R.places === undefined ? R.n : R.places) < R.size) return R.rows;
+  const thin = l => { let n = 0; return l.filter(u => u.extra || ++n < R.size); };
+  const T = Object.assign({}, S, { armies: S.armies.map(a => (a.id === R.army ? Object.assign({}, a, { units: thin(a.units) }) : a)) }), Q = ask('recruitInfo', null, T, R.army);
+  return Q ? Q.rows : R.rows;
+}
 function choices(R) {
-  const near_ = r => !r.off || /gold|materials|Ember|manpower|full/i.test(r.off) && !/Barracks|Great Work|pact|friend/i.test(r.off), list = ['spears', 'archers', 'menatarms', 'riders', 'knights', 'siege', 'emberguard', 'axemen', 'rangers', 'sellswords'].map(k => R.rows.filter(r => r.unit === k)[0]).filter(Boolean);
+  const near_ = r => !r.off || /^You need /.test(r.off), list = ['hired', 'spears', 'archers', 'menatarms', 'riders', 'knights', 'siege', 'emberguard', 'axemen', 'rangers', 'sellswords'].map(k => rowsOf(R).filter(r => r.unit === k)[0]).filter(Boolean);
   return { can: list.filter(near_), cannot: list.filter(r => !near_(r)) };
 }
-function picked(R) { const l = choices(R).can, want = open('recruit').pick; return l.filter(r => r.unit === want)[0] || l.filter(r => !r.off)[0] || l[0]; }
+function picked(R) { const l = choices(R).can, want = open('recruit').pick; return l.filter(r => r.unit === want)[0] || l.filter(r => !r.off && !!r.extra === ((R.places === undefined ? R.n : R.places) >= R.size))[0] || l.filter(r => !r.off)[0] || l[0]; }
 sheet({
   id: 'recruit', size: 'full', help: 'host', title: (s, [id]) => 'Recruit in ' + (ask('recruitInfo', { atName: 'the field' }, S, id) || { atName: 'the field' }).atName,
-  sub: (s, [id]) => { const a = army(id); return a ? 'For ' + curly(low1(a.name)) + ' \u00B7 ' + a.n + ' of ' + a.size + ' companies' : ''; },
+  sub: (s, [id]) => { const a = army(id); return a ? 'For ' + curly(low1(a.name)) + ' \u00B7 ' + rooms(a) : ''; },
   render(s, u, [id]) {
     const R = ask('recruitInfo', null, S, id);
     if (!R) return para('That army is gone.');
-    const { can, cannot } = choices(R), on = picked(R), got = open('recruit').got || {}, a = army(id);
-    return '<ul class="muster small">' + a.units.map(line).join('') + Array.from({ length: Math.max(0, a.size - a.n) }, () => '<li class="room"><i></i></li>').join('') + '</ul>' + (can.length ? '<div class="builds" role="radiogroup" aria-label="Whom to recruit">' + can.map(r => {
-      const it = r === on, n = got[r.unit];
-      return '<button type="button" role="radio" aria-checked="' + it + '" class="build recruit' + (it ? ' on' : '') + '" data-u="host:pick:' + r.unit + '"><span class="medal ' + (it ? 'open' : 'plain') + '" style="--m:44px">' + unitGlyph(r.unit, { size: 24 }) + '</span><span class="build-text"><b>' + esc(r.name) + (n ? '<em class="got">+' + n + '</em>' : '') + '</b><span class="recruit-line">' + esc(r.line) + '</span>' + cost(r.cost) +
-        (it ? '<span class="recruit-more">' + ranks({ type: r.unit, men: r.men }) + '<span>' + r.men + ' men. ' + esc(r.when) + ' Then ' + esc(pay(r.upkeep)) + '.</span></span>' : '') + '</span></button>';
-    }).join('') + '</div>' : para('Nobody can be recruited here.')) +
-      (cannot.length ? section('Not here, or not yet', '<div class="nots">' + cannot.map(r => '<div class="not">' + unitGlyph(r.unit, { size: 22 }) + '<span><b>' + esc(r.name) + '</b>' + esc(r.off) + '</span></div>').join('') + '</div>') : '');
+    const { can, cannot } = choices(R), on = picked(R), got = open('recruit').got || {}, a = army(id), same = !can.length && cannot.length > 1 && cannot.every(r => r.off === cannot[0].off);
+    return '<ul class="muster small">' + a.units.map(line).join('') + Array.from({ length: Math.max(0, a.size - held(a)) }, () => '<li class="room"><i></i></li>').join('') + '</ul>' + (can.length ? '<div class="builds" role="radiogroup" aria-label="Whom to recruit">' + can.map(r => {
+      const it = !!on && r.unit === on.unit, n = got[r.unit];
+      return '<button type="button" role="radio" aria-checked="' + it + '" class="build recruit' + (it ? ' on' : '') + '" data-u="host:pick:' + r.unit + '"><span class="medal ' + (it ? 'open' : 'plain') + '" style="--m:44px">' + unitGlyph(r.type || r.unit, { size: 24 }) + '</span><span class="build-text"><b>' + esc(r.name) + (n ? '<em class="got">+' + n + '</em>' : '') + '</b><span class="recruit-line">' + esc(r.line) + '</span>' + cost(r.cost) +
+        (it ? '<span class="recruit-more">' + ranks({ type: r.type || r.unit, men: r.men }) + '<span>' + r.men + ' men. ' + esc(r.when) + ' Then ' + esc(pay(r.upkeep)) + '.</span></span>' : '') + '</span></button>';
+    }).join('') + '</div>' : para(same ? cannot[0].off : 'Nobody can be recruited here.')) +
+      (cannot.length && !same ? section('Not here, or not yet', '<div class="nots">' + cannot.map(r => '<div class="not">' + unitGlyph(r.type || r.unit, { size: 22 }) + '<span><b>' + esc(r.name) + '</b>' + esc(r.off) + '</span></div>').join('') + '</div>') : '');
   },
   foot(s, u, [id]) {
     const R = ask('recruitInfo', null, S, id), r = R && picked(R), a = army(id);
     if (!r) return foot({ right: btn({ label: 'Done', wide: true, u: 'back' }) });
-    const full = a.n >= a.size;
-    return '<footer class="foot tall"><p class="foot-line' + (r.off ? ' warn' : '') + '">' + esc(r.off || 'You would have ' + whole(S.res.gold - r.cost.gold) + ' gold and ' + whole(S.manpower - r.cost.manpower) + ' manpower left.') + '</p>' + btn({ label: 'Done', u: 'back' }) +
-      btn({ kind: 'primary', label: !r.off ? 'Recruit ' + r.name.toLowerCase() : full ? 'No room for more' : lacks(r), u: 'host:recruit:' + id + ':' + r.unit, why: r.off }) + '</footer>';
+    const full = fullUp(a) && !r.extra, off = full ? fullWhy(a) : r.off;
+    return '<footer class="foot tall"><p class="foot-line' + (off ? ' warn' : '') + '">' + esc(off || 'You would have ' + whole(S.res.gold - r.cost.gold) + ' gold and ' + whole(S.manpower - r.cost.manpower) + ' manpower left.') + '</p>' + btn({ label: 'Done', u: 'back' }) +
+      btn({ kind: 'primary', label: !off ? (r.extra ? 'Hire them' : 'Recruit ' + r.name.toLowerCase()) : full ? 'No room for more' : lacks(r), u: 'host:recruit:' + id + ':' + r.unit, why: off }) + '</footer>';
   },
 });
 

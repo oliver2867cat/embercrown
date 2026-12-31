@@ -3,8 +3,9 @@
 import { action, effect, on, applyEffect, clamp, cue, chron, EFFECTS } from './core.js';
 import { HOUSE, verb } from './data/houses.js';
 import { POWER, HOUSE_NUM as N, ENVOY, ENVOYS } from './data/powers.js';
+import { ECON } from './data/buildings.js';
 import { LINES, SCENE, LABEL, HINT, TITLE, SAID } from './data/envoy-lines.js';
-import { atWar, boundHearths, rankOf, revealed, status, tributeOf, done } from './ledger.js';
+import { atWar, boundHearths, heldIds, rankOf, revealed, status, tributeOf, done } from './ledger.js';
 import { housesOf, validHouse } from './effects.js';
 import { lacking, seasonsText } from './provinces-info.js';
 import { fieldMV, muster } from './war/armies.js';
@@ -92,7 +93,7 @@ export function scoreOf(S, h, kind, a) {
   add(S.honor >= 50 ? 'Your word is good' : 'Your word is doubted', E.honour * (S.honor - 50) * P.trust / 100);
   add(DEMAND[kind] ? 'They are afraid of you' : 'They do not like what they hear of you', DEMAND[kind] ? 0.8 * S.dread * P.fear / 100 : -0.2 * S.dread);
   add('You are the Forsworn', forsworn);
-  if (E.power) { const p = 25 * clamp(Math.log2(Math.max(1, fieldMV(S)) / Math.max(1, houseMV(S, h))), -1.5, 1.5); add(p >= 0 ? 'Your host is the larger' : 'Their host is the larger', E.power * p); }
+  if (E.power) { const p = 25 * clamp(Math.log2(Math.max(1, fieldMV(S)) / Math.max(1, houseMV(S, h))), -1.5, 1.5); add(p >= 0 ? 'Your army is the larger' : 'Their army is the larger', E.power * p); }
   if (E.pride) add('Their pride', -P.pride / E.pride);
   if (kind === 'pact') {
     add('You are neighbours', touches(S, h, 'player') ? E.border : 0);
@@ -119,6 +120,12 @@ export function scoreOf(S, h, kind, a) {
 }
 const total = lines => r1(lines.reduce((n, l) => n + l.n, 0));
 
+// Peace is not free: what the envoy carries for a pact, or for a truce that they have not asked for themselves and do not pay you for.
+export function peacePrice(S, h, kind) {
+  const E = ENVOY[kind], x = S.houses[h];
+  if (kind !== 'pact' && (kind !== 'truce' || x.flags.asks !== undefined || total(scoreOf(S, h, 'truce').lines) >= E.tribute)) return 0;
+  return E.gold + E.perProvince * heldIds(S).length;
+}
 // Why it cannot be sent today, or null. What it needs is the same for everybody; what it is worth is their own affair.
 function offerOff(S, h, kind, a) {
   const x = S.houses && Object.prototype.hasOwnProperty.call(HOUSE, h) ? S.houses[h] : null;
@@ -133,7 +140,7 @@ function offerOff(S, h, kind, a) {
       if (x.giftT !== null && S.t - x.giftT < ENVOY.gift.every) return 'They still have your last gift on the table. You may send another in ' + seasonsText(ENVOY.gift.every - S.t + x.giftT) + '.';
       return lacking(S, { gold: a.n });
     }
-    case 'pact': return war ? 'You are at war. Make peace first.' : st === 'ally' || st === 'vassal' ? 'They are bound to you already.' : st === 'pact' && x.until === null ? 'You have a pact with them already.' : null;
+    case 'pact': return war ? 'You are at war. Make peace first.' : st === 'ally' || st === 'vassal' ? 'They are bound to you already.' : st === 'pact' && (x.until === null || x.until - S.t > ENVOY.pact.again) ? 'You have a pact with them already.' : lacking(S, { gold: peacePrice(S, h, kind) });
     case 'alliance':
       if (st === 'ally') return 'They are your ally already.';
       if (st === 'vassal') return 'They are sworn to you already.';
@@ -148,7 +155,7 @@ function offerOff(S, h, kind, a) {
       if (a.who === 'ruler') return null;
       if (!S.liora || ['court', 'envoy', 'commander'].indexOf(S.liora.role) < 0) return 'Liora is not here to be asked.';
       return S.estates.commons < ENVOY.marriage.commons ? 'Liora will not leave while the Commons are so unhappy.' : S.dread >= ENVOY.marriage.dread ? 'Liora will not be sent anywhere by somebody people are this afraid of.' : null;
-    case 'truce': return war ? null : 'You are not at war with them.';
+    case 'truce': return war ? lacking(S, { gold: peacePrice(S, h, kind) }) : 'You are not at war with them.';
     case 'call': {
       if (st !== 'ally' && st !== 'vassal') return 'Only an ally or a vassal can be called.';
       const foes = sharedFoes(S, h);
@@ -167,12 +174,13 @@ function offerOff(S, h, kind, a) {
 }
 
 const giftWorth = (S, h, n) => { const w = S.houses[h].flags.wish; return Math.round(ENVOY.gift[n] * (0.5 + POWER[h].greed / 100) * (w && w.k === 'gift' && w.until > S.t ? ENVOY.gift.wish : 1)); };
-const tradeOf = (S, h) => Math.round(POWER[h].trade * (done(S, 'roads') ? 1.2 : 1));
+const tradeOf = (S, h) => Math.round(POWER[h].trade * (done(S, 'roads') ? ECON.roads.trade : 1));
 // { yes: chips if they agree, no: chips if they do not }
 function prospects(S, h, kind, a) {
   const name = cap1(HOUSE[h].name), x = S.houses[h], yes = [], no = [], gold = n => chip('+' + n + ' gold a season', 'good', 'gold'), dues = Math.round(tributeOf(S, h)), trade = tradeOf(S, h);
-  if (kind === 'gift') yes.push(chip('-' + a.n + ' gold', 'bad', 'gold'), chip(name + ' +' + giftWorth(S, h, a.n), 'good', h));
-  if (kind === 'pact') { yes.push(chip('Pact with ' + HOUSE[h].name, 'good', h)); if (trade) yes.push(gold(trade)); }
+  if (kind === 'gift') yes.push(chip('-' + a.n + ' gold', 'bad', 'gold'), chip(name + ' +' + giftWorth(S, h, a.n), 'good', h), chip('Your only envoy this season', 'neutral', 'envoys'));
+  if (kind === 'pact' || kind === 'truce') { const n = peacePrice(S, h, kind); if (n) yes.push(chip('-' + n + ' gold', 'bad', 'gold')); }
+  if (kind === 'pact') { yes.push(chip('Pact for ' + seasonsText(ENVOY.pact.for), 'good', h)); if (trade) yes.push(gold(trade)); }
   if (kind === 'alliance') yes.push(chip('Alliance with ' + HOUSE[h].name, 'good', h));
   if (kind === 'marriage') yes.push(chip(name + ' +' + ENVOY.marriage.gain, 'good', h), chip(a.who === 'liora' ? 'Liora goes to live there' : 'Your hand is given', 'neutral', 'crown'));
   if (kind === 'tribute') { yes.push(chip('+' + dues + ' gold a season for ' + seasonsText(N.tribute), 'good', 'gold'), chip(name + ' ' + N.bow, 'bad', h)); no.push(chip(name + ' ' + N.refused, 'bad', h)); }
@@ -230,7 +238,7 @@ function grant(S, h, kind, a, ev) {
   const x = S.houses[h], note = (text, k) => chron(S, words(S, h, text), k || 'event');
   switch (kind) {
     case 'gift': S.res.gold -= a.n; { const n = giftWorth(S, h, a.n), w = x.flags.wish; addRel(S, h, n); if (w && w.k === 'gift') delete x.flags.wish; } x.giftT = S.t; break;
-    case 'pact': { const old = x.pactT, was = x.status; setStatus(S, h, 'pact', { quiet: true }, ev); if (was === 'pact') x.pactT = old; if (x.flags.wish && x.flags.wish.k === 'friend') delete x.flags.wish; note('You made a pact with {h}.'); break; }
+    case 'pact': { const old = x.pactT, was = x.status; S.res.gold -= peacePrice(S, h, 'pact'); setStatus(S, h, 'pact', { quiet: true, until: S.t + ENVOY.pact.for }, ev); if (was === 'pact') x.pactT = old; if (x.flags.wish && x.flags.wish.k === 'friend') delete x.flags.wish; note('You made a pact with {h}.'); break; }
     case 'alliance': setStatus(S, h, 'ally', { quiet: true }, ev); note('{h} became your ally.'); break;
     case 'marriage':
       x.wed = a.who; addRel(S, h, ENVOY.marriage.gain); delete x.flags.demand;
@@ -241,6 +249,7 @@ function grant(S, h, kind, a, ev) {
     case 'submit': setStatus(S, h, 'vassal', { quiet: true }, ev); note('{h} knelt to you.'); break;
     case 'truce': {
       const rich = total(scoreOf(S, h, 'truce', a).lines) - (x.flags.asks !== undefined ? ENVOY.truce.asks : 0) >= ENVOY.truce.tribute;
+      S.res.gold -= peacePrice(S, h, 'truce');
       setStatus(S, h, 'truce', { until: S.t + N.truce, quiet: true }, ev);
       if (rich) x.tributeUntil = S.t + N.tribute;
       note('A truce was made with {h}.', 'war'); break;

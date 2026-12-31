@@ -2,10 +2,10 @@
 export const LAW_STANDS = 2;           // seasons before the same law may change again
 export const LAW = {
   tax: { title: 'Taxes', text: 'What each household owes you.', rows: [
-    { id: 'light', name: 'Light', mult: 0.70, commons: 8, lords: 3, unrest: -6, growth: 1.1, text: 'You will be loved, and short of money.' },
+    { id: 'light', name: 'Light', mult: 0.75, commons: 10, lords: 3, unrest: -8, growth: 1.5, text: 'You will be loved, and short of money. In a few years there will be more people to love you.' },
     { id: 'fair', name: 'Fair', mult: 1.00, commons: 0, lords: 0, unrest: 0, growth: 1.0, text: 'What your father took. Nobody thanks you for it.' },
-    { id: 'heavy', name: 'Heavy', mult: 1.30, commons: -10, lords: -3, unrest: 12, growth: 0.9, text: 'More gold, and more doors shut when you ride by.' },
-    { id: 'crushing', name: 'Crushing', mult: 1.65, commons: -25, lords: -8, unrest: 30, growth: 0.5, dread: 1, dreadMax: 50, text: 'Everything they have, and then the pot it was kept in.' },
+    { id: 'heavy', name: 'Heavy', mult: 1.35, commons: -16, lords: -5, unrest: 18, growth: 0.4, leave: 0.008, text: 'More gold now. In a year or two there are fewer people to take it from, and they are angrier.' },
+    { id: 'crushing', name: 'Crushing', mult: 1.75, commons: -32, lords: -12, unrest: 34, growth: 0.1, leave: 0.025, dread: 1, dreadMax: 50, text: 'Everything they have, and then the pot it was kept in.' },
   ] },
   rations: { title: 'Rations', text: 'What the realm eats from your stores.', rows: [
     { id: 'generous', name: 'Generous', eat: 1.25, commons: 8, unrest: -6, growth: 1.4, text: 'Second helpings. Children grow up.' },

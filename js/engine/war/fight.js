@@ -7,15 +7,15 @@ import { mine } from '../ledger.js';
 import { spendEmber } from '../works.js';
 import { WAR_NUM } from '../data/war.js';
 import { armyById, bestLeader, dropArmy, fallBack, fullMen, hostile, laySiege, muster, open, sweepEmpty, syncPower } from './armies.js';
-import { cap1, foeName, oddsOf, placeOf, scoutOf, setupOf } from './intel.js';
+import { cap1, foeName, placeOf, scoutOf, setupOf } from './intel.js';
 import { conquer, offer, rebelsWin, tableClear } from './conquest.js';
 import { planDefence } from './plans.js';
 
 export function openFight(S, f, auto, ev) {
-  const foes = f.foes.map(id => armyById(S, id)).filter(Boolean), odds = oddsOf(S, f);
+  const foes = f.foes.map(id => armyById(S, id)).filter(Boolean);
   if (auto) f.easy = true;
   const B = createBattle(setupOf(S, f, 1 + Math.floor(rand(S) * 4294967294))), lead = bestLeader(S, foes, f.foe);
-  B.about = { at: f.at, place: f.place || placeOf(f.at), foe: f.foe, leader: lead.name, scout: foes.length ? foes.reduce((n, a) => Math.min(n, scoutOf(S, a)), 3) : f.wall ? 2 : 1, odds };
+  B.about = { at: f.at, place: f.place || placeOf(f.at), foe: f.foe, leader: lead.name, scout: foes.length ? foes.reduce((n, a) => Math.min(n, scoutOf(S, a)), 3) : f.wall ? 2 : 1, odds: null };       // the odds are asked for on the screen, slice by slice: battleOdds in intel.js
   const chief = bestLeader(S, f.armies.map(id => armyById(S, id)).filter(a => a && a.owner === 'player'), 'player');
   f.led = { id: chief.id, name: chief.name };
   S.battle = B; S.fight = f;
@@ -105,7 +105,7 @@ export function queueDefence(S, a, at, kind) {
 
 // ---------------------------------------------------------------------------------------- when it is over
 export function settle(S, ev) {
-  const f = S.fight, r = finished(S.battle), won = r.winner === f.me, them = f.me === 'att' ? 'def' : 'att', st = S.stats, ours = list(S, f.armies);
+  const f = S.fight, r = finished(S.battle), lines = S.battle.set.lines, won = r.winner === f.me, them = f.me === 'att' ? 'def' : 'att', st = S.stats, ours = list(S, f.armies);
   const present = ours.map(a => a.id), end = commandersEnd(S, f, r.commander[f.me]);
   S.battle = null; S.fight = null;
   const gone = writeBack(S, r, f);
@@ -117,7 +117,7 @@ export function settle(S, ev) {
   if (gone.mine.length) say(ev, gone.mine.length === 1 ? 'One company did not come back.' : gone.mine.length + ' companies did not come back.', 'bad');
   chron(S, (won ? 'You beat ' : 'You lost to ') + (f.name || foeName(S, f.foe)) + ' at ' + (f.place || placeOf(f.at)) + '.', 'war');
   if (end) { end.apply(); say(ev, end.line, 'bad'); chron(S, end.line, 'war'); }
-  const result = won ? 'won' : 'lost', tellAll = () => emit('battleEnd', S, { result, at: f.at, kind: f.story ? f.kind : f.wall ? (f.me === 'att' ? 'assault' : 'defence') : 'field', foe: f.foe, losses: lossesOf(r) }, ev);
+  const result = won ? 'won' : 'lost', tellAll = () => emit('battleEnd', S, { result, at: f.at, kind: f.story ? f.kind : f.wall ? (f.me === 'att' ? 'assault' : 'defence') : 'field', foe: f.foe, losses: lossesOf(r), lines: lines ? lines.slice() : null }, ev);
   if (f.story) {
     const lost = strangers(r, them);
     if (h && lost && typeof h.power === 'number') { h.power = Math.max(1, h.power - lost); muster(S, f.foe); }

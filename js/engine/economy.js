@@ -1,5 +1,6 @@
 // The realm's purse, barns and builders: the start of the realm, building, laws, the bank, the Exchange, and what a season
 // does to it all (steps 100 and 200). The sums are in ledger.js; what a screen says about a province is in provinces-info.js.
+import { LATE } from './data/north.js';
 import { action, init, step, custom, on, EFFECTS, applyEffect, clamp, say, cue, tell, chron, seasonName, seasonOf, yearOf } from './core.js';
 import { rand } from './rng.js';
 import { PROVINCES } from './data/provinces.js';
@@ -110,7 +111,8 @@ export function lawInfo(S) {
       if (k === 'levy' && v !== S.laws.levy) chip(1, r.id === 'volunteers' ? 'Fewer men' : r.id === 'levy' ? 'More men' : 'Many more men', r.id !== 'volunteers', 'manpower');
       chip(r.commons, 'Commons ' + sign(r.commons || 0) + ' in time', r.commons > 0, 'commons'); chip(r.lords, 'Lords ' + sign(r.lords || 0) + ' in time', r.lords > 0, 'lords');
       chip(r.unrest, 'Unrest ' + sign(r.unrest) + ' everywhere in time', r.unrest < 0, 'unrest');
-      if (r.growth && r.growth !== 1) chip(1, r.growth > 1 ? 'People grow faster' : 'People grow slower', r.growth > 1, 'people');
+      if (r.leave) chip(1, r.leave > 0.02 ? 'One in ten leaves every year' : 'People leave', false, 'people');
+      else if (r.growth && r.growth !== 1) chip(1, r.growth > 1 ? 'People grow faster' : 'People grow slower', r.growth > 1, 'people');
       if (r.dread) chip(1, 'Dread +1 a season, up to ' + r.dreadMax, false, 'dread');
       if (r.output < 1) chip(1, 'Fields, yards and taxes give 8% less', false, 'gold');
       return { v, id: r.id, name: r.name, text: r.text, chips, on: S.laws[k] === v, off: S.laws[k] === v ? null : lawOff(S, k, v), preview: { gold, grain } };
@@ -160,6 +162,7 @@ export function loanInfo(S) {
     borrow: { max: noLoans(S) ? 0 : room, off: noLoans(S) || (room ? null : loanOff(S, 'take', DEBT.step)) },
     repay: { max: owed <= S.res.gold ? owed : Math.floor(S.res.gold / DEBT.step) * DEBT.step, off: owed ? (S.res.gold >= Math.min(owed, DEBT.step) ? null : loanOff(S, 'repay', Math.min(owed, DEBT.step))) : 'You owe nothing.' },
     due: owed && calls ? { t: next, text: 'In the ' + seasonName(next).toLowerCase() + ' of Year ' + yearOf(next) + ' the bank will ask for half of what you owe.' } : null,
+    why: [owed > DEBT.heavy ? 'You owe more than ' + DEBT.heavy + ' gold, so they ask ' + DEBT.heavyRate * 100 + '% more.' : null, S.debt.missed ? 'You have missed a payment, so they ask ' + DEBT.arrearsRate * 100 + '% more.' : null].filter(Boolean),
     oath: oath ? { due: oath.due == null ? null : oath.due, text: 'You swore to pay this in full.' } : null,
     warn: S.debt.missed ? 'The treasury has come up short ' + (S.debt.missed === 1 ? 'once' : S.debt.missed + ' times') + '. At ' + DEBT.arrearsLimit + ' the bank takes the crown.' : null,
   };
@@ -172,7 +175,7 @@ custom('bank', {
     const n = bankCallAmount(S);
     if (e.k === 'pay' && S.res.gold >= n) { S.res.gold -= n; S.debt.owed -= n; likeMerrow(S, DEBT.callPaidRel); return; }
     S.debt.rate = Math.round((S.debt.rate + DEBT.callMissRate) * 1000) / 1000;
-    likeMerrow(S, DEBT.callMissRel); S.honor = clamp(S.honor + DEBT.callMissHonour, 0, 100);
+    likeMerrow(S, DEBT.callMissRel); S.honor = clamp(S.honor + DEBT.callMissHonour, 0, 100); if (S.estates) S.estates.lords = clamp(S.estates.lords + DEBT.callMissLords, 0, 100);
     if (e.k === 'pay') say(ev, 'The money was not there. The bank has raised its price.', 'bad');
   },
 });
@@ -190,11 +193,18 @@ custom('hold', {
 
 // ---------------------------------------------------------------------------------------- the Exchange
 const GOODS = { grain: 'grain', mat: 'materials' };
-export const tradePrice = (S, good, n) => { const x = exchangeTerms(S)[good]; return n > 0 ? up(n * x.buy) : down(-n * x.sell); };
+// In the last years more can be had than the Exchange moves: it comes by cart from far away, and costs twice as much.
+const byCart = (S, x) => (S.t >= LATE.from ? x.volume * LATE.carts : 0);
+export function tradePrice(S, good, n) {
+  const X = exchangeTerms(S), x = X[good];
+  if (n <= 0) return down(-n * x.sell);
+  const usual = Math.min(n, Math.max(0, X.volume - S.traded[good]));
+  return up(usual * x.buy + (n - usual) * x.buy * LATE.dear);
+}
 function tradeOff(S, good, n) {
   if (!Object.prototype.hasOwnProperty.call(GOODS, good)) return 'The Exchange does not deal in that.';
   if (!Number.isInteger(n) || !n) return 'Say how much.';
-  const x = exchangeTerms(S), left = x.volume - S.traded[good];
+  const x = exchangeTerms(S), left = x.volume - S.traded[good] + (n > 0 ? byCart(S, x) : 0);
   if (!x.open) return 'You need a Market or a Port before the Exchange will deal with you.';
   if (left <= 0) return 'The Exchange has no more ' + GOODS[good] + ' to move this season.';
   if (Math.abs(n) > left) return 'The Exchange will move only ' + left + ' more ' + GOODS[good] + ' this season.';
@@ -213,12 +223,15 @@ export function exchangeInfo(S) {
   if (x.friend) why.push('Ships and friends get you better prices.');
   if (done(S, 'guilds')) why.push('The guilds sell to you for a tenth less.');
   if (seasonOf(S.t) === 3) why.push('Bread is dear in winter.');
+  if (S.t >= LATE.from) why.push('Past ' + x.volume + ' of either, the rest comes by cart from the far south, at twice the price.');
   return {
     open: x.open, off: x.open ? null : 'You need a Market or a Port before the Exchange will deal with you.', volume: x.volume, why,
     goods: Object.keys(GOODS).map(k => {
-      const left = Math.max(0, x.volume - S.traded[k]);
-      return { k, name: k === 'grain' ? 'Grain' : 'Materials', buy: price(x[k].buy), sell: price(x[k].sell), left, have: S.res[k],
-        maxBuy: x.open ? Math.max(0, Math.min(left, Math.floor(S.res.gold / x[k].buy + 1e-9))) : 0, maxSell: x.open ? Math.min(left, S.res[k]) : 0 };
+      const left = Math.max(0, x.volume - S.traded[k]), all = Math.max(0, x.volume + byCart(S, x) - S.traded[k]);
+      let most = x.open ? Math.min(all, Math.floor(S.res.gold / x[k].buy + 1e-9)) : 0;
+      while (most > left && tradePrice(S, k, most) > S.res.gold) most = Math.max(left, most - Math.max(1, Math.floor((tradePrice(S, k, most) - S.res.gold) / x[k].buy / LATE.dear)));
+      return { k, name: k === 'grain' ? 'Grain' : 'Materials', buy: price(x[k].buy), sell: price(x[k].sell), left: all, usual: left, dear: price(x[k].buy * LATE.dear), have: S.res[k],
+        maxBuy: Math.max(0, most), maxSell: x.open ? Math.min(left, S.res[k]) : 0 };
     }),
   };
 }
@@ -257,6 +270,7 @@ step(200, 'economy', (S, ev) => {
   if (R.short > 0) hunger(S, R.short, D, ev);
   else S.famine = Math.max(0, S.famine - 1);
 
+  if (R.loan) { S.debt.owed += R.loan; tell(ev, 'There was no gold left for bread. The bank paid for it, and added ' + R.loan + ' gold to your debt.', 'bad', 'grain'); }
   if (R.hole > 0) {
     S.debt.owed += up(R.hole * (1 + DEBT.arrearsPenalty)); S.debt.missed += 1;
     S.honor = clamp(S.honor - 3, 0, 100); likeMerrow(S, -5);
@@ -273,6 +287,7 @@ step(200, 'economy', (S, ev) => {
       if (done(S, 'census')) g *= 1.1;
       p.pop = r2(Math.max(ECON.popMin, p.pop + g));
     }
+    if (tax.leave) p.pop = r2(Math.max(ECON.popMin, p.pop * (1 - tax.leave)));
     const was = p.unrest;
     p.unrest = clamp(p.unrest + unrestStep(p.unrest, unrestTarget(S, id)), 0, 100);
     for (const line of [75, 50]) if (was < line && p.unrest >= line) { tell(ev, line === 75 ? nameOf(id) + ' is close to revolt.' : nameOf(id) + ' is troubled. Unrest rose to ' + p.unrest + '.', line === 75 ? 'bad' : 'warn', 'unrest'); break; }
@@ -287,12 +302,12 @@ function hunger(S, short, D, ev) {
   const k = D.hunger * (done(S, 'healers') ? 0.5 : 1);
   for (const id of heldIds(S)) {
     const p = S.prov[id];
-    p.pop = r2(Math.max(ECON.popMin, p.pop * (1 - (0.02 + 0.08 * short) * k)));
+    p.pop = r2(Math.max(ECON.popMin, p.pop * (1 - (ECON.hunger.lose + ECON.hunger.more * short) * k)));
     p.unrest = clamp(p.unrest + Math.round(4 + 16 * short), 0, 100);
   }
   if (S.estates) S.estates.commons = clamp(S.estates.commons - Math.round(3 + 12 * short), 0, 100);
   if (EFFECTS.loseMen) applyEffect(S, { loseMen: r2(0.05 + 0.25 * short) }, {}, []);       // the companies are military.js's to thin
-  S.famine += short >= 0.5 ? 2 : short >= 0.15 ? 1 : 0;
+  S.famine += short >= ECON.famine[1] ? 2 : short >= ECON.famine[0] ? 1 : 0;
   S.stats.hunger = (S.stats.hunger || 0) + 1;
   tell(ev, short >= 0.6 ? 'The stores are empty. Most of the realm went hungry.' : short >= 0.3 ? 'The stores ran out. Many went hungry.' : 'The stores ran out before the season did.', 'bad', 'grain');
 }

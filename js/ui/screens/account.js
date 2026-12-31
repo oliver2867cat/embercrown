@@ -60,7 +60,7 @@ function debt() {
   const L = ask('loanInfo', null, S);
   if (!L) return '';
   return '<div id="debt">' + section(L.debt ? 'What you owe' : 'The bank', '<div class="panel">' +
-    (L.debt ? '<div class="debt"><span class="debt-n">' + mark('gold', 20) + whole(L.debt) + '</span><span>owed to ' + esc(L.bank) + '</span></div>' + para('It costs ' + whole(L.interest) + ' gold a season.' + (L.due ? ' ' + L.due.text : ''))
+    (L.debt ? '<div class="debt"><span class="debt-n">' + mark('gold', 20) + whole(L.debt) + '</span><span>owed to ' + esc(L.bank) + '</span></div>' + para('It costs ' + whole(L.interest) + ' gold a season.' + (L.due ? ' ' + L.due.text : '') + ((L.why || []).length ? ' ' + L.why.join(' ') : ''))
       : para('You owe nothing. ' + cap1(L.bank) + ' would lend you up to ' + whole(L.borrow.max) + ' gold.')) +
     (L.oath ? '<p class="oathline">' + icon('oaths', { size: 18 }) + '<span>' + esc(L.oath.text) + '</span></p>' : '') + (L.warn ? '<p class="warn">' + esc(L.warn) + '</p>' : '') +
     '<div class="pair">' + btn({ label: 'Borrow', u: 'sheet:loan:take', why: L.borrow.off }) + (L.debt ? btn({ label: 'Repay', u: 'sheet:loan:repay', why: L.repay.off }) : '') + '</div></div>') + '</div>';
@@ -140,13 +140,20 @@ sheet({
 });
 command('lend', () => { const o = open('loan'), k = o.args[0] === 'repay' ? 'repay' : 'take'; actAndBack({ type: 'loan', k, n: amount('loan', o.args).n }); });
 
+// late in the reign more can be had than the Exchange holds, by cart and at twice the price: said as soon as the number passes it
+function dearer(k, n) {
+  const g = ((ask('exchangeInfo', null, S) || {}).goods || []).filter(x => x.k === k)[0];
+  if (!g || !(g.left > g.usual) || !(n > g.usual)) return '';
+  const each = v => String(Math.round(v * 10) / 10);
+  return '<p class="warn small-gap">' + esc((g.usual ? 'Only ' + whole(g.usual) + ' can be had at the usual ' + each(g.buy) + ' gold. The other ' + whole(n - g.usual) + ' come' + (n - g.usual === 1 ? 's' : '') : 'The usual share is gone. This comes') + ' by cart, at ' + each(g.dear) + ' gold each.') + '</p>';
+}
 sheet({
   id: 'exchange', size: 'half', title: (s, a) => (a[1] === 'sell' ? 'Sell ' : 'Buy ') + (a[0] === 'mat' ? 'materials' : 'grain'), sub: 'At the Exchange',
   render(s, u, a) {
     const m = amount('exchange', a), sell = a[1] === 'sell', n = sell ? -m.n : m.n, total = m.n ? E.tradePrice(S, a[0], n) : 0;
     if (m.off) return para(m.off);
     return picker('exchange', m, a[0] === 'mat' ? 'materials' : 'grain') + '<div class="accs acc-total">' + figure(sell ? 'You would be paid' : 'You would pay', whole(total) + ' gold', 'sum') + figure('Gold you would have', whole(S.res.gold + (sell ? total : -total))) +
-      figure(cap1(a[0] === 'mat' ? 'materials' : 'grain') + ' you would have', whole(S.res[a[0]] + n)) + '</div>' + (E.caps(S)[a[0]] && S.res[a[0]] + n > E.caps(S)[a[0]] ? '<p class="warn small-gap">Your stores hold ' + whole(E.caps(S)[a[0]]) + '. What is over is sold for a little when the season ends.</p>' : '');
+      figure(cap1(a[0] === 'mat' ? 'materials' : 'grain') + ' you would have', whole(S.res[a[0]] + n)) + '</div>' + dearer(a[0], n) + (E.caps(S)[a[0]] && S.res[a[0]] + n > E.caps(S)[a[0]] ? '<p class="warn small-gap">Your stores hold ' + whole(E.caps(S)[a[0]]) + '. What is over is sold for a little when the season ends.</p>' : '');
   },
   foot(s, u, a) { const m = amount('exchange', a); return foot({ left: btn({ label: 'Back', u: 'back' }), right: btn({ kind: 'primary', label: m.off ? 'Nothing to deal in' : (a[1] === 'sell' ? 'Sell ' : 'Buy ') + whole(m.n), u: 'deal', why: m.off }) }); },
   mount: holdToCount,

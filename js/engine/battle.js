@@ -11,7 +11,8 @@ import { retreat as leave, aftermath } from './battle/end.js';
 import { step } from './battle/step.js';
 import { aiStep } from './battle/ai.js';
 import { odds as chances } from './battle/auto.js';
-import { battleInfo, orderInfo as ordersOf, seenOf, deployed } from './battle/info.js';
+import { battleInfo as infoOf, orderInfo as ordersOf, seenOf, deployed } from './battle/info.js';
+import { whyOf, turnsOf } from './battle/tell.js';
 
 const DIFFS = ['story', 'standard', 'iron'];
 const KINDS = ['field', 'assault', 'defence', 'stand'];
@@ -46,13 +47,13 @@ function toCfg(setup, auto) {
     const c = x[w] || {}, W = own(WAR, c.owner) || {}, sp = mine && auto ? {} : c.spells || {};     // captains never burn the player's Ember
     return {
       name: c.name, units: companies(c.units), ai, persona: own(PERSONA, c.ai) ? c.ai : W.persona || 'captain', formation: FORMS.includes(c.form) ? c.form : W.form || 'shield',
-      ember: Math.max(0, num(sp.ember, 0)), drake: Math.max(0, num(sp.drake, 0)), mor: num(c.mor, 0), atk: num(c.atk, 1), def: num(c.def, 1), own: c.own, cmd: captainOf(c),
+      ember: Math.max(0, num(sp.ember, 0)), drake: Math.max(0, num(sp.drake, 0)), mor: num(c.mor, 0), atk: num(c.atk, 1), def: num(c.def, 1), tire: num(c.tire, 1), owner: typeof c.owner === 'string' ? c.owner : '', cmd: captainOf(c),
     };
   };
   const level = Math.max(0, Math.min(3, Math.floor(num(x.walls, 0)))), hard = DIFFS.indexOf(x.difficulty);
   return {
     seed: num(x.seed, 1), terrain: own(TERRAIN, x.terrain) ? x.terrain : 'plains', weather: own(WEATHER, x.weather) ? x.weather : 'clear',
-    kind: KINDS.includes(x.kind) ? x.kind : 'field', attacker: me === 'att' ? 0 : 1, diff: auto || hard < 0 ? 1 : hard, wall: level ? { level } : null,
+    kind: KINDS.includes(x.kind) ? x.kind : 'field', attacker: me === 'att' ? 0 : 1, diff: auto || hard < 0 ? 1 : hard, wall: level ? { level } : null, stout: num(x.stout, 1), tMax: num(x.last, 0),
     script: list(x.script).map((e) => Object.assign({}, e, { side: e.side === me ? 0 : 1 }, e.units ? { units: companies(e.units) } : {})),
     sides: [side(me, auto, played), side(foe, true, false)],
   };
@@ -114,9 +115,20 @@ export function retreat(B, side) {
   if (!B.res && B.sides[idx(B, side)].ai && B.set.led) return SAY.notYours;
   return leave(B, idx(B, side), B.q).err || null;
 }
+// A battle saved by an earlier version of the game, half way or finished: give it the fields it lacks.
+function older(B) {
+  if (B.set.kind === 'stand' && !B.set.lines) B.set.lines = [0, 1, 2].map((l) => (B.set.wall && B.set.wall.hp[l] > 0 ? 0 : 1));
+  if (B.tale) return;
+  B.tale = []; if (B.set.wall && !B.set.wall.climb) B.set.wall.climb = [0, 0, 0];
+  for (const L of B.lanes) Object.assign(L, { blow: [null, null], calm: [0, 0], trap: [0, 0] });
+  for (const S of B.sides) { S.owner = S.owner || ''; S.brokeT = -999; S.going = 0; if (S.ai) S.ai.past = []; }
+  for (const u of B.units) { u.open = 0; u.brave = 0; u.self = 0; }
+}
+export function battleInfo(B) { older(B); return infoOf(B); }
 export function tick(B) {
   const ev = B.q; B.q = [];
   if (B.phase !== 'fight') return ev;
+  older(B);
   for (let s = 0; s < 2; s++) aiStep(B, s, ev);
   return step(B, ev);
 }
@@ -125,7 +137,7 @@ const runOut = (B) => { while (!B.res) tick(B); return finished(B); };
 export function handOver(B) {
   const S = B.sides[0];
   if (!B.res && !S.ai) {
-    S.ai = { intent: null, next: B.tick, hold: [0, 0, 0], n: 0, only: null };
+    S.ai = { intent: null, next: Math.max(B.tick, K.FORM - 10), hold: [0, 0, 0], n: 0, past: [], only: null };
     S.regen *= DIFF[1].regen; S.ember = 0; if (S.drake) S.drake.passes = 0;
   }
   start(B);
@@ -135,10 +147,12 @@ export function handOver(B) {
 // ---------- after ----------
 export function finished(B) {
   if (!B.res) return null;
+  older(B);
   const a = aftermath(B), by = (f) => ({ [name(B, 0)]: f(a.sides[0]), [name(B, 1)]: f(a.sides[1]) });
   const won = B.res.winner === 0, left = B.res.reason === 'retreat';
   return {
     winner: name(B, B.res.winner), reason: B.res.reason, retreat: left, seconds: B.res.tick / TPS,
+    why: whyOf(B), turns: turnsOf(B),
     title: B.set.led ? (won ? OUTCOME.won : left ? OUTCOME.left : OUTCOME.lost) : null,
     line: B.set.led ? lineFor(B, { k: 'end', winner: B.res.winner, reason: B.res.reason }) : null,
     losses: by((x) => ({ start: x.start, end: x.end, share: x.start ? 1 - x.end / x.start : 0 })),
@@ -149,6 +163,10 @@ export function finished(B) {
 
 // ---------- without the screen ----------
 export function autoResolve(setup) { const B = make(setup, true); B.set.led = isSide(setup && setup.playerSide); start(B); return runOut(B); }
+// The same battle in slices, for the odds: begun with a placing (or null), and gone on with by n ticks at a time. autoGo answers
+// with the side that has won, or null while it is still being fought.
+export function autoBegin(setup, slots, side) { const B = make(setup, true); B.set.led = true; if (slots) layout(B, side, slots); start(B); return B; }
+export function autoGo(B, n) { for (let i = 0; i < n && !B.res; i++) tick(B); return B.res ? name(B, B.res.winner) : null; }
 export function odds(setup) {              // the attacker's chance, 0 to 1
   const x = setup || {};
   const c = (w) => {
@@ -160,4 +178,4 @@ export function odds(setup) {              // the attacker's chance, 0 to 1
 // What companies are worth on the map (systems spec 10.1): a company short of men is worth its share.
 export const muster = (units) => companies(units).reduce((n, u) => n + TYPES[u.type].muster * u.men / TYPES[u.type].men, 0);
 export const FIELD_MAX = G.FIELD_MAX, TICKS = TPS, FORM_UP = K.FORM / TPS;
-export { battleInfo, lineFor, RANK as lineRank };
+export { lineFor, RANK as lineRank };

@@ -2,10 +2,11 @@
 import { rand } from '../rng.js';
 import { K, G, SPELLS, WALL, PERSONA } from '../data/combat.js';
 import { SAY, TURN } from '../data/battle-lines.js';
-import { T, front, support, inMelee, isCav, isHol, isRanged, hasTrait, morCap, wthr } from './core.js';
+import { T, front, support, inMelee, isCav, isHol, isRanged, hasTrait, morCap, wthr, blow } from './core.js';
 import { applyLoss, shock, hazard, wellRead } from './morale.js';
 import { hitWall } from './fight.js';
 import { laneOk } from './orders.js';
+import { struck } from './moves.js';
 
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const someoneThere = (B, e, lane) => !!(front(B, e, lane) || support(B, e, lane));
@@ -37,9 +38,10 @@ export function spell(B, s, kind, lane, ev = [], opt = {}) {
       u.mor = Math.min(morCap(u), u.mor + K.COURAGE); u.unb = t + K.COURAGE_T;
     }
   }
-  S.ember -= cost; S.emberSpent += cost; S.lastT = t;
+  S.ember -= cost; S.emberSpent += cost;
   S.spellCd = t + K.SPELL_CD - (hasTrait(B, s, 'flamebearer') ? 50 : 0);
   ev.push({ k: 'spell', s, spell: kind, l: lane, ember: cost });
+  struck(B, s, kind, lane, ev);
   if (PERSONA[B.sides[e].persona].grey) {          // the Grey answers fire
     B.script.push({ at: t + K.GREY_ANSWER_T, kind: 'reinforce', side: e, units: [{ type: 'drifters', men: K.GREY_ANSWER * cost }], lane, text: TURN.more });
   }
@@ -58,7 +60,7 @@ export function drake(B, s, lane, ev = []) {
   const no = drakeRefusal(B, s, lane);
   if (no) return { err: no };
   const S = B.sides[s], t = B.tick, ef = front(B, 1 - s, lane), es = support(B, 1 - s, lane);
-  S.drake.passes--; S.drake.cd = t + K.DRAKE_CD; S.lastT = t;
+  S.drake.passes--; S.drake.cd = t + K.DRAKE_CD;
   B.pend.push({ at: t + K.DRAKE_CAST, k: 'drake', s, l: lane, y0: ef ? ef.y : -99, y1: es ? es.y : -99 });
   ev.push({ k: 'drake', s, phase: 'shadow', l: lane, at: t + K.DRAKE_CAST });
   return { ok: true };
@@ -93,6 +95,7 @@ export function burn(B, p, ev) {
   const of = front(B, p.s, l);
   if (of && ef && Math.abs(of.y - ef.y) <= G.CONTACT) scorch(of, fF, sF, -99, K.FIRE_SPILL);
   L.fire = t + K.FIRE_BURN;
+  if (total > 0) blow(B, e, l, isDrake ? 'drake' : 'fire');
   const w = B.set.wall;
   if (w && w.side === e && w.hp[l] > 0) { if (w.level === 1) hitWall(B, l, WALL.FIRE_PALISADE, ev); else if (l === 1) hitWall(B, l, WALL.FIRE_GATE, ev); }
   if (B.sides[e].cmd.lane === l && !dodged) hazard(B, e, K.HAZ_FIRE, ev);

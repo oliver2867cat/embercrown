@@ -6,12 +6,16 @@
 //   first   the wave at Lastlight, the night before: fought if the largest army is there, else told by the watch book (two_hundred)
 //   the_wall, last_evening   cards                 stand   the battle at Cinderfell
 //   fire    last_fire; from there the cards lead on by themselves to an ending
-// S.grey.day = { companies, ready, first: null | { held, fought, through, empty }, told, coming, result } is what that night was.
+// S.grey.day = { companies, ready, men, first: null | { held, fought, through, empty, lost }, told, coming, result, lines } is what that night
+// was. men is how many soldiers you had when it began, first.lost how many of them the first wave cost.
 import { on, custom, emit, raise, say, tell, chron, clamp } from '../core.js';
 import { SEAT } from '../data/provinces.js';
 import { HOST, READY, SAY } from '../data/north.js';
 import { HOLLOWED_MV } from '../data/units.js';
 import { garrisonMV, mine } from '../ledger.js';
+import { STAND } from '../data/combat.js';
+import { COME } from '../data/battle-lines.js';
+import { HOUSE, agree } from '../data/houses.js';
 import { armiesOf, fieldMV, garrisonUnits, mv, storyBattle } from '../military.js';
 import { fighters, fullMen } from '../war/armies.js';
 import { byRatio } from '../war/others.js';
@@ -54,7 +58,7 @@ custom('host_delay', {
 custom('ready', {
   valid: e => (!Object.prototype.hasOwnProperty.call(READY, e.k) ? 'ready: k must be walls, grain, host, folk or allies' : Number.isInteger(e.n) && e.n ? null : 'ready needs a whole number'),
   describe(S, e) {
-    const R = READY[e.k], l = S.grey && e.n > 0 ? readyLines(S).filter(x => x.k === e.k)[0] : null, room = l ? l.max - l.have : 99;
+    const R = READY[e.k], l = S.grey && e.n > 0 ? readyLines(S).filter(x => x.k === e.k)[0] : null, room = l ? (l.room === undefined ? l.max - l.have : l.room) : 99;
     return room <= 0 ? { text: 'Readiness, ' + R.chip + ': full already', tone: 'neutral', icon: R.icon } : { text: 'Readiness, ' + R.chip + ' ' + (e.n > 0 ? '+' + Math.min(room, e.n) : '-' + Math.abs(e.n)), tone: e.n > 0 ? 'good' : 'bad', icon: R.icon };
   },
   apply(S, e) {
@@ -82,6 +86,7 @@ on('battleEnd', (S, x, ev) => {
   if (G.stage === 'first' && !D.first && x.at === 'lastlight') { firstOver(S, x.result === 'won', x.losses ? 1 - x.losses.att.share : null, true, ev); onward(S, ev); }
   else if (G.stage === 'stand' && !D.result && x.kind === 'stand') {
     D.result = x.result;
+    if (x.lines) D.lines = x.lines;                  // how each lane ended: 0 the wall stood, 1 they stood in the streets behind it, 2 lost
     if (x.result !== 'won') S.flags.walls_fell = true;
     S.stats.spared = sparedShare(D.ready, x.result !== 'won');
     onward(S, ev);
@@ -114,10 +119,11 @@ export function onward(S, ev) {
 // It is counted now, before anybody has fallen; what is said and done on the last evening is added to it.
 function night(S) {
   S.grey.host = hostForecast(S).companies;
-  S.grey.day = { companies: S.grey.host, ready: readySum(S), first: null, told: false, coming: S.grey.host, result: null };
+  S.grey.day = { companies: S.grey.host, ready: readySum(S), men: soldiers(S), first: null, told: false, coming: S.grey.host, result: null };
 }
 
 // ---------------------------------------------------------------------------------------- the first wave
+const soldiers = S => armiesOf(S, 'player').reduce((n, a) => n + a.units.reduce((m, u) => m + u.men, 0), 0);
 const strength = a => mv(a.units);
 const largest = S => armiesOf(S, 'player').filter(a => fighters(S, a).length).sort((a, b) => strength(b) - strength(a))[0] || null;
 // true when it is to be fought in person
@@ -137,7 +143,7 @@ function theFirst(S, ev) {
 }
 function firstOver(S, held, left, fought, ev) {
   const D = S.grey.day, through = clamp(left === null ? 1 : held ? Math.min(left, HOST.through) : left, 0, 1);
-  D.first = { held, fought, through, empty: false };
+  D.first = { held, fought, through, empty: false, lost: D.men ? Math.max(0, Math.round(D.men - soldiers(S))) : 0 };
   D.coming = D.companies * (1 - HOST.first + HOST.first * through);
   say(ev, held ? SAY.firstHeld : SAY.firstLost, held ? 'good' : 'bad');
   chron(S, held ? 'Lastlight held the first of them.' : 'Lastlight fell, on the last night but one, with its beacon lit.', 'war');
@@ -145,15 +151,33 @@ function firstOver(S, held, left, fought, ev) {
 const company = l => l.map(u => ({ type: u.type, men: u.part ? Math.round(fullMen(u.type) * u.part) : fullMen(u.type) }));
 
 // ---------------------------------------------------------------------------------------- the stand itself
+// Why companies stand short on the last line-up: said once, before it is shown.
+const SHORT = {
+  least: 20,
+  held: 'Your men have come down from Lastlight. They held it, and it cost {n} of them, so some of your companies are short tonight.',
+  fell: 'What is left of Lastlight has come in at the gate. {n} of your men did not come back from it, so some of your companies are short tonight.',
+};
 function theStand(S, ev) {
-  const D = S.grey.day, plan = storyPlan(S, { foe: 'grey', at: SEAT, units: company(companiesFor(Math.max(2, D.coming))), kind: 'stand', name: 'the Grey', win: null, lose: null }, {});
+  const D = S.grey.day, they = company(companiesFor(Math.max(6, D.coming))), have = {}, n = they.length;
+  for (const l of readyLines(S)) have[l.k] = l.have;
+  // three waves, each a mix of everything that comes
+  const cut = STAND.waves.map(x => Math.max(2, Math.round(x * n))), waves = [[], [], []];
+  cut[2] = n - cut[0] - cut[1];
+  they.forEach((u, i) => { const w = [0, 1, 2].sort((a, b) => waves[a].length / cut[a] - waves[b].length / cut[b] || b - a)[0]; waves[w].push(u); });
+  const plan = storyPlan(S, { foe: 'grey', at: SEAT, units: waves[0], kind: 'stand', name: 'the Grey', win: null, lose: null }, {});
   for (const a of armiesOf(S, 'player')) { a.siege = null; a.at = SEAT; }
-  // Everybody who swore to come has sent what they could; a house whose own army is here already has sent that.
-  const there = plan.armies.map(id => S.armies.filter(a => a.id === id)[0].owner);
-  let help = plan.help || [];
-  for (const h of sworn(S).slice(0, HOST.friends)) if (there.indexOf(h) < 0) help = help.concat(foeOf(h, HOST.ally));
-  if (S.flags.stand === 'cinderfell' && mine(S, 'lastlight')) help = help.concat(garrisonUnits(S, 'lastlight'));
-  if (help.length) plan.help = help;
-  plan.heart = HOST.heart[0] + HOST.heart[1] * D.ready / 100; plan.grim = HOST.grim;
+  // Everybody who swore to come has sent what they could, and they come in while it is being fought; a house whose own army is here
+  // already has sent that. Whoever finds no room on the wall comes up later too, and so does the town, when it is behind you.
+  const there = plan.armies.map(id => S.armies.filter(a => a.id === id)[0].owner), helps = [];
+  sworn(S).slice(0, HOST.friends).filter(h => there.indexOf(h) < 0).forEach((h, i) => helps.push({ at: STAND.friends[i], house: h, name: HOUSE[h].name, text: agree(COME.friend[i % 3], h).replace('{h}', HOUSE[h].name.charAt(0).toUpperCase() + HOUSE[h].name.slice(1)), units: foeOf(h, HOST.ally) }));
+  if (S.flags.stand === 'cinderfell' && mine(S, 'lastlight')) helps.push({ at: STAND.lastlight, text: COME.lastlight, units: garrisonUnits(S, 'lastlight') });
+  STAND.own.forEach((at, i) => helps.push({ at, own: i + 1, text: COME.own[i], units: [] }));
+  STAND.folk.forEach((at, i) => { if (have.folk >= STAND.folkAt[i]) helps.push({ at, text: COME.folk[i], units: [0, 1].map(() => ({ id: null, type: 'spears', men: STAND.folkMen, xp: 0 })) }); });
+  Object.assign(plan, {
+    helps, waves: waves.slice(1).map((units, i) => ({ at: STAND.at[i], text: i ? COME.wave3 : COME.wave2, units })), ready: D.ready,
+    tire: STAND.tire[0] + STAND.tire[1] * have.grain / READY.grain.max, stout: STAND.stout[0] + STAND.stout[1] * have.walls / READY.walls.max,
+  });
   openFight(S, plan, false, ev);
+  const lost = D.first && D.first.lost;
+  if (S.battle && lost >= SHORT.least) S.battle.about.news = words(D.first.held ? SHORT.held : SHORT.fell, { n: String(lost).replace(/(\d)(\d{3})$/, '$1,$2') });
 }

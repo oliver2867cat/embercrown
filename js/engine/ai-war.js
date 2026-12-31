@@ -5,11 +5,12 @@
 import { seasonOf, clamp } from './core.js';
 import { SEAT, neighbours } from './data/provinces.js';
 import { HOUSE } from './data/houses.js';
-import { HOUSE_NUM as N, FRONT, SAY } from './data/powers.js';
-import { garrisonMV, heldIds, friendly, status } from './ledger.js';
+import { POWER, HOUSE_NUM as N, EYE, FRONT, SAY } from './data/powers.js';
+import { garrisonMV, heldIds, friendly, lvl, status } from './ledger.js';
 import { markLoss } from './estates.js';
 import { DECISIONS } from './events.js';
-import { armiesAt, armiesOf, armyMV, foesAt, goHome, homeOf, newArmy, open, postsOf, siegeLength, sweepEmpty } from './war/armies.js';
+import { RIVAL_ARMY } from './data/war.js';
+import { armiesAt, armiesOf, armyMV, foesAt, fullMen, goHome, homeOf, newArmy, newUnit, open, postsOf, siegeLength, sweepEmpty } from './war/armies.js';
 import { march } from './war/others.js';
 import { announce, atFront, beginFeud, endFeud, landsOf, living, seen, setStatus, words } from './houses.js';
 
@@ -32,21 +33,22 @@ function nextStep(S, h, from, goals) {
   }
   return null;
 }
-const canReach = (S, h, from, goals) => goals.indexOf(from) >= 0 || !!nextStep(S, h, from, goals);
-function walk(S, h, a, goals, ev) { const n = nextStep(S, h, a.at, goals); if (n && !foesAt(S, h, n).length) march(S, a.id, n, ev); }
+export const canReach = (S, h, from, goals) => goals.indexOf(from) >= 0 || !!nextStep(S, h, from, goals);
+export function walk(S, h, a, goals, ev) { const n = nextStep(S, h, a.at, goals); if (n && !foesAt(S, h, n).length) march(S, a.id, n, ev); }
 const homeward = (S, h, a, ev) => { if (a.siege || !open(S, h, a.at)) { goHome(S, a); a.moved = true; } else { const home = homeOf(S, h); if (home) walk(S, h, a, [home], ev); } };
 
 // A house at peace walks its armies back to the border it watches.
 export function toPosts(S, h, ev) {
-  const post = postsOf(S, h);
-  for (const a of armies(S, h)) if (post[a.id] && a.at !== post[a.id] && !a.moved && !a.siege) { if (open(S, h, a.at)) walk(S, h, a, [post[a.id]], ev); else goHome(S, a); }
+  const post = postsOf(S, h), eye = S.houses[h].flags.eye;
+  for (const a of armies(S, h)) if (eye && eye.a === a.id) continue; else if (post[a.id] && a.at !== post[a.id] && !a.moved && !a.siege) { if (open(S, h, a.at)) walk(S, h, a, [post[a.id]], ev); else goHome(S, a); }
 }
 // what stands in the way at p
-const defenceAt = (S, p) => garrisonMV(S, p) + armiesAt(S, p).filter(a => a.owner === 'player' || friendly(S, a.owner)).reduce((n, a) => n + armyMV(S, a), 0);
+export const defenceAt = (S, p) => garrisonMV(S, p) + armiesAt(S, p).filter(a => a.owner === 'player' || friendly(S, a.owner)).reduce((n, a) => n + armyMV(S, a), 0);
 // The story fights the Baron too. While its raid is still to come he waits for it.
 const storyFirst = (S, h) => h === 'varkald' && !!DECISIONS.varkald_raid && !!S.seenEv && S.seenEv.varkald_raid === undefined && S.t + 1 >= 6 && S.t + 1 <= 11 && S.prov.harrowdale.owner === 'player';
 // His first coming is his whole host before your gate, whatever the odds: that is the kind of man he is.
-const comesAnyway = (S, h) => h === 'varkald' && !S.houses.varkald.flags.came && S.prov.tollgate.owner === 'varkald';
+// Beaten once, he comes a second time, with what he could raise and hire.
+const comesAnyway = (S, h) => h === 'varkald' && (!S.houses.varkald.flags.came || (S.houses.varkald.flags.back !== undefined && !S.houses.varkald.flags.twice)) && S.prov.tollgate.owner === 'varkald';
 
 function targetOf(S, h, a) {
   const x = S.houses[h], my = armyMV(S, a), any = comesAnyway(S, h), l = [];
@@ -69,27 +71,55 @@ function relieve(S, h, a, ev) {
   return false;
 }
 // The first time the Baron has Cinderfell at his mercy he takes what he came for, which is money, and goes home (decisions.md 3.4).
-function plunder(S, ev) {
-  const x = S.houses.varkald, n = Math.min(S.res.gold, N.plunder), v = S.prov.harrowdale;
+// So does everybody in the first years (not on Iron), whoever only came to rob, and whoever came for one province and not for the crown.
+const takesFee = (S, h) => (h === 'varkald' && !S.houses[h].flags.fed) || !!POWER[h].raids || (!!S.houses[h].flags.small && h !== 'varkald') || (S.t < EYE.safe && !(S.opts && S.opts.difficulty === 'iron'));
+function plunder(S, h, ev) {
+  const x = S.houses[h], n = Math.min(S.res.gold, N.plunder), v = S.prov.harrowdale;
   S.res.gold -= n;
-  if (S.books && S.books.gold && n) S.books.gold.lines.push({ k: 'plunder', label: 'Taken by the Boar\'s Host', n: -n });
+  if (S.books && S.books.gold && n) S.books.gold.lines.push({ k: 'plunder', label: 'Taken by ' + HOUSE[h].host, n: -n });
   if (v.owner === 'player') v.unrest = clamp(v.unrest + N.plunderUnrest, 0, 100);
   x.flags.fed = S.t;
   markLoss(S);
-  setStatus(S, 'varkald', 'truce', { until: S.t + 1 + N.truce, text: words(S, 'varkald', SAY.fed, { n: n || 'no' }), tone: 'bad' }, ev);
+  setStatus(S, h, 'truce', { until: S.t + 1 + N.truce, text: words(S, h, h === 'varkald' ? SAY.fed : SAY.fedOther, { n: n || 'no' }), tone: 'bad' }, ev);
+}
+
+// Who stays at home while the others are out: the weakest army, or the leader's while there is a war in the south.
+export function guardOf(S, h) {
+  const all = armies(S, h), lead = a => a.cmd === 'leader', weakest = all.slice().sort((a, b) => lead(a) - lead(b) || armyMV(S, a) - armyMV(S, b))[0];
+  return atFront(S, h) ? all.filter(lead)[0] || all[0] || null : all.length > 1 ? weakest : null;
+}
+// Beaten in the field once, the Baron does not send a herald. He sells the silver, hires whoever is for hire, and comes again.
+function again(S, ev) {
+  const x = S.houses.varkald, F = x.flags;
+  if (F.again === undefined || F.back !== undefined || F.asks !== undefined || S.t - F.again < EYE.back - 1) return;
+  const home = S.prov.tollgate.owner === 'varkald' && !foesAt(S, 'varkald', 'tollgate').length ? 'tollgate' : homeOf(S, 'varkald');
+  if (!home) return;
+  F.back = S.t;
+  const l = armies(S, 'varkald'), into = l.filter(a => a.at === home && a.units.length + EYE.swords <= RIVAL_ARMY)[0], swords = Array(EYE.swords).fill('sellswords');
+  for (const a of l) for (const u of a.units) u.men = Math.max(u.men, Math.round(fullMen(u.type) * 0.8));
+  if (into) for (const s of swords) into.units.push(newUnit(S, s)); else newArmy(S, { owner: 'varkald', at: home, units: swords });
+  x.power += EYE.swords;
+  announce(S, ev, words(S, 'varkald', SAY.again, { at: home }), 'bad', 'attack', 'war'); seen(S);
+}
+function burns(S, p, ev) {
+  const at = [p].concat(neighbours(p)).filter(q => S.prov[q].owner === 'player' && lvl(S.prov[q], 'farm'))[0];
+  if (!at) return;
+  const b = S.prov[at].b; b.farm -= 1; if (!b.farm) delete b.farm;
+  S.prov[at].unrest = clamp(S.prov[at].unrest + 6, 0, 100);
+  announce(S, ev, words(S, 'varkald', SAY.burns, { p: at }), 'bad', 'farm');
 }
 
 export function conduct(S, h, ev) {
+  if (h === 'varkald') again(S, ev);
   const x = S.houses[h], F = x.flags, winter = seasonOf(S.t) === 3, all = armies(S, h);
   if (!all.length) return;
-  const lead = a => a.cmd === 'leader', weakest = all.slice().sort((a, b) => lead(a) - lead(b) || armyMV(S, a) - armyMV(S, b))[0];
-  const guard = atFront(S, h) ? all.filter(lead)[0] || all[0] : all.length > 1 ? weakest : null;
+  const guard = guardOf(S, h);
   let free = [];
   for (const a of all) {
     if (S.houses[h].status !== 'war') return;
     if (a.siege && S.prov[a.siege.p].owner === 'player') {
       const p = a.siege.p;
-      if (h === 'varkald' && p === SEAT && !F.fed && a.siege.since !== S.t && a.siege.turns + 1 >= siegeLength(S, p, h)) { plunder(S, ev); return; }
+      if (p === SEAT && a.siege.since !== S.t && a.siege.turns + 1 >= siegeLength(S, p, h) && takesFee(S, h)) { plunder(S, h, ev); return; }
       if (F.asks === undefined && armyMV(S, a) >= 0.5 * garrisonMV(S, p)) continue;
       announce(S, ev, words(S, h, SAY.home, { p }), 'good', 'fort'); delete F.aim;
       homeward(S, h, a, ev);
@@ -101,6 +131,8 @@ export function conduct(S, h, ev) {
   }
   if (guard && !guard.moved && !guard.siege && !atFront(S, h)) homeward(S, h, guard, ev);
   if (F.asks !== undefined) { for (const a of free) homeward(S, h, a, ev); return; }
+  const sent = F.small && F.party && free.filter(a => a.id === F.party);
+  if (sent) { for (const a of free) if (a.id !== F.party) homeward(S, h, a, ev); free = sent; }
   let struck = false;
   free = free.sort((a, b) => armyMV(S, b) - armyMV(S, a));
   for (const a of free) {
@@ -110,7 +142,7 @@ export function conduct(S, h, ev) {
     if (st.indexOf(a.at) >= 0 && known && F.aim.t < S.t) {
       if (winter || struck || storyFirst(S, h)) continue;
       const first = comesAnyway(S, h), wall = S.prov[p].fort > 0, d = defenceAt(S, p);
-      if (h === 'varkald' && p === SEAT && first) { F.came = S.t; announce(S, ev, words(S, h, S.flags.ulric_dead ? SAY.comesHeir : SAY.comes, { p }), 'bad', 'attack', 'war'); }
+      if (h === 'varkald' && p === SEAT && first) { if (F.back !== undefined) { F.twice = S.t; burns(S, p, ev); } F.came = S.t; announce(S, ev, words(S, h, S.flags.ulric_dead ? SAY.comesHeir : SAY.comes, { p }), 'bad', 'attack', 'war'); }
       struck = !!march(S, a.id, p, ev, wall && (p === SEAT || armyMV(S, a) < N.attack * d) ? 'siege' : undefined);
       if (struck) { delete F.aim; seen(S); }
       continue;

@@ -3,7 +3,7 @@ import { esc, icon, unitGlyph, btn, foot, segments, chips, cinema, plural } from
 import { battleInfo, FORM, TYPES, WHERE, plain, about, learned, lineup, seen, mySide } from './link.js';
 
 const LANES = ['Left', 'Centre', 'Right'], WALLS = ['', 'a palisade', 'stone walls', 'high walls'], GRADE = ['green', 'trained', 'veteran', 'elite'];
-export const oddsWord = p => { const v = Math.round(p); return v >= 95 ? 'Certain' : v >= 75 ? 'Very likely' : v >= 55 ? 'Likely' : v >= 45 ? 'Even odds' : v >= 25 ? 'Unlikely' : v >= 6 ? 'Long odds' : 'Hopeless'; };
+export const oddsWord = p => { const v = Math.round(p); return v >= 95 ? 'Certain' : v >= 80 ? 'Very likely' : v >= 62 ? 'Likely' : v >= 40 ? 'Even odds' : v >= 20 ? 'Unlikely' : v >= 6 ? 'Long odds' : 'Hopeless'; };
 // o: a number from 0 to 1, as the campaign counted it, or { percent, word, sure } from battleOdds: it moves while they are still counting
 export function oddsLine(o) {
   if (o && o.early) return '<div class="bs-odds counting"><p><b>How will it go?</b><span>The Marshal is counting</span></p><span class="bs-scale"><i style="width:0"></i></span></div>';
@@ -39,6 +39,7 @@ export function setupBody(B, info, lift, odds) {
     '<section class="bs-block mine"><h2>Your line<span>' + (held ? 'Now tap where the ' + esc(held.name.toLowerCase()) + ' should stand' : 'Tap a company, then a place') + '</span></h2>' + row('front', D.front, 'f') + row('behind', D.support, 's') +
     (plainly && !D.column && !D.reserve.some(n => n !== null && n !== undefined) ? '' : '<div class="bs-reserve"><span>Reserve' + (D.column ? '<small>' + D.column + ' on the road</small>' : '') + '</span>' + [0, 1, 2, 3].map(i => { const u = at(D.reserve[i]); return '<button type="button" class="bs-tile small' + (u ? '' : ' none') + (lift === 'r' + i ? ' lift' : lift ? ' may' : '') + '" data-u="bt:slot:r' + i + '" aria-label="' + esc('Reserve: ' + (u ? u.name + ', ' + u.men + ' men' : 'empty')) + '">' + (u ? unitGlyph(u.type, { size: 20 }) + '<small>' + u.men + '</small>' : '') + '</button>'; }).join('') + '</div>') + '</section>' +
     (plainly ? '' : '<section class="bs-block bs-forms"><div>' + segments({ label: 'Plan of battle', u: 'bt:form', on: D.form, items: Object.keys(FORM).map(id => ({ id, label: FORM[id].name })) }) + '</div><p class="bs-note">' + esc(D.form && FORM[D.form] ? FORM[D.form].line : 'Your own order of battle.') + '</p></section>') +
+    (B.set.kind === 'stand' ? '<p class="bs-lore">Hold until first light, and the night is won. You don\u2019t have to beat them all.</p>' : '') +
     (know.powers && know.fought < 6 ? '<p class="bs-lore">You carry ' + B.sides[0].ember + ' Ember. Fire, a ward and courage can be called while it lasts. What you burn here will not warm a hearth.</p>' : '') +
     (lore.length && !plainly ? '<div class="bs-lore">' + lore.map(t => '<p>' + esc(t) + '</p>').join('') + '</div>' : '');
 }

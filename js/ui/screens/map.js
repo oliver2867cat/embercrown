@@ -32,8 +32,9 @@ function chosen() {
   if (a) { const mv = a.owner === 'player' && !a.moved ? movesOf(S, a.id).sort((x, y) => order(x) - order(y)) : []; return { army: a, moves: mv, to: mv.some(m => m.p === M.to && !m.off) ? M.to : null }; }
   return M.sel && ANCHOR[M.sel] ? { sel: M.sel } : {};
 }
-// what can be fought for stands first, then your own roads, and last whatever is closed this season
-const order = m => (m.off ? 3 : m.kind === 'march' ? 2 : m.kind === 'mist' ? 1 : 0);
+// whoever is at war with you stands first, then your own roads, then those with whom it would begin a war, and last whatever is closed this season
+const atWar = p => { const h = S.houses && S.houses[S.prov[p].owner]; return !h || h.status === 'war'; };
+const order = m => (m.off ? 4 : m.kind === 'march' ? 1 : m.kind === 'mist' ? 2 : atWar(m.p) ? 0 : 3);
 function remember(o) { U.map = Object.assign(U.map || {}, table.cam, o); saveU(); }
 
 // ---------------------------------------------------------------------------------------------

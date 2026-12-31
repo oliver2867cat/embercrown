@@ -42,7 +42,7 @@ decision({
       advocate: 'marshal', advice: { marshal: 'Give me a month and a dry field.' },
       outcome: `Farm boys with sticks, in the rain, learning which way is left. Sir Brannoch walks the line on his bad knee, correcting elbows. One of them asks him if there is going to be a war. "Stand up straight," says Sir Brannoch.` },
     { id: 'fire', label: 'Ask the fire for help', hint: 'It ages her a little. She says that\'s what she\'s for.',
-      effects: [{ ember: -1 }, { gold: 25 }, { commons: 5 }, { keepers: 4 }], hidden: [{ rel: -5, house: 'hollin' }], agenda: 'sarn',
+      effects: [{ ember: -1 }, { gold: 25 }, { commons: 5 }, { keepers: 4 }], hidden: [{ rel: -5, house: 'hollin', why: 'It was a bitter night in Hollin, in the middle of spring. They blame your fire.' }], agenda: 'sarn',
       advocate: 'warden', advice: { warden: 'Twelve years he wouldn\'t let me pay for it. I thought that was rude.', whisperer: 'The whole north would hear of it by Sunday. That is worth more than spears.' },
       outcome: `You put out your hand and it comes, warm as bread. For an hour every hearth in Cinderfell burns gold, and people stand in the street in their shirts. By morning the stair is covered in coins. Thessaly sleeps two days, and wakes up pleased.` },
   ],
@@ -86,7 +86,7 @@ decision({
   text: `Harrowdale's barley has come up a third short, with a winter behind it. Mother Thessaly has walked the rows and is rolling up her sleeves. "I did this field for your father once," she says, "the year before the river froze. He carried me home on his back. Well? It wants asking, and it wants somebody old to pay for it."`,
   options: [
     { id: 'bless', label: 'Bless the fields', hint: 'She will be in bed for a week.',
-      effects: [{ ember: -3 }, { grain: 35 }, { commons: 5 }, { keepers: 4 }], hidden: [{ rel: -7, house: 'hollin' }], agenda: 'sarn',
+      effects: [{ ember: -3 }, { grain: 35 }, { commons: 5 }, { keepers: 4 }], hidden: [{ rel: -7, house: 'hollin', why: 'Hollin had a hard frost the same week, and lost its beans. They say that it was your fire.' }], agenda: 'sarn',
       advocate: 'warden', advice: { warden: 'Don\'t look at me like that. I\'ve plenty left.', whisperer: 'They\'d say your name over their bread, {grace}. I should like to hear that.' },
       outcome: `By morning the barley stands gold to the edge of the sky, and children are running through it with their arms out. Old men take off their hats. Thessaly watches from a kitchen chair, carried out to the gate for her, grey as ash, beaming.` },
     { id: 'ration', label: 'Cut the ration', hint: 'Everyone\'s. The keep\'s first.',
@@ -122,7 +122,7 @@ decision({
   text: `Liora took blankets up to Lastlight and came home without her cloak. Yesterday they rang for the Luminary's Jubilee. This morning she won't wake. Red cheeks, hands like ice. "It comes down off the Grey," says Thessaly, "and only fire shifts it. I burned it out of you, when you were small. It had the black out of my hair." Your mother took nine days.`,
   options: [
     { id: 'burn', label: 'Burn it out of her', hint: 'It may be more than Thessaly has left.',
-      effects: [{ ember: -4 }, { keepers: 5 }], hidden: [{ flag: 'liora_fire' }, { rel: -8, house: 'hollin' }], agenda: 'sarn',
+      effects: [{ ember: -4 }, { keepers: 5 }], hidden: [{ flag: 'liora_fire' }, { rel: -8, house: 'hollin', why: 'A calf froze in its stall in Hollin that night. They have sent you its bell.' }], agenda: 'sarn',
       advocate: 'warden', advice: { warden: 'I begged to do it for your mother. He said no. Don\'t you say no.', whisperer: 'I heard him say no to it, once. I have never stopped hearing it.' },
       outcome: `It takes all night. At dawn Liora sits up, furious, and says she is starving. She eats nine eggs. Thessaly has to be carried to her bed. She makes them stop at the door, so that she can listen to the chewing.` },
     { id: 'nurse', label: 'Nurse her yourself', hint: 'The rule is a cool room, and quiet. Break it.',

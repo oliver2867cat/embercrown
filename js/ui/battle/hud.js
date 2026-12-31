@@ -13,7 +13,7 @@ export const answersTo = w => (!w ? [] : Array.isArray(w.answers) ? w.answers.ma
 // o: { charge, know: { all, powers, drake } }: which orders are on the table (link.js, learned)
 export function hudHtml(info, who, o) {
   const house = who.foe === 'none' ? 'grey' : who.foe, know = o.know || { all: true, powers: true };
-  const force = s => '<button type="button" class="bt-force ' + (s ? 'foe' : 'mine') + '" data-u="bt:bar:' + s + '" style="--c:var(--house-' + (s ? house : 'player') + ')"><span class="bt-bar"><i></i></span><span class="bt-name"><span>' + esc(s ? who.name : 'Your army') + '</span><em></em></span></button>';
+  const force = s => '<button type="button" class="bt-force ' + (s ? 'foe' : 'mine') + '" data-u="bt:bar:' + s + '" style="--c:var(--house-' + (s ? house : 'player') + ')"><span class="bt-bar"><i></i></span><span class="bt-name"><span>' + esc(s ? who.name.replace(/^House /, '') : 'Your army') + '</span><em></em></span></button>';
   const lane = l => '<button type="button" class="bt-lane" data-l="' + l + '" data-u="bt:lane:' + l + '"><span class="bt-l1"><b>' + esc(info.lanes[l].name) + '</b><span class="bt-men"></span></span>' +
     '<span class="bt-l2"><span class="bt-glyph"></span><b class="bt-ours"></b><b class="bt-theirs"></b><span class="bt-glyph foe"></span></span><span class="bt-tug"><i></i></span>' +
     '<span class="bt-l3"><span>Courage</span><span class="bt-m"><i></i></span></span><span class="bt-l4"><span class="bt-state"></span><i class="bt-here">' + icon('host', { size: 16, title: 'Your commander stands here' }) + '</i></span></button>';

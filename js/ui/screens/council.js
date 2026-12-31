@@ -19,7 +19,7 @@ sheet({
     if (!c) return para('There is no such chair.');
     const them = THEM[c.pron] || 'them';
     return portrait(seal(c.vacant ? 'plain' : c.seat, { size: 96 }), c.word) +
-      (c.vacant ? (c.was ? section('Who sat here', para(c.was + ' sat here before.')) : '') : section('How ' + c.pron + ' carries ' + SELF[c.pron], bearing(c.bearing) + '<p class="small aside-note">What you see at the table. It proves nothing.</p>')) +
+      (c.vacant ? (c.was ? section('Who sat here', para(c.was + ' sat here before.')) : '') + (S.chose['new_' + c.seat] ? '' : section('Who comes next', para('Somebody will come to court about it before long. An empty chair is never empty for more than a season or two.'))) : section('How ' + c.pron + ' carries ' + SELF[c.pron], bearing(c.bearing) + '<p class="small aside-note">What you see at the table. It proves nothing.</p>')) +
       section('What the chair does for you', '<ul class="newslist">' + c.does.map(d => '<li class="news neutral"><i class="speckle"></i><span>' + say(d) + '</span></li>').join('') + '</ul>') +
       (c.vacant ? '' : section('Counsel ' + c.pron + ' has given', c.counsel.length ? '<ul class="advice-list">' + c.counsel.map(advised).join('') + '</ul>' : '<p class="quiet-line">None yet.</p>')) +
       (c.inquiry && !c.vacant ? section('Doubts', '<p class="doubt">' + (c.inquiry.pending ? 'Somebody is looking into ' + them + '. Word comes with the new season.' : 'Somebody can look into ' + them + ' quietly. Word comes with the new season.') + '</p>' +

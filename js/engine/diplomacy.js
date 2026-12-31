@@ -125,7 +125,7 @@ const total = lines => r1(lines.reduce((n, l) => n + l.n, 0));
 export function peacePrice(S, h, kind) {
   const E = ENVOY[kind], x = S.houses[h];
   if (kind !== 'pact' && (kind !== 'truce' || x.flags.asks !== undefined || total(scoreOf(S, h, 'truce').lines) >= E.tribute)) return 0;
-  return E.gold + E.perProvince * heldIds(S).length;
+  return Math.round((E.gold + E.perProvince * heldIds(S).length) * (1 + (E.more || 0) * (x.flags.truces || 0)));
 }
 // Why it cannot be sent today, or null. What it needs is the same for everybody; what it is worth is their own affair.
 function offerOff(S, h, kind, a) {

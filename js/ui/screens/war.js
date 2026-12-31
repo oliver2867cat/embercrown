@@ -99,7 +99,7 @@ const field = (...at) => [S.seed, S.t, at.map(p => p + men(p) + JSON.stringify([
 export function oddsBar(o) {
   if (!o || o.early) return '<div class="odds wait' + (o ? ' weighing' : '') + '"><p><b>The captains are weighing it</b></p><span class="odds-bar"><i></i></span></div>';
   const v = o.percent, w = v >= 95 ? 'Certain victory' : o.word === 'Even odds' || o.word === 'Long odds' ? o.word + ' \u00B7 ' + v + '%' : o.word === 'Hopeless' ? 'Hopeless' : o.word + ' victory \u00B7 ' + v + '%';
-  return '<div class="odds ' + (v >= 55 ? 'fair' : v >= 25 ? 'risky' : 'poor') + (o.sure === false ? ' weighing' : '') + '"><p><b>' + w + '</b><span>' + (o.sure === false ? 'they are still counting' : 'if the captains fight it') + '</span></p><span class="odds-bar" role="img" aria-label="' + w + '"><i style="width:' + Math.max(2, v) + '%"></i></span></div>';
+  return '<div class="odds ' + (v >= 62 ? 'fair' : v >= 20 ? 'risky' : 'poor') + (o.sure === false ? ' weighing' : '') + '"><p><b>' + w + '</b><span>' + (o.sure === false ? 'they are still counting' : 'if the captains fight it') + '</span></p><span class="odds-bar" role="img" aria-label="' + w + '"><i style="width:' + Math.max(2, v) + '%"></i></span></div>';
 }
 const lay = d => '<ul class="lie">' + [[d.ground.id, d.ground.line], [d.weather.id, d.weather.id === 'clear' ? '' : d.weather.line], ['walls', d.walls.level ? d.walls.line : '']].filter(x => x[1])
   .map(x => '<li>' + icon(x[0] || 'info', { size: 18 }) + '<span>' + esc(x[1]) + '</span></li>').join('') + '</ul>';
@@ -137,7 +137,7 @@ sheet({
     const m = P && modeOf(P), list = P ? P.modes.filter(x => !(a.siege && x.off)) : [], C = P && P.declares ? ask('warCost', null, S, P.declares) : null, rest = others(a, to);
     let out = hero({ scene: GROUND[I.terrain] || 'field', cls: 'duel-hero', html: head });
     if (P && list.length > 1) out += segments({ label: 'How', on: m.k, u: 'war:mode', items: list.map(x => ({ id: x.k, label: x.label, lock: x.off })) });
-    if (!P || m.k === 'assault') out += oddsBar(P ? P.odds : null) + (P ? '<p class="war-line">' + esc(m.line) + '</p>' : '');
+    if (!P || m.k === 'assault') out += oddsBar(P ? P.odds : null) + (P ? '<p class="war-line">' + esc(m.line) + '</p>' : '') + (P && P.odds && P.odds.sure !== false && P.odds.percent < 62 && P.why ? '<p class="war-line why">' + esc(P.why) + '</p>' : '');
     else out += '<div class="siege-line">' + icon('siege', { size: 28 }) + '<p><b>' + (P.siege.seasons === 1 ? 'One season' : countWord(P.siege.seasons) + ' seasons') + ', or about that</b><span>' + esc(P.siege.line || 'Your army stays outside the walls and eats from your stores. It loses a few men every season, and more in winter.') + '</span></p></div>';
     if (P && m.k === 'assault' && P.siege && P.siege.line && !list.some(x => x.k === 'siege')) out += fact('siege', 'Then the siege', P.siege.line);
     if (P && P.behind) out += fact('walls', 'Behind the walls', P.behind.line);

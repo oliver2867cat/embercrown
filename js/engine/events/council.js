@@ -439,7 +439,7 @@ const fight = (foe, kind, o) => {
     Object.assign({ do: 'battle', foe, at: 'seat', win: 'feast_won', lose: 'feast_lost', size: +(1.2 * k).toFixed(2), kind, if: S => might(S) >= 3 }, m.walls ? { walls: true } : {}),
   ];
 };
-const STRUCK = [{ do: 'expose' }, { do: 'struck' }, { rel: -30, house: 'patron' }];
+const STRUCK = [{ do: 'expose' }, { do: 'struck' }, { rel: -30, house: 'patron', why: 'You are still alive. That was not the plan.' }];
 const debts = S => (S.debt && S.debt.owed > 0 ? `your` : `your father's`);
 decision({
   id: 'strike_c', kind: 'chain', title: 'The bill', scene: 'feast', speaker: 'none', order: 0, urgent: true, long: true,
@@ -510,7 +510,7 @@ decision({
       effects: fight('sarn', 'hall'), hidden: STRUCK,
       outcome: `You get under the table, which is not what the songs will say, and along it, on your hands and knees, among the shoes. You come up beside the guards. One of them very nearly kills you.` },
     { id: 'light', label: 'Light it with the fire', hint: 'It will tire {warden}, and everybody will see.',
-      effects: [{ ember: -3 }].concat(fight('sarn', 'hall', { k: 0.7 })), hidden: STRUCK.concat([{ rel: -5, house: 'hollin' }]), agenda: null,
+      effects: [{ ember: -3 }].concat(fight('sarn', 'hall', { k: 0.7 })), hidden: STRUCK.concat([{ rel: -5, house: 'hollin', why: 'They had snow in Hollin that night, and none the night before.' }]), agenda: null,
       outcome: `It comes up out of the floor. Every brazier, every sconce, the candle in every hand. For a second you see it all, held still: who is standing, and who has got a knife, and who is only holding somebody's hand.` },
     { id: 'bells', label: 'Ring the town bells', hint: 'If the town loves you, it will come.',
       effects: [{ do: 'battle', foe: 'sarn', at: 'seat', win: 'feast_won', lose: 'feast_lost', size: 0.55, kind: 'hall', if: S => S.estates.commons >= 50 },

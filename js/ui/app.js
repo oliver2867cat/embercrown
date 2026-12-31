@@ -112,7 +112,7 @@ function fill(node, slot, def, key, was) {
   node.innerHTML = html;
   node.classList.toggle('turn', !same && !!was && slot === 'card');
   node.classList.remove('arrive');               // a page refilled where it stands must not fade in again
-  if (!same) { void node.offsetWidth; node.classList.add('arrive'); node._born = performance.now(); }
+  if (!same) { void node.offsetWidth; node.classList.add('arrive'); laid = performance.now(); }
   settle(node);
   fx.ambient(node);
   if (def.mount) def.mount(node.firstElementChild || node, S, U);
@@ -133,7 +133,7 @@ function draw() {
   stage.dataset.view = v.card || v.tab;
 
   const node = def && def.node === 'battle' ? $('battle') : $('card'), other = node === $('card') ? $('battle') : $('card');
-  if (drawn.card && (!def || drawn.card.node !== node)) { clear(drawn.card.node, drawn.card.of); drawn.card = null; }
+  if (drawn.card && (!def || drawn.card.node !== node)) { clear(drawn.card.node, drawn.card.of); drawn.card = null; if (!def) laid = performance.now(); }
   other.hidden = true;
   node.hidden = !def;
   if (def) drawn.card = { node, of: fill(node, 'card', def, v.card + ':' + (def.key ? def.key(S, U) : ''), drawn.card && drawn.card.of) };
@@ -324,6 +324,7 @@ verbs.confirm = ([id, ...rest]) => { if (dialogs[id]) { const d = dialogs[id](re
 
 // A toast says what just happened. It lies just above the foot of whatever is on top, so that it never covers a title, a way out
 // or the tabs; it lets every tap through (only its own Undo takes one); and it goes when the page it speaks of goes.
+let laid = 0, last = { x: 0, y: 0, t: -1e9 };     // when the page last changed, and the last tap: see the listener in start()
 let toastTimer = 0, toastPage = null, page = '';
 const QUIET = ['ending', 'act', 'rankup', 'report', 'title'];      // pages over which nothing is said
 function turnPage(v) {
@@ -354,13 +355,7 @@ export function toast(text, tone, undo) {
 // ---------------------------------------------------------------------------------------------
 // An action: rules first, then the save, and only then anything that moves. o: { still: no save (the battle clock),
 // first: () => Promise that plays on the old page before the new one is drawn }
-let warned = false, unkept = false;
-// Said once, and only where it can be read: a page that tells its own news wipes every toast
-function warnUnkept() {
-  if (!unkept || warned || !S || QUIET.indexOf(view().card) >= 0) return;
-  warned = true;
-  toast('This copy cannot save by itself. Keep a save code from the menu.', 'warn');
-}
+let lost = false;                                 // this phone kept the reign until now, and no longer does: said once, after the next act
 const TELLS = ['report', 'outcome', 'battle', 'ending', 'act', 'rankup', 'decision', 'conquest'];
 // What the ruler ought to see to before the season ends, less whatever was read out at the end of a season not long ago: a line of
 // advice is given once, not every season. What could end the reign is said every time.
@@ -390,7 +385,10 @@ export function dispatch(a, o) {
     render();
     // the news, an outcome, a battle and the last pages say it themselves
     if (said.length && S.t === t && TELLS.indexOf(v) < 0) toast(said.slice(-2).map(e => e.text).join(' '), (said.filter(e => e.tone === 'bad')[0] || said[said.length - 1]).tone);
-    warnUnkept();
+    if (lost && !S.battle && !S.over) {
+      lost = false;
+      dialog({ title: 'This reign is not being saved', text: 'This phone will not keep it. Take a save code from the menu before you close the game, or what you do from here on is lost.', acts: [{ label: 'Take a save code', kind: 'primary', u: 'sheet:savecode' }, { label: 'Go on' }] });
+    }
   };
   if (!opt.first) { after(); return r; }
   busy = true;
@@ -406,7 +404,8 @@ export function lookOf(key, scene) {
 }
 export function keep() {
   if (!S) return;
-  unkept = !store.putReign(S);
+  const had = store.state.kept;
+  if (store.putReign(S)) lost = false; else if (had) lost = true;      // a copy that never could save has been told on the title page
   saveU();
 }
 // Put a reign on the table: a new one, a pasted one, or the spare.
@@ -476,8 +475,6 @@ function act(el) {
   if (el.getAttribute('aria-disabled') === 'true') { refuse(el); return; }
   const sh = el.closest('.sheet');
   if (sh && performance.now() - sh._born < 320 && !fx.calm()) return;     // a double tap must not act on a sheet still rising
-  const page_ = el.closest('#card, #battle');
-  if (page_ && performance.now() - (page_._born || 0) < 320) return;      // nor on the page that has just taken the place of the last
   if (el.dataset.a) { const r = dispatch(JSON.parse(el.dataset.a)); if (r && r.ok && !r.ev.some(e => e.t === 'cue')) audio.cue('tap'); } else if (el.dataset.u) run(el.dataset.u, el);
 }
 // Acts that end something are held, not tapped: the coal runs along the button while it is kept down.
@@ -528,6 +525,9 @@ export function start(o) {
   globalThis.addEventListener('click', () => audio.unlock(), true);
   document.addEventListener('touchstart', () => {}, { passive: true });    // without a listener Safari never shows :active
   stage.addEventListener('click', e => {
+    // the second half of a double tap must not fall on the page that has just come up under the thumb
+    const was = last, now = performance.now();
+    if (e.detail) { last = { x: e.clientX, y: e.clientY, t: now }; if (now - was.t < 400 && laid >= was.t && Math.hypot(last.x - was.x, last.y - was.y) < 32) return; }
     const el = e.target.closest('[data-a],[data-u],[data-why]');
     if (el && stage.contains(el)) { if (!el.dataset.hold) act(el); return; }
     if (e.target.id === 'scrim') { if (openDialog) run('dlg:' + (openDialog.acts.length - 1)); else closeSheets(true); }

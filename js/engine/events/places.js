@@ -500,7 +500,7 @@ faced({
   },
   land: {
     title: 'We have decided against', by: 'herald', name: 'A letter from your captain',
-    text: (S, c) => `"Your order for the seed corn reached ${town(c)} on Monday. I read it out to them. We have all talked it over, and decided against. If they give it up they'll starve, and so will we, as we eat with them now. I know what this letter is. There are eighty of us. We have the same walls that you had trouble with."`,
+    text: (S, c) => `"The exchequer's order for the seed corn reached ${town(c)} on Monday. I read it out to them. We have all talked it over, and decided against. If they give it up they'll starve, and so will we, as we eat with them now. I know what this letter is. There are eighty of us. We have the same walls that you had trouble with."`,
     a: {
       hard: { label: 'Send for his head', hint: 'Three companies would do it.', line: 'I taught him. If I let that go there\'ll be one like it every month.', effects: [{ dread: 7 }, { honor: -6 }, { manpower: -2 }, { unrest: 12, p: 'ctx' }],
         outcome: `It takes most of a month. The town mans the walls beside your soldiers, with flails. When it's over, your officers go along the ditch to separate the two, for burying. They can't do it. They'd been wearing each other's clothes.` },

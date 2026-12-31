@@ -272,7 +272,7 @@ export function miraclesInfo(S) {
     }),
   };
   if (yes) {
-    I.price = { own: Math.round(S.ashOwn), realm: Math.round(S.ash), text: 'What the fire has taken.' };
+    I.price = { own: Math.round(S.ashOwn), realm: Math.round(S.ash), text: 'What the fire has taken. ' + (S.ashOwn > 60 ? 'It is more now than anybody could help you carry.' : 'Past 60 it is more than anybody could help you carry.') };
     I.tally = (S.stats.emberLog || []).slice().reverse().map(e => ({ t: e.t, when: when(e.t), text: deedText(e), n: e.n, people: e.n * EMBER.peoplePerEmber }));
   }
   return I;

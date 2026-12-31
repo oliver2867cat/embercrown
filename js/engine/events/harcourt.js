@@ -18,7 +18,7 @@ const stands = (v, extra) => ({ flag: 'harcourt', v, if: S => !away(S) && (!extr
 decision({
   id: 'harcourt_comes', kind: 'story', title: 'Seventy torches', scene: 'wall', speaker: 'petitioner', speakerName: 'Lord Harcourt of Blackmere', order: 5, long: true,
   trigger: S => S.t >= 12 && S.t <= 16 && !!chose(S, 'feast_toast') && S.t > seen(S, 'feast_toast') + 1,
-  text: S => `Riders on the north road, after dark, and every one of them is carrying a torch. Captain Lorimer has shut the gate, and has the bows up. One man comes on alone, with his hands open. He is Lord Harcourt of Blackmere. "They've torches so that you could count them," he says. "Seventy. They're for your marshal. ` +
+  text: S => `Riders on the north road, after dark, and every one of them is carrying a torch. Captain Lorimer, who has kept that gate for twenty years, has shut it, and has the bows up. One man comes on alone, with his hands open. He is Lord Harcourt of Blackmere. "They've torches so that you could count them," he says. "Seventy. They're for your marshal. ` +
     (S.dread >= 60 ? `People say that you are hard. I came because of it."` : `I heard how you stood, at the Feast. I don't suppose that you've been told it was well done."`),
   options: [
     { id: 'take', label: 'Take them, and thank him', hint: 'No other lord has sent you a man since the Feast.',

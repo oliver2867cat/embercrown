@@ -384,7 +384,7 @@ decision({
       advocate: 'whisperer', advice: { whisperer: 'They\'d have to stand. I believe we should be finished by ten.' },
       outcome: `There's enough for both. When they turned the benches over there was three hundred years of carving underneath, and most of it was about your family. The winter session is held standing up. It takes twenty minutes.` },
     { id: 'hearth', label: 'Ask the Hearth', hint: S => (revealed(S) ? 'You know what it is that you would be asking.' : 'It is only down the stairs.'), agenda: 'sarn',
-      effects: [{ ember: -2 }, { commons: 6 }, { keepers: 4 }, { honor: -7, if: revealed }], hidden: [{ rel: -5, house: 'hollin' }, { flag: 'pike_gone', if: (S, c) => c.v === 'wall' }],
+      effects: [{ ember: -2 }, { commons: 6 }, { keepers: 4 }, { honor: -7, if: revealed }], hidden: [{ rel: -5, house: 'hollin', why: 'The well froze in Hollin the same night, for the first time that anybody can remember.' }, { flag: 'pike_gone', if: (S, c) => c.v === 'wall' }],
       advice: { whisperer: 'There\'s a fire downstairs that never asks for wood. I\'m often asked why we don\'t.' },
       outcome: S => (revealed(S) ? `The stones of Tallow Row are warm to sit on, for a week. ${pike(S)} sits on them. "Who's it off?" she says to the Keeper. He tells her that he couldn't say. "No," she says. She doesn't get up.`
         : `All week the stones of Tallow Row are warm to sit on. The snow comes off the roofs with a noise like clapping, and old women sit out on the steps in their shifts. ${pike(S)} says there's bound to be a catch.`) },

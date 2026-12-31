@@ -61,7 +61,7 @@ export const ENVOY = {
   marriage: { base: -5, rel: 0.5, honour: 1, rank: 10, pride: 5, gain: 25, safe: -40, commons: 40, dread: 50 },
   tribute: { base: -10, rel: 0.25, honour: 1, power: 1, pride: 4, aggr: 60, strength: 0.8 },
   submit: { base: -40, minor: -20, rel: 0.5, honour: 0.5, power: 1.5, pride: 2, seat: 40, half: 20, grey: 15 },
-  truce: { yes: 20, tribute: 50, asks: 40, gold: 30, perProvince: 6 },     // gold only if they have not asked for it themselves
+  truce: { yes: 20, tribute: 50, asks: 40, gold: 40, perProvince: 8, more: 0.5 },     // gold only if they have not asked for it themselves; half as much again for every truce they have had from you before
   call: { honor: 75 },
 };
 export const ENVOYS = ['gift', 'pact', 'alliance', 'marriage', 'truce', 'call', 'tribute', 'submit', 'war'];     // in the order they are shown

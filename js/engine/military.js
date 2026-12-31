@@ -23,4 +23,4 @@ export { conquer } from './war/conquest.js';
 export { lossesOf } from './war/fight.js';
 export { march, strike } from './war/others.js';
 export { storyBattle } from './war/story.js';
-export { armyInfo, hostInfo, recruitInfo, raiseInfo, moveOptions, battlePreview, defenceInfo, aftermathInfo } from './war/info.js';
+export { armyInfo, hostInfo, recruitInfo, recruitNet, raiseInfo, moveOptions, battlePreview, defenceInfo, aftermathInfo } from './war/info.js';

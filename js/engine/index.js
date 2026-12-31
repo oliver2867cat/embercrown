@@ -50,7 +50,7 @@ export { courtInfo, matterInfo, docket } from './court.js';
 export { councilInfo, familyInfo, ledgerInfo } from './council.js';
 export { oathInfo } from './oaths.js';
 // war on the map
-export { armyInfo, hostInfo, recruitInfo, raiseInfo, moveOptions, battlePreview, defenceInfo, aftermathInfo, estimate } from './military.js';
+export { armyInfo, hostInfo, recruitInfo, recruitNet, raiseInfo, moveOptions, battlePreview, defenceInfo, aftermathInfo, estimate } from './military.js';
 // the north
 export { frontInfo, readiness, northInfo } from './grey.js';
 // the other powers

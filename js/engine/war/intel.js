@@ -5,7 +5,7 @@
 import { seasonOf } from '../core.js';
 import { hashSeed } from '../rng.js';
 import { autoBegin, autoGo, deployment, weatherFor } from '../battle.js';
-import { WAR, STAND, TYPES } from '../data/combat.js';
+import { WAR, STAND, TERRAIN, TYPES, WEATHER } from '../data/combat.js';
 import { holdAt, standGrim, sideValue } from '../battle/auto.js';
 import { HABIT, GROUND, GROUND_NAME, SKYLINE, SKY_NAME, WALLS } from '../data/battle-lines.js';
 import { PROVINCES, SEAT_OF, neighbours } from '../data/provinces.js';
@@ -29,7 +29,7 @@ export const groundInfo = t => ({ id: t, name: GROUND_NAME[t], line: GROUND[t] }
 export const wallLine = n => WALLS[n] || WALLS[0];
 
 // ---------------------------------------------------------------------------------------- odds in words
-const WORDS = [[0.95, 'Certain'], [0.75, 'Very likely'], [0.55, 'Likely'], [0.45, 'Even odds'], [0.25, 'Unlikely'], [0.06, 'Long odds'], [-1, 'Hopeless']];
+const WORDS = [[0.95, 'Certain'], [0.8, 'Very likely'], [0.62, 'Likely'], [0.4, 'Even odds'], [0.2, 'Unlikely'], [0.06, 'Long odds'], [-1, 'Hopeless']];
 export const oddsText = p => WORDS.filter(w => Math.round(p * 100) / 100 >= w[0])[0][1];
 // takes a share from 0 to 1, or an answer of oddsOf(), which it gives back as it is
 export const chance = p => (p && typeof p === 'object' ? p : { odds: p, percent: Math.round(p * 100), word: oddsText(p), sure: true });
@@ -60,6 +60,22 @@ export function setupOf(S, f, seed) {
     seed: seed || 1, terrain: f.terrain || PROVINCES[f.at].terrain, weather: f.weather || skyAt(S, f.at), walls: f.wall || 0,
     kind: f.kind === 'stand' ? 'stand' : f.wall ? (f.me === 'att' ? 'assault' : 'defence') : 'field', playerSide: f.me, difficulty: f.easy ? 'standard' : S.opts.difficulty, [f.me]: me, [other]: foe,
   };
+}
+// Why an attack looks no better than it does, in at most two reasons, and what would help most. Said only where the odds are not good.
+export function whyPoor(S, f, ring) {
+  const x = setupOf(S, f, 1), me = x[f.me], foe = x[f.me === 'att' ? 'def' : 'att'], a = sideValue(me.units), b = sideValue(foe.units), r = a ? b / a : 9, T = TERRAIN[x.terrain] || {}, W = WEATHER[x.weather] || {};
+  const part = c => (a ? sideValue(me.units.filter(u => TYPES[u.type].cls === c)) / a : 0), why = [], help = [], say = l => (l.length > 1 ? l[0] + ', and ' + l[1] : l[0]);
+  if (r >= 1.75) why.push('they are about twice as strong as you'); else if (r >= 1.3) why.push('they are half as strong again as you'); else if (r >= 1.08) why.push('they are a little stronger than you');
+  if (x.walls) why.push('they stand behind walls');
+  if (foe.spells && foe.spells.drake) why.push('their dragon will be there');
+  if (part('cav') >= 0.34 && T.cavChg < 0.6) why.push('horsemen are little use on this ground');
+  if (part('rng') >= 0.34 && (T.mis < 1 || W.mis < 1)) why.push('your archers cannot see far today');
+  if (foe.cmd - me.cmd >= 3) why.push('they have the better captain');
+  if (!why.length) why.push(foe.mor > 0 ? 'they fight on their own ground' : 'the two sides are about equal');
+  if (r >= 1.08 || !x.walls) help.push('more companies');
+  if (x.walls && !me.units.some(u => u.type === 'siege')) help.push('siege engines');
+  if (x.walls && ring) help.push('a siege instead of a storm');
+  return cap1(say(why.slice(0, 2))) + '. What would help: ' + (help.length > 1 ? help.slice(0, -1).join(', ') + ' or ' + help[help.length - 1] : help[0]) + '.';
 }
 // The last stand. Ten companies stand on the wall and behind it when it begins; everybody else comes up while it is being fought,
 // friends one after the other. The others come in waves. f.helps: [{ at, text, house, name, units, own? }], own: a share of those of

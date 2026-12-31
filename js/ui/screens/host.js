@@ -123,6 +123,7 @@ function choices(R) {
   const near_ = r => !r.off || /^You need /.test(r.off), list = ['hired', 'spears', 'archers', 'menatarms', 'riders', 'knights', 'siege', 'emberguard', 'axemen', 'rangers', 'sellswords'].map(k => rowsOf(R).filter(r => r.unit === k)[0]).filter(Boolean);
   return { can: list.filter(near_), cannot: list.filter(r => !near_(r)) };
 }
+const income = (id, unit) => { const n = ask('recruitNet', null, S, id, unit), g = v => (v < 0 ? '\u2212' : '+') + Math.abs(Math.round(v)); return n ? '<span class="recruit-net' + (n.then < 0 ? ' warn' : '') + '">Your gold: ' + g(n.now) + ' a season now, ' + g(n.then) + ' with them.</span>' : ''; };
 function picked(R) { const l = choices(R).can, want = open('recruit').pick; return l.filter(r => r.unit === want)[0] || l.filter(r => !r.off && !!r.extra === ((R.places === undefined ? R.n : R.places) >= R.size))[0] || l.filter(r => !r.off)[0] || l[0]; }
 sheet({
   id: 'recruit', size: 'full', help: 'host', title: (s, [id]) => 'Recruit in ' + (ask('recruitInfo', { atName: 'the field' }, S, id) || { atName: 'the field' }).atName,
@@ -134,7 +135,7 @@ sheet({
     return '<ul class="muster small">' + a.units.map(line).join('') + Array.from({ length: Math.max(0, a.size - held(a)) }, () => '<li class="room"><i></i></li>').join('') + '</ul>' + (can.length ? '<div class="builds" role="radiogroup" aria-label="Whom to recruit">' + can.map(r => {
       const it = !!on && r.unit === on.unit, n = got[r.unit];
       return '<button type="button" role="radio" aria-checked="' + it + '" class="build recruit' + (it ? ' on' : '') + '" data-u="host:pick:' + r.unit + '"><span class="medal ' + (it ? 'open' : 'plain') + '" style="--m:44px">' + unitGlyph(r.type || r.unit, { size: 24 }) + '</span><span class="build-text"><b>' + esc(r.name) + (n ? '<em class="got">+' + n + '</em>' : '') + '</b><span class="recruit-line">' + esc(r.line) + '</span>' + cost(r.cost) +
-        (it ? '<span class="recruit-more">' + ranks({ type: r.type || r.unit, men: r.men }) + '<span>' + r.men + ' men. ' + esc(r.when) + ' Then ' + esc(pay(r.upkeep)) + '.</span></span>' : '') + '</span></button>';
+        (it ? '<span class="recruit-more">' + ranks({ type: r.type || r.unit, men: r.men }) + '<span>' + r.men + ' men. ' + esc(r.when) + ' Then ' + esc(pay(r.upkeep)) + '.</span>' + income(id, r.unit) + '</span>' : '') + '</span></button>';
     }).join('') + '</div>' : para(same ? cannot[0].off : 'Nobody can be recruited here.')) +
       (cannot.length && !same ? section('Not here, or not yet', '<div class="nots">' + cannot.map(r => '<div class="not">' + unitGlyph(r.type || r.unit, { size: 22 }) + '<span><b>' + esc(r.name) + '</b>' + esc(r.off) + '</span></div>').join('') + '</div>') : '');
   },

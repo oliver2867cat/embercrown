@@ -10,12 +10,12 @@ import { PROVINCES, SEAT } from '../data/provinces.js';
 import { isMany } from '../data/houses.js';
 import { CHOICES, GRADES, WAR_NUM } from '../data/war.js';
 import { finished } from '../battle.js';
-import { STEPS, armyLimits, caps, clerks, done, friendly, goldIncome, grainNeed, heldIds, lvl, manpowerRegen, mine, unrestTarget, upkeep } from '../ledger.js';
+import { STEPS, armyLimits, caps, clerks, done, friendly, goldIncome, grainNeed, heldIds, ledger, lvl, manpowerRegen, mine, unrestTarget, upkeep } from '../ledger.js';
 import { TERRAIN } from '../data/buildings.js';
 import { INTO, LATE } from '../data/north.js';
 import { deadNear, mist } from '../north/gloom.js';
 import { armiesOf, armyById, besiegers, fighters, foesAt, fullMen, companyName, garrisonUnits, hostile, leaderOfArmy, mv, placesOf, siegeLeft, siegeLength, thinned } from './armies.js';
-import { cap1, chance, estimate, foeName, groundInfo, known, oddsOf, placeOf, skyAt, skyInfo, troops, wallLine } from './intel.js';
+import { cap1, chance, estimate, foeName, groundInfo, known, oddsOf, placeOf, skyAt, skyInfo, troops, wallLine, whyPoor } from './intel.js';
 import { intoInfo, joiners, moveOff, planAttack, planDefence, reach, yours, TIRED } from './plans.js';
 import { HIRED, late, price, raiseOff, recruitOff, training } from './recruit.js';
 import { choicesAt, mistNote, mistPeople } from './conquest.js';
@@ -75,6 +75,11 @@ export function hostInfo(S) {
     armies: list.map(a => armyInfo(S, a.id)), limits: { armies: L.armies, size: L.size }, companies: list.reduce((n, a) => n + a.units.length, 0), value: Math.round(list.reduce((n, a) => n + mv(fighters(S, a)), 0)),
     manpower: { have: S.manpower, cap: caps(S).manpower, back: Math.round(manpowerRegen(S) * 100) / 100 }, upkeep: { gold: cost_(S), grain: sum('eat'), ember: sum('burn') }, raise: raiseInfo(S), can: raiseInfo(S).some(r => !r.off),
   };
+}
+// what comes in each season now, and what would come in with one more of them: the figure the top of the screen shows
+export function recruitNet(S, id, type) {
+  const at = x => ledger(x).gold.net;
+  return yours(S, id) && UNIT[type === HIRED ? 'sellswords' : type] ? { now: at(S), then: at(withUnit(S, id, type === HIRED ? 'sellswords' : type)) } : null;
 }
 export function recruitInfo(S, id) {
   const a = yours(S, id);
@@ -160,7 +165,7 @@ export function battlePreview(S, id, to, both) {
   if (pl.declares) out.warn.push(chip('This begins a war with ' + foeName(S, pl.declares), 'warn', 'attack'));
   if (seasonOf(S.t) === 3 && o !== 'player' && !friendly(S, o)) out.warn.push(chip('Winter abroad costs men', 'warn', 'army'));
   if (!storm.off) {
-    Object.assign(out, field(S, storm.f));
+    Object.assign(out, field(S, storm.f), { why: storm.f.into ? null : whyPoor(S, storm.f, !ring.off && fort > 0 && !storm.gates) });
     const walls = storm.f.wall > 0;
     if (storm.f.into) out.warn.push(chip('-' + storm.f.into + ' Ember', 'warn', 'ember'));
     if (storm.gates) { const g = garrisonUnits(S, to), men = g.reduce((n, u) => n + u.men, 0); out.behind = { n: g.length, men, line: g.length + (g.length === 1 ? ' company' : ' companies') + ', about ' + Math.round(men / 10) * 10 + ' men, will not come out to this fight. They will still be on the walls after it.' }; }

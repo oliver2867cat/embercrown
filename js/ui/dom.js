@@ -100,8 +100,8 @@ export function chips(list, o) {
 // One effect to a line, in full words
 export function effectRows(list, more) {
   const times = {}, once = (list || []).filter(c => { times[c.text] = (times[c.text] || 0) + 1; return times[c.text] === 1; });
-  return sortChips(once.map(c => (times[c.text] > 1 ? Object.assign({}, c, { text: /^A line /.test(c.text) ? countWord(times[c.text]) + ' lines ' + c.text.slice(7) : c.text + ', ' + ['', '', 'twice', 'three times'][times[c.text]] || times[c.text] + ' times' }) : c))).map(c => '<span class="' + cx('effect', TONES[c.tone] && c.tone, plainly(c) && 'told') + '">' + mark(c.icon, 18) + '<span class="effect-text">' + say(c.text) + (plainly(c) ? '<span class="effect-why">' + say(plainly(c)) + '</span>' : '') + '</span>' +
-    (c.unseen ? '<span class="unseen">unforeseen</span>' : '') + '</span>').join('') +
+  return sortChips(once.map(c => (times[c.text] > 1 ? Object.assign({}, c, { text: /^A line /.test(c.text) ? countWord(times[c.text]) + ' lines ' + c.text.slice(7) : c.text + ', ' + ['', '', 'twice', 'three times'][times[c.text]] || times[c.text] + ' times' }) : c))).map(c => '<span class="' + cx('effect', TONES[c.tone] && c.tone, (plainly(c) || c.why) && 'told') + '">' + mark(c.icon, 18) + '<span class="effect-text">' + say(c.text) + (c.unseen && c.why ? '<span class="effect-why">Unforeseen. ' + say(c.why) + '</span>' : plainly(c) ? '<span class="effect-why">' + say(plainly(c)) + '</span>' : '') + '</span>' +
+    (c.unseen && !c.why ? '<span class="unseen">unforeseen</span>' : '') + '</span>').join('') +
     (more ? '<span class="effect more">' + icon('hourglass', { size: 18 }) + '<span class="effect-text">More will come of this.</span></span>' : '');
 }
 

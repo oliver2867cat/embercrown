@@ -158,7 +158,7 @@ effect('later', {
 });
 effect('chronicle', { valid: e => (typeof e.chronicle === 'string' && e.chronicle ? null : 'chronicle must be text'), describe: () => null, apply(S, e, ctx) { chron(S, words(S, ctx, e.chronicle), e.kind || 'event'); } });
 custom('begin_act', { valid: e => ([1, 2, 3].indexOf(e.n) >= 0 ? null : 'there are three acts'), describe: () => null, apply(S, e, ctx, ev) { S.flags.act = e.n; cue(ev, 'act', { n: e.n }); emit('act', S, { n: e.n }, ev); } });
-export const oddsWord = p => (p >= 0.95 ? 'Certain' : p >= 0.75 ? 'Very likely' : p >= 0.55 ? 'Likely' : p >= 0.45 ? 'Even odds' : p >= 0.25 ? 'Unlikely' : p >= 0.06 ? 'Long odds' : 'Hopeless');
+export const oddsWord = p => (p >= 0.95 ? 'Certain' : p >= 0.8 ? 'Very likely' : p >= 0.62 ? 'Likely' : p >= 0.4 ? 'Even odds' : p >= 0.2 ? 'Unlikely' : p >= 0.06 ? 'Long odds' : 'Hopeless');
 export const oddsChip = p => ({ text: oddsWord(p) + (p >= 0.95 ? '' : ' \u00B7 ' + Math.round(p * 100) + '%'), tone: 'neutral', icon: 'dice' });
 custom('roll', {
   valid: e => (typeof e.odds === 'number' && e.odds > 0 && e.odds < 1 ? known(e.win) || known(e.lose) : 'odds must lie between 0 and 1'),
@@ -253,6 +253,8 @@ export function foresee(S, list, ctx) {
   return out.sort((a, b) => a.w - b.w).slice(0, 3).map(x => ({ text: x.text, tone: x.tone }));
 }
 
+// a war changes who may still be standing in the hall: nobody asks an enemy for a loan
+on('war', S => { if (S.court && S.court.length) sendHome(S); });
 // ---------------------------------------------------------------------------------------- answering
 // what is said twice is said once: three lines in the ledger are three lines, not three times a line
 const LINE = 'A line in your ledger', OF = ['', '', 'Two', 'Three', 'Four', 'Five'];
@@ -282,7 +284,7 @@ action('answer', {
     // the words are found while the realm is still as it was when the ruler spoke
     const text = words(S, ctx, o.outcome), said = o.said ? words(S, ctx, o.said) : '\u201C' + labels[o.id] + '\u201D';
     const left = {}, shown = settled(S, o.effects, ctx, left), unseen = settled(S, o.hidden, ctx, left), more = onItsWay(S, o, ctx);
-    const chips = describeEffects(S, shown, ctx).concat(describeEffects(S, unseen, ctx).map(x => Object.assign({ unseen: true }, x)));
+    const chips = describeEffects(S, shown, ctx).concat(unseen.reduce((l, e) => l.concat(describeEffects(S, [e], ctx).map(x => Object.assign({ unseen: true }, e.why ? { why: e.why } : {}, x))), []));
     Object.assign(ctx, { card: c.id, choice: o.id, took: labels[o.id], title });
     S.outcome = { id: c.id, k: o.id, title, scene: d.scene || 'hall', speaker: who.id, said, text, chips, more };
     const from = ev.length;

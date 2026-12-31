@@ -14,6 +14,8 @@ import { store } from './store.js';
 import { audio } from './audio.js';
 import * as fx from './fx.js';
 import { esc, say, num, signed, countWord, icon, sigil, seal, btn, iconBtn, chips, foot, settle, choose, tap, para, watchPictures, LOOKS } from './dom.js';
+import { useSigns, met } from './signs.js';
+import { useWords, read } from './words.js';
 
 export let S = null, U = null, settings = null;
 export let problem = null;                       // why a stored save could not be opened, for the title screen
@@ -39,7 +41,7 @@ export function freshU(seed, seen) {
   return { v: 1, reign: seed || null, at: Date.now(), tab: 'map', seg: { court: 'docket', realm: 'overview' }, scroll: {}, map: null, sheets: [], card: null, pick: null,
     seenAct: seen ? seen.act : 0, seenRank: seen ? seen.rank : 0, seen: {}, lastReport: null, slide: 0, battle: { lane: 1, speed: 1 }, draft: null, title: false };
 }
-const DEFAULTS = { sound: false, bed: false, text: 'standard', contrast: false, motion: null, battlePause: null, lessons: true, lessonsDone: false, tips: {} };
+const DEFAULTS = { sound: false, bed: false, text: 'standard', contrast: false, motion: null, battlePause: null, lessons: true, lessonsDone: false, tips: {}, signs: {}, words: {}, blind: false, openingSeen: false, tableSeen: false };
 let uTimer = 0;
 export function saveU(now) {
   if (!U) return;
@@ -58,6 +60,8 @@ function applySettings() {
   put('contrast', settings.contrast && 'high');
   put('motion', settings.motion === true ? 'calm' : settings.motion === false ? 'full' : '');
   audio.set({ sfx: !!settings.sound, ambience: !!(settings.sound && settings.bed) });
+  useSigns(settings.signs, settings.blind);
+  useWords(settings.words);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -65,20 +69,28 @@ function applySettings() {
 // moment can neither skip a consequence nor show one twice. The first line that is true wins.
 export function matter() {                        // index in S.court of the matter on the table now, or -1
   const list = (S && S.court) || [], urgent = list.findIndex(c => c.urgent);
-  return urgent >= 0 ? urgent : U.card ? list.findIndex(c => c.id === U.card) : -1;
+  return urgent >= 0 ? urgent : U.card ? list.findIndex(c => c.id === U.card || c.id + ' ' + (c.ctx || {}).p === U.card) : -1;      // two towns can bring the same matter
 }
+// The opening comes before the first matter of a reign, and the four at the table are shown before they first speak: to everybody once,
+// and again in a later reign unless the lessons are off. (js/ui/screens/opening.js)
+const told = flag => settings.lessons === false && !!settings[flag];
+// Before the first matter of every reign; and once, late, for whoever began before there was an opening to read.
+const opens = () => !!cards.opening && U.opening !== 'done' && (S.t === 0 && !(S.chose && S.chose.crown_weight) ? !told('openingSeen') : S.t <= 3 && !settings.openingSeen);
+const meets = i => !!cards.table && S.court[i].id === 'first_council' && !U.table && !told('tableSeen');
 export function view() {
   if (U.draft && U.draft.open) return { card: 'newreign' };
   if (!S || U.title) return { card: 'title' };
+  if (typeof U.reread === 'number' && cards.opening) return { card: 'opening' };
   if (S.over) return { card: 'ending' };
   if (S.battle) return { card: 'battle' };        // setup, field and aftermath are one card: battle.js reads which from S.battle
   if (S.aftermath) return { card: 'conquest' };
   if (S.outcome) return { card: 'outcome' };
+  if (opens()) return { card: 'opening' };
   if (((S.flags && S.flags.act) || 1) > U.seenAct && cards.act) return { card: 'act' };
   if ((S.rank || 0) > U.seenRank && cards.rankup) return { card: 'rankup' };
   if (S.report && cards.report) return { card: 'report' };
   if (S.pendingBattles && S.pendingBattles.length) return { card: 'defend' };
-  if (matter() >= 0) return { card: 'decision' };
+  if (matter() >= 0) return { card: meets(matter()) ? 'table' : 'decision' };
   return { tab: TABS.indexOf(U.tab) >= 0 ? U.tab : 'map' };
 }
 
@@ -100,7 +112,7 @@ function fill(node, slot, def, key, was) {
   node.innerHTML = html;
   node.classList.toggle('turn', !same && !!was && slot === 'card');
   node.classList.remove('arrive');               // a page refilled where it stands must not fade in again
-  if (!same) { void node.offsetWidth; node.classList.add('arrive'); }
+  if (!same) { void node.offsetWidth; node.classList.add('arrive'); node._born = performance.now(); }
   settle(node);
   fx.ambient(node);
   if (def.mount) def.mount(node.firstElementChild || node, S, U);
@@ -173,14 +185,14 @@ function topBar() {
   }
 }
 function navBar(on) {
-  const nav = $('nav'), court = (S.court || []).length, hint = ask('advice', [], S).filter(a => (a.level !== 'risk' && a.level !== 'idle') || !repeated(a))[0] || { text: court ? countWord(court) + (court === 1 ? ' matter waits' : ' matters wait') + ' in court.' : 'All is in hand. End the season.', go: court ? 'tab:court' : 'sheet:seasonend' };
+  const nav = $('nav'), court = (S.court || []).length, hint = ask('advice', [], S).filter(a => (a.level !== 'risk' && a.level !== 'idle') || !repeated(a))[0] || { text: court ? countWord(court) + (court === 1 ? ' matter waits' : ' matters wait') + ' in court.' : ask('advice', [], S).some(a => a.level === 'risk' || a.level === 'idle') ? 'When you are ready, end the season.' : 'All is in hand. End the season.', go: court ? 'tab:court' : 'sheet:seasonend' };
   const locks = ask('locked', {}, S);
   const html = '<div class="strip"><button type="button" class="hint"' + tap({ u: 'go:' + (hint.go || 'sheet:seasonend') }) + '>' + sigil('player', { size: 28, charge: S.opts.sigil }) + '<span>' + esc(hint.text) + '</span></button>' +
     btn({ kind: 'primary', cls: 'season-btn', label: court ? 'Open court' : 'End season', u: court ? 'court' : 'endseason' }) + '</div><div class="tabs" role="tablist">' +
     TABS.map(id => {
       const sc = screens[id] || {}, b = sc.badge ? sc.badge(S, U) : id === 'court' && court ? { count: court } : null, lock = locks[id];
       return '<button type="button" role="tab" class="tab' + (id === on ? ' on' : '') + (lock ? ' locked' : '') + '" aria-selected="' + (id === on) + '"' + tap(lock ? { why: lock } : { u: 'tab:' + id }) + '><span class="tab-mark">' + icon(lock ? 'lock' : id, { size: 24 }) +
-        (b && b.count ? '<i class="badge">' + (b.count > 9 ? '9+' : b.count) + '</i>' : b && b.dot ? '<i class="dot"></i>' : '') + '</span><span>' + id.charAt(0).toUpperCase() + id.slice(1) + '</span></button>';
+        (b && b.count ? '<i class="badge">' + (b.count > 9 ? '9+' : b.count) + '</i>' : b && b.dot ? '<i class="dot"></i>' : '') + '</span><span>' + (id === 'host' ? 'Army' : id.charAt(0).toUpperCase() + id.slice(1)) + '</span></button>';
     }).join('') + '</div>';
   if (nav._html !== html) { nav._html = html; nav.innerHTML = html; }
 }
@@ -287,7 +299,7 @@ export function dialog(d) {
   el.innerHTML = '<div class="dialog-in" role="alertdialog" aria-modal="true" aria-label="' + esc(d.title) + '"><h2>' + say(d.title) + '</h2>' + para(d.text) + (d.chips ? chips(d.chips) : '') +
     '<div class="dialog-acts">' + d.acts.map((a, i) => btn({ label: a.label, kind: a.kind || 'secondary', wide: true, hold: a.hold, u: 'dlg:' + i })).join('') + '</div></div>';
   el.hidden = false;
-  $('scrim').classList.add('on', 'high');
+  $('scrim').classList.add('on', 'high'); $('stage').classList.add('asked');
   $('card').inert = true;
   const list = el.querySelectorAll('button');
   list[list.length - 1].focus({ preventScroll: true });
@@ -298,7 +310,7 @@ export function closeDialog() {
   openDialog = null;
   $('dialog').hidden = true;
   $('dialog').innerHTML = '';
-  $('scrim').classList.remove('high');
+  $('scrim').classList.remove('high'); $('stage').classList.remove('asked');
   render();
   if (before && before.isConnected) before.focus({ preventScroll: true });
 }
@@ -342,7 +354,13 @@ export function toast(text, tone, undo) {
 // ---------------------------------------------------------------------------------------------
 // An action: rules first, then the save, and only then anything that moves. o: { still: no save (the battle clock),
 // first: () => Promise that plays on the old page before the new one is drawn }
-let warned = false;
+let warned = false, unkept = false;
+// Said once, and only where it can be read: a page that tells its own news wipes every toast
+function warnUnkept() {
+  if (!unkept || warned || !S || QUIET.indexOf(view().card) >= 0) return;
+  warned = true;
+  toast('This copy cannot save by itself. Keep a save code from the menu.', 'warn');
+}
 const TELLS = ['report', 'outcome', 'battle', 'ending', 'act', 'rankup', 'decision', 'conquest'];
 // What the ruler ought to see to before the season ends, less whatever was read out at the end of a season not long ago: a line of
 // advice is given once, not every season. What could end the reign is said every time.
@@ -363,7 +381,7 @@ export function dispatch(a, o) {
     toast(r.err, 'warn');
     return r;
   }
-  if (S.t !== t) { for (const x of open) U.told = Object.assign({}, U.told, { [x.id]: { t, text: x.text } }); U.sheets = []; delete U.scroll['court:docket']; }     // a new season starts with a clear table
+  if (S.t !== t) { for (const x of open) U.told = Object.assign({}, U.told, { [x.id]: { t, text: x.text } }); U.sheets = []; delete U.scroll['court:docket']; if (U.map) U.map.to = null; }     // a new season starts with a clear table
   if (!opt.still) keep();
   const after = () => {
     const said = r.ev.filter(e => e.t === 'toast'), v = view().card;
@@ -372,6 +390,7 @@ export function dispatch(a, o) {
     render();
     // the news, an outcome, a battle and the last pages say it themselves
     if (said.length && S.t === t && TELLS.indexOf(v) < 0) toast(said.slice(-2).map(e => e.text).join(' '), (said.filter(e => e.tone === 'bad')[0] || said[said.length - 1]).tone);
+    warnUnkept();
   };
   if (!opt.first) { after(); return r; }
   busy = true;
@@ -387,9 +406,8 @@ export function lookOf(key, scene) {
 }
 export function keep() {
   if (!S) return;
-  const ok = store.putReign(S);
+  unkept = !store.putReign(S);
   saveU();
-  if (!ok && !warned) { warned = true; toast('This copy cannot save by itself. Keep a save code from the menu.', 'warn'); }
 }
 // Put a reign on the table: a new one, a pasted one, or the spare.
 export function enthrone(next, isNew) {
@@ -408,6 +426,7 @@ export function run(text, el) {
 Object.assign(verbs, {
   tab: ([id]) => {
     if (U.tab === id && !U.sheets.length) { const p = $('screen').querySelector('.scroll'); if (p) p.scrollTo({ top: 0, behavior: fx.calm() ? 'auto' : 'smooth' }); return; }
+    if (id !== 'map' && U.map) U.map.army = U.map.to = null;      // orders half given on the map are not still waiting there later
     U.tab = id; U.sheets = []; audio.cue('tap'); saveU(); render();
   },
   seg: ([tab, id]) => { U.tab = tab; U.seg[tab] = id; audio.cue('tap'); saveU(); render(); },
@@ -417,7 +436,7 @@ Object.assign(verbs, {
   go: args => { U.sheets = []; run(args.join(':')); },
   court: () => { const m = (S.court || [])[0]; if (m) run('card:' + m.id); },
   endseason: () => { if (ask('blockers', [], S).length || pressing().length) openSheet('seasonend'); else dispatch({ type: 'endSeason' }); },
-  card: ([id]) => { U.card = id; U.pick = null; U.sheets = []; audio.cue('open'); saveU(); render(); },
+  card: ([id, p]) => { U.card = p ? id + ' ' + p : id; U.pick = null; U.sheets = []; audio.cue('open'); saveU(); render(); },
   later: () => { U.card = null; U.pick = null; audio.cue('back'); saveU(); render(); },
   pick: ([k]) => {
     const d = ask('courtInfo', [], S)[matter()];
@@ -435,7 +454,7 @@ Object.assign(verbs, {
     if (!d || !k) return;
     const at = $('card').querySelector('.option.on'), turn = (d.id.length * 7) % 13 - 6;
     const r = dispatch({ type: 'answer', i, k }, { first: () => { audio.cue('seal'); return at ? fx.stamp(at, seal('crown', { size: 64, charge: S.opts.sigil }), turn) : null; } });
-    if (r && r.ok) { U.card = null; U.pick = null; saveU(true); }
+    if (r && r.ok) { const o = d.options.find(x => x.id === k); set('signs', met(o && o.chips)); set('words', read(d.text)); U.card = null; U.pick = null; saveU(true); }
   },
   set: ([name, value]) => {
     const words = { true: true, false: false };
@@ -457,6 +476,8 @@ function act(el) {
   if (el.getAttribute('aria-disabled') === 'true') { refuse(el); return; }
   const sh = el.closest('.sheet');
   if (sh && performance.now() - sh._born < 320 && !fx.calm()) return;     // a double tap must not act on a sheet still rising
+  const page_ = el.closest('#card, #battle');
+  if (page_ && performance.now() - (page_._born || 0) < 320) return;      // nor on the page that has just taken the place of the last
   if (el.dataset.a) { const r = dispatch(JSON.parse(el.dataset.a)); if (r && r.ok && !r.ev.some(e => e.t === 'cue')) audio.cue('tap'); } else if (el.dataset.u) run(el.dataset.u, el);
 }
 // Acts that end something are held, not tapped: the coal runs along the button while it is kept down.

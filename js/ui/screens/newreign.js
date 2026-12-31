@@ -13,12 +13,12 @@ const NAMES = {
   sovereign: ['Ellis', 'Arden', 'Merrin', 'Rook', 'Sorrel', 'Hollis', 'Wynn', 'Emrys'],
 };
 const LEVELS = [
-  ['story', 'Story', 'Kinder harvests, slower rivals. For the tale.'],
-  ['standard', 'Standard', 'The crown as it was made.'],
-  ['iron', 'Iron', 'Lean stores, bold rivals. For a second reign.'],
+  ['story', 'Story', 'Easier. More to eat, and neighbours who wait longer.'],
+  ['standard', 'Standard', 'Fair, but not gentle. You can lose.'],
+  ['iron', 'Iron', 'Hard. Better for a second reign.'],
 ];
 const SCENE = { 1: 'hall', 2: 'council', 3: 'snow' };
-const HEAD = { 1: 'Who wears the crown?', 2: 'Your house', 3: 'How hard a crown?' };
+const HEAD = { 1: 'Who wears the crown?', 2: 'Your house', 3: 'How hard should it be?' };
 const MAX = { name: 14, house: 12 };
 const tidy = (s, max) => String(s).replace(/[^\p{L}\p{M} '\u2019-]/gu, '').replace(/^\s+/, '').replace(/\s{2,}/g, ' ').slice(0, max);
 
@@ -35,8 +35,9 @@ const BODY = {
   2: d => field({ id: 'house', label: 'House name', value: d.house, max: MAX.house, help: 'Up to 12 letters.', warn: d.short && !d.house.trim() ? 'A house needs a name.' : '' }) +
     '<div class="field"><span class="field-label">Your sigil</span><div class="charges" role="radiogroup" aria-label="Your sigil">' + PLAYER_CHARGES.map(c =>
       '<button type="button" role="radio" class="charge' + (d.sigil === c ? ' on' : '') + '" aria-checked="' + (d.sigil === c) + '" data-u="draft:sigil:' + c + '">' + sigil('player', { size: 64, charge: c }) + '<span>' + c.charAt(0).toUpperCase() + c.slice(1) + '</span></button>').join('') + '</div></div>',
-  3: d => '<div class="choices" role="radiogroup" aria-label="How hard a crown?">' + LEVELS.map(l => radio({ title: l[1], sub: l[2], on: d.difficulty === l[0], u: 'draft:difficulty:' + l[0] })).join('') + '</div>' +
-    toggle({ label: 'Lessons', sub: 'The council shows you the ropes in your first three seasons.', on: d.lessons, u: 'draft:lessons' }) + '<p class="small">The weight of the crown is set for the whole reign. Lessons can be changed in the menu.</p>',
+  3: d => '<div class="choices" role="radiogroup" aria-label="How hard should it be?">' + LEVELS.map(l => radio({ title: l[1], sub: l[2], on: d.difficulty === l[0], u: 'draft:difficulty:' + l[0] })).join('') + '</div>' +
+    '<div>' + toggle({ label: 'Show what answers do', sub: settings.blind ? 'Off: you decide first, and see afterwards what it did.' : 'On: every answer says beforehand what it will change.', on: !settings.blind, u: 'draft:blind' }) +
+    toggle({ label: 'Lessons', sub: 'A short word on each new thing as it comes up.', on: d.lessons, u: 'draft:lessons' }) + '</div><p class="small">How hard it is stays as it is for the whole reign. The rest can be changed in the menu.</p>',
 };
 
 card({
@@ -77,7 +78,7 @@ command('newreign', () => {
 });
 command('draft', ([what, value]) => {
   const d = U.draft;
-  if (what === 'suggest') { const list = NAMES[d.style], i = list.indexOf(d.name); d.name = list[(i + 1) % list.length]; d.short = false; } else if (what === 'lessons') d.lessons = !d.lessons;
+  if (what === 'suggest') { const list = NAMES[d.style], i = list.indexOf(d.name); d.name = list[(i + 1) % list.length]; d.short = false; } else if (what === 'lessons') d.lessons = !d.lessons; else if (what === 'blind') set('blind', !settings.blind);
   else if (what === 'back') { if (d.step === 1) { d.open = false; U.title = true; } else d.step--; d.short = false; } else if (what === 'next') {
     const need = d.step === 1 ? 'name' : d.step === 2 ? 'house' : null;
     if (need && !d[need].trim()) { d.short = true; audio.cue('deny'); render(); const f = document.getElementById(need); if (f) f.focus(); return; }

@@ -34,7 +34,7 @@ decision({
   text: `{marshal} has put the salt on Lastlight and the pepper on Cinderfell, with a bread knife between for the road. "They'll come down it. It's the way home." There are two hundred people at Lastlight. The old sergeant has sent to ask what you want done. He isn't complaining, he says. He would just like to know by Thursday, so he can tell the cook.`,
   options: [
     { id: 'lastlight', label: 'Hold Lastlight', hint: 'They would be buying you time. They know that.',
-      effects: [{ fort: 1, p: 'lastlight' }, { mat: -20 }, { do: 'ready', k: 'walls', n: 4 }], hidden: [{ flag: 'stand', v: 'lastlight' }],
+      effects: [{ fort: 1, p: 'lastlight', if: S => S.prov.lastlight.fort < 3 }, { mat: -20 }, { do: 'ready', k: 'walls', n: 4 }], hidden: [{ flag: 'stand', v: 'lastlight' }],
       advocate: 'marshal', advice: { marshal: 'Every one that stops up there is one the children don\'t see.' },
       outcome: `You send him a thousand arrows and the good salt pork. The answer is back in two days. "Cook says, what about onions?" You send the onions. You put a note in with them, and it takes you longer than the arrows did.` },
     { id: 'cinderfell', label: 'Bring them all home', hint: 'It has been held for three hundred years.',
@@ -182,7 +182,7 @@ decision({
   text: `There are two hundred sacks left at the back of the tithe barn, each with a bit of red string round its neck. It is the seed corn. If you eat it there will be bread until the thaw, and nothing to put in the ground after it. {chancellor} has brought one up to show you. People keep finding reasons to go past the door.`,
   options: [
     { id: 'eat', label: 'Eat it', hint: 'There has to be somebody left to plant it.',
-      effects: [{ grain: 30 }, { commons: 5 }], hidden: [{ flag: 'seed', v: 'eaten' }],
+      effects: [{ grain: 30 }, { commons: 5 }, { honor: -4 }], hidden: [{ flag: 'seed', v: 'eaten' }],
       outcome: `It makes good bread. Everybody says so. For weeks afterwards you see the string about the place. It is round parcels, and in little girls' hair.` },
     { id: 'leave', label: 'Leave the string on', hint: 'They would be hungrier, on the wall.',
       effects: [{ commons: -4 }, { do: 'ready', k: 'folk', n: 8 }], hidden: [{ flag: 'seed', v: 'kept' }],
@@ -335,7 +335,7 @@ decision({
 decision({
   id: 'she_comes_back', kind: 'chain', title: 'It was your move', scene: 'wall', speaker: 'liora', order: 0, urgent: true, long: true, cause: false,
   when: S => !!(S.liora && S.liora.role === 'rebel'),
-  text: `Behind the last of them is Liora, with two dozen villages, in hats. She walks straight past you, and has a good look at the wall, and kicks it. "Who built that?" says Liora. It is the first thing that she has said to you since she went. She has something in her fist. She puts it down on the parapet, between the two of you, and folds her arms. It is one walnut. "It was your move," she says.`,
+  text: S => (some(S) ? `Behind the last of them is Liora` : `It is nearly dark when Liora comes up the same road`) + `, with two dozen villages, in hats. She walks straight past you, and has a good look at the wall, and kicks it. "Who built that?" says Liora. It is the first thing that she has said to you since she went. She has something in her fist. She puts it down on the parapet, between the two of you, and folds her arms. It is one walnut. "It was your move," she says.`,
   options: [
     { id: 'take', label: 'Take it', hint: 'Whoever takes the last one pays.',
       effects: [{ liora: 'court' }, { commons: 6 }, { do: 'ready', k: 'folk', n: 8 }], hidden: [{ flag: 'liora_back' }, { inc: 'bond' }, { flag: 'owes_her' }],
@@ -362,11 +362,11 @@ decision({
   id: 'one_more', kind: 'chain', title: 'One more', scene: 'field', speaker: 'none', order: 1, urgent: true, cause: false,
   when: S => !flag(S, 'liora_back') && !(S.liora && S.liora.role === 'rebel'),
   setup: S => ({ k: lastOne(S) }),
-  text: (S, c) => `By dark they are all in, and the gate is being shut. There is one more, a long way behind the rest, alone. ${LAST[c.k] || LAST.keeper} People stop talking. ${he(S, c)[2]} gets as far as the gate, and stands there, and doesn't ask.`,
+  text: (S, c) => (some(S) ? `By dark they are all in, and the gate is being shut. There is one more, a long way behind the rest, alone. ` : `It is dark, and the gate is being shut. There is somebody on the road after all, alone. `) + `${LAST[c.k] || LAST.keeper} People stop talking. ${he(S, c)[2]} gets as far as the gate, and stands there, and doesn't ask.`,
   options: [
     { id: 'in', label: (S, c) => `Let ${he(S, c)[1]} in`, hint: 'They would have to sit with somebody.',
       effects: [{ honor: 3 }, { lords: -2 }, { do: 'ready', k: 'folk', n: 4 }], hidden: [],
-      outcome: (S, c) => `Nobody will. There is one person on that bench, and there are two hundred standing. Then a small girl comes along it, on her bottom, the whole length, and asks if ${he(S, c)[0]} is going to eat the other end of that bread.` },
+      outcome: (S, c) => `Nobody will. There is one person on that bench, and the whole yard is standing. Then a small girl comes along it, on her bottom, the whole length, and asks if ${he(S, c)[0]} is going to eat the other end of that bread.` },
     { id: 'not', label: 'Not that one', hint: 'You would have to see that face all night.',
       effects: [{ dread: 3 }, { lords: 3 }], hidden: [{ flag: 'turned_away', v: 'yes' }],
       outcome: (S, c) => `${he(S, c)[2]} nods. ${he(S, c)[2]} goes back down the road as far as the first milestone, and sits down on it, facing north. In the morning ${he(S, c)[0]} is still there, with snow on ${he(S, c)[1]}.` + (c.k === 'osric' ? ` He has got the spear the right way up.` : ``) },

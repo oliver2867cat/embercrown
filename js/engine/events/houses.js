@@ -637,6 +637,7 @@ voices({
         outcome: `It's stopped, by three votes. Then there's a new one, about a ruler who can't take a joke. Oswald Reed doesn't fall over in it. He sits on a chair for an hour, being offended. They're coming in from Goldstrand for it.` },
     } },
   fens: {
+    when: S => owns(S, 'harrowdale'),
     title: 'It draws well',
     text: `Cutter Maud has got your flag, the big one, off the gatehouse. She has cut it down for a sail. She has been up and down past Harrowdale with it since Sunday, close in. It draws well, she sends to say. There's only one thing wrong with it. All the villages keep turning out on the bank to cheer, and bringing her eggs.`,
     a: {

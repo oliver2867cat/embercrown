@@ -60,6 +60,8 @@ function weather(S, was, warned, ev) {
   const G = S.grey, before = G.due || {}, list = front(S).filter(x => watched(S, x.p) && !G.waiting[x.p]).map(x => ({ p: x.p, m: mist(S, x.p), soon: nextSeason(S, x.p) }));
   G.due = {};
   for (const x of list) if (x.soon) G.due[x.p] = S.t + 1;                              // said by dangers(), at the top of the report
+  G.held = {};
+  for (const p of Object.keys(warned)) if (before[p] === undefined && G.due[p] && !G.waiting[p]) G.held[p] = S.t + 1;
   for (const p of Object.keys(warned)) if (before[p] === undefined && !G.due[p] && !G.waiting[p] && mine(S, p)) tell(ev, words(SAY.back, { p: nameOf(p) }), 'good', 'fog');
   const news_ = list.filter(x => !x.soon && mine(S, x.p) && x.m > (was[x.p] || 0) && x.m > 0 && !(S.t - ((G.told || {})[x.p + x.m]) < 6)).sort((a, b) => (b.p === SEAT) - (a.p === SEAT) || b.m - a.m);
   for (const x of news_.slice(0, 2)) { (G.told || (G.told = {}))[x.p + x.m] = S.t; tell(ev, words(MIST[x.m].text, { p: nameOf(x.p) }), x.m >= 3 ? 'warn' : 'neutral', 'fog'); }
@@ -74,9 +76,9 @@ function chill(S, ev) {
 const watched = (S, p) => mine(S, p) || (friendly(S, S.prov[p].owner) && guests(S, p).length > 0);
 on('dangers', (S, b) => {
   if (!S.grey) return;
-  const first = !S.grey.falls.some(f => f.from === 'player');
+  const first = !S.grey.regained && !S.grey.falls.some(f => f.from === 'player');
   for (const p of Object.keys(S.grey.due || {})) if (watched(S, p) && coming(S, p))
-    b.out.push({ id: 'mist_' + p, k: 'mist', p, t: S.t + 1, text: p === SEAT ? SAY.soonHall : words(SAY.soon, { p: nameOf(p) }) + (first ? SAY.never : ''), bad: true, fatal: p === SEAT, icon: 'fog' });
+    b.out.push({ id: 'mist_' + p, k: 'mist', p, t: S.t + 1, text: p === SEAT ? SAY.soonHall : words((S.grey.held || {})[p] === S.t ? SAY.still : SAY.soon, { p: nameOf(p) }) + (first ? SAY.never : ''), bad: true, fatal: p === SEAT, icon: 'fog' });
 });
 function nextSeason(S, p) { S.t += 1; const y = due(S, p); S.t -= 1; return y ? 1 : 0; }
 
@@ -179,7 +181,7 @@ export function leaveInfo(S, p) {
   const to = roomFor(S, p), l = arrivals(S, p, to), n = Math.max(1, Math.round(S.prov[p].pop * NORTH.leave.people));
   return {
     label: 'Give up ' + nameOf(p), off: abandonOff(S, p), act: { type: 'abandon', p }, to: l,
-    line: 'About ' + n + ',000 people come south to ' + list(to.map(nameOf)) + ', and unrest there rises by ' + l[0].unrest + '. The carts cost ' + carts(S, p) + ' gold. The walls and buildings are lost, and the mist finds nobody. It will not grow by this one.',
+    line: 'About ' + n + ',000 people come south to ' + list(to.map(nameOf)) + ', and unrest rises by ' + (l.every(x => x.unrest === l[0].unrest) ? l[0].unrest + (l.length > 1 ? ' in each' : ' there') : list(l.map(x => x.unrest + ' in ' + nameOf(x.p)))) + '. The carts cost ' + carts(S, p) + ' gold. The walls and buildings are lost, and the mist finds nobody. It will not grow by this one.',
   };
 }
 on('provinceInfo', (S, x) => {

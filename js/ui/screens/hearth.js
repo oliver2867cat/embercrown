@@ -51,7 +51,14 @@ export function hearthScreen() {
     section('What the fire will do', '<div class="mirs">' + I.list.map(m => miracle(m, U.realm.mir === m.id)).join('') + '</div>') +
     section(I.bound === 1 ? 'One Hearth burns for you' : countWord(I.bound) + ' Hearths burn for you', I.hearths.length ? '<div class="hearths">' + I.hearths.map(hearth).join('') + '</div>' : para('You hold no province with a Hearth.')) + tally(I);
 }
-command('mir', ([id]) => { U.realm.mir = U.realm.mir === id ? null : id; audio.cue('tap'); saveU(); render(); });
+command('mir', ([id]) => {
+  U.realm.mir = U.realm.mir === id ? null : id; audio.cue('tap'); saveU(); render();
+  // what has been opened is brought up whole: its button must not lie under the strip above the tabs
+  const on = document.querySelector('.mir.on'), pane = on && on.closest('.scroll'), nav = document.getElementById('nav');
+  if (!pane) return;
+  const r = on.getBoundingClientRect(), q = pane.getBoundingClientRect(), end = Math.min(q.bottom, nav && nav.offsetHeight ? nav.getBoundingClientRect().top : q.bottom) - 12;
+  if (r.bottom > end) pane.scrollTop += Math.min(r.bottom - end, r.top - q.top - 12);
+});
 command('work-miracle', ([id], el) => {
   const m = (info() || { list: [] }).list.filter(x => x.id === id)[0];
   if (!m) return;

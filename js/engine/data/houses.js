@@ -11,7 +11,7 @@ export const HOUSE = {
   varkald: {
     id: 'varkald', kind: 'great', name: 'House Varkald', short: 'Varkald', people: 'Varkalders', seat: 'irontor',
     leader: 'Baron Ulric', leaderFull: 'Baron Ulric Varkald, the Tollmaster', pron: 'he',
-    heir: { flag: 'ulric_dead', leader: 'Runa Varkald', leaderFull: 'Runa Varkald, the Tollmaster\'s widow', pron: 'she' },
+    heir: { flag: 'ulric_dead', away: 'ulric_jailed', awayFull: 'Runa Varkald, for the Baron', leader: 'Runa Varkald', leaderFull: 'Runa Varkald, the Tollmaster\'s widow', pron: 'she' },
     host: 'the Boar\'s Host', captains: ['Hacker Brand', 'Cousin Sigrun', 'Old Tusk'],
     word: 'Iron, tolls and a loud table. He has wanted your road since before you were born.',
   },
@@ -64,8 +64,8 @@ export const GREY = { id: 'grey', kind: 'grey', name: 'the Grey', short: 'The Gr
 export function leaderOf(S, id, full) {
   const h = HOUSE[id];
   if (!h) return '';
-  const who = h.heir && S && S.flags && S.flags[h.heir.flag] ? h.heir : h;
-  return full ? who.leaderFull : who.leader;
+  const F = (S && S.flags) || {}, away = h.heir && !F[h.heir.flag] && F[h.heir.away], who = h.heir && (F[h.heir.flag] || away) ? h.heir : h;
+  return full ? (away ? who.awayFull : who.leaderFull) : who.leader;
 }
 // a display name for any owner id
 export function ownerName(S, id, short) {

@@ -8,6 +8,7 @@ export const LINES = {
       kin: 'He wept, and then he sang, and then he wanted your envoy to sing. "You\'ll come at midwinter," says the Baron. "Everybody will. Bring a chair."',
       bow: 'The Baron read it, and walked about, and read it again. "Tell your ruler I know a toll when I see one," he said. The first cart left the same night.',
       truce: '"Thank the Flame," said the Baron, and then, "I mean, very well." He has hung his sword back over the fire and asked after your marshal\'s knee.',
+      again: '"You again," said the Baron. "Very well. My clerk has kept the last paper. We need only change the date."',
       call: '"A war? Whose?" said Baron Ulric. He was half into his boots before your envoy got to the name.',
     },
     no: {
@@ -24,12 +25,13 @@ export const LINES = {
       gift: 'Runa Varkald put it in the chest with the others and locked it. "Tell them thank you," she said. She did not ask your envoy to sit.',
       pact: '"I have a road to keep and no patience," says Runa Varkald. "So yes. Neither of us has to enjoy it."',
       kin: '"He always said that it would end with your family and mine at one table," said Runa Varkald. She signed. She has not said whether he would have liked it.',
-      bow: 'She read it standing up, and signed it standing up. "I have buried everything I was proud of," said Runa Varkald. "Take the gold."',
+      bow: 'She read it standing up, and signed it standing up. "I was proud once," said Runa Varkald. "It was expensive. Take the gold."',
       truce: '"I\'ve run out of songs I can listen to," said Runa Varkald. "Yes. Stop. Let us both stop."',
-      call: '"You sent him home to me with his lunch," said Runa Varkald. "But a word is a word." Her men are on the road.',
+      again: '"We have done this before," said Runa Varkald. "I remember the table. Give me the pen."',
+      call: '"I have no reason to like you," said Runa Varkald. "But a word is a word." Her men are on the road.',
     },
     no: {
-      pact: 'Runa Varkald listened to all of it. Then she asked your envoy what song he had been singing, at the end. Your envoy didn\'t know. She shut the door.',
+      pact: 'Runa Varkald listened to all of it. Then she asked your envoy what the Baron was singing, the last time that anybody heard him. Your envoy didn\'t know. She shut the door.',
       kin: '"No," said Runa Varkald. She seemed to be waiting to see whether anything else needed to be said, and it didn\'t.',
       bow: '"I have your road, your iron and a long memory," said Runa Varkald. "Come and ask me yourself."',
       truce: '"I will stop when I am tired," said Runa Varkald, "and I sleep very well now."',
@@ -44,6 +46,7 @@ export const LINES = {
       kin: 'Lady Ysolde has looked into it. She has looked into you. "I find that I should like to," she writes, and one feels that nobody was more surprised.',
       bow: 'She paid in full, and early, with a covering letter. The letter explains, very pleasantly, that she is keeping a copy.',
       truce: 'Lady Ysolde has closed the account called "war". She regrets the balance. She would be glad to see you at the quay, when it has been mended.',
+      again: 'Lady Ysolde has had the last truce taken out of its drawer, and a line added at the foot. She notes that the drawer is getting full.',
       call: '"You have a claim on us, and we honour our paper," writes Lady Ysolde. The Heron Companies have been paid as far as the end of it.',
     },
     no: {
@@ -57,11 +60,12 @@ export const LINES = {
   },
   dravane: {
     yes: {
-      gift: 'Queen Seraphine weighed the bag in her hand and said the sum aloud. She was right to the coin. "Nobody has given me anything since the spring," she said, and put it away herself.',
+      gift: 'Queen Seraphine weighed the bag in her hand and said the sum aloud. She was right to the coin. "Nobody else has given me anything this year," she said, and put it away herself.',
       pact: '"You are not as stupid as your road," says Queen Seraphine. "Very well. I will not come north. Do not make me regret the paper."',
       kin: '"I have thought about it for as long as it took you to say it," said Queen Seraphine. "Yes." The dragon opened one eye. That seems to have been all the ceremony there is.',
       bow: 'She read it at the window, for a long time, with her back to your envoy. "Tell them it is heavier than it looks," said Queen Seraphine, and took off the crown to sign.',
       truce: '"I lost eleven captains and I knew their mothers," said Queen Seraphine. "Eight seasons. After that we shall see who is older."',
+      again: '"I have signed this before," said Queen Seraphine, "and with this pen." She looked at it for a while. "Very well. Bring me a better reason next time."',
       call: '"Finally," said Queen Seraphine. She asked for a map, and corrected it.',
     },
     no: {
@@ -80,6 +84,7 @@ export const LINES = {
       kin: 'He walked your envoy to the oldest tree in the wood and stood there for some time. "Kin, then," said Thane Rowan. "It\'s harder than being friends. I hope somebody told you."',
       bow: 'Thane Rowan put his bow on the table, unstrung. "I don\'t say that you\'re right," he said. "I say that there are children here."',
       truce: '"There\'s enough in the ground," said Thane Rowan. By the evening there was not a ranger to be seen, which may not mean very much.',
+      again: '"Twice," said Thane Rowan. It is not clear whether he was counting truces, or something in the trees.',
       call: '"You asked," said Thane Rowan. "So we\'ll come." They were already coming. Your envoy met them on the way home.',
     },
     no: {
@@ -98,6 +103,7 @@ export const LINES = {
       kin: 'The Luminary kissed your envoy on both cheeks. "Now you will never be alone again," he said. Your envoy says that it was kindly meant, and rode home quite fast.',
       bow: 'The Luminary has forgiven you for asking. The gold came in poor boxes. He has left the labels on.',
       truce: 'The Luminary has ordered the bells rung for you. He never wanted any of this, he says, and he will pray for the ones who did.',
+      again: 'The Luminary has ordered the bells rung again. The ringers know the tune by now, he says. He says it very kindly.',
       call: 'The Lantern Host has started out, singing, with a candle for every man. The Luminary asks you not to let the candles go out. He asked twice.',
     },
     no: {
@@ -116,6 +122,7 @@ export const LINES = {
       kin: 'Speaker Tarn says that it isn\'t strictly on the agenda, and that she had to sit down. Then there was a vote. Somebody had baked something for it.',
       bow: 'The motion to refuse was lost. So was the motion to be out when you called. Speaker Tarn encloses the first payment and a receipt for you to sign.',
       truce: 'The war is adjourned. Speaker Tarn thanks everybody for attending. She would like the stretchers back when you have finished with them.',
+      again: 'The war is adjourned for the second time. Speaker Tarn has asked for it to be printed in the calendar.',
       call: 'Speaker Tarn read out your letter, and nobody spoke. Then the bakers\' guild said that they would go, and after that it was difficult for the others.',
     },
     no: {
@@ -134,6 +141,7 @@ export const LINES = {
       kin: 'Elder Dagny has had your name cut into the lintel at Highdelve, under the others. The last one before yours is three hundred years old.',
       bow: 'Elder Dagny put her axe down on the table with the handle towards your envoy. Nobody in the hall would look at it.',
       truce: '"Aye," said Elder Dagny. "It\'s wet work." They have gone in, and shut the door behind them, and left your dead laid out in a row, with their boots on.',
+      again: '"Aye. Again," said Elder Dagny. They have left the door open by the width of a hand this time.',
       call: '"You asked us right," said Elder Dagny. They came down the mountain that night, in step, and it was heard in Cinderfell before anybody could see them.',
     },
     no: {
@@ -152,6 +160,7 @@ export const LINES = {
       kin: 'There was a party. Your envoy can\'t remember all of it. He came back with a tattoo of an eel, and the treaty is on the other arm.',
       bow: 'Cutter Maud says that it\'s a fair cop. The first payment has come, and the steward is fairly sure that he knows the spoons.',
       truce: '"Call it a draw," says Cutter Maud. "I\'ll keep what I\'ve got in the boat, and you can keep what I couldn\'t lift."',
+      again: '"Same as last time, then," says Cutter Maud. "I never did give you your boots back, did I?"',
       call: '"Is there anything in it for us?" asked Cutter Maud. Your envoy said that there was a baggage train. She was gone before he had finished the word.',
     },
     no: {
@@ -171,7 +180,7 @@ export const LABEL = {
 };
 export const HINT = {
   gift: 'It is always taken, and remembered.', pact: 'Trade, open roads, and their soldiers for hire.', alliance: 'They fight beside you when you call them.', marriage: 'It binds them for as long as it lasts.',
-  truce: 'Eight seasons without war. Each keeps what it holds.', call: 'They send three companies, and harry your enemy.', tribute: 'Gold every season for two years. They will not love you for it.', submit: 'They keep their hall, and hold it from you.', war: 'There is no taking it back.',
+  truce: 'Eight seasons without war. Each keeps what it holds.', call: 'They send up to three companies, and harry your enemy.', tribute: 'Gold every season for two years. They will not love you for it.', submit: 'They keep their hall, and hold it from you.', war: 'There is no taking it back.',
 };
 export const TITLE = {
   yes: { gift: 'They have counted it', pact: 'Shaken on', alliance: 'Your wars are theirs', marriage: 'There will be a wedding', truce: 'They will stop', call: 'They are coming', tribute: 'They will pay', submit: 'They have knelt', war: 'It has been said' },

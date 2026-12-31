@@ -94,3 +94,47 @@
 .fatal-acts { display: flex; flex-direction: column; gap: 10px; margin: 24px 0 16px; }
 #fatal .fatal-small { font: var(--type-small); color: var(--ink-3); overflow-wrap: anywhere; }
 #fatal .btn { text-align: center; }
+
+/* ---------- The opening, and the four at the table (js/ui/screens/opening.js) ---------- */
+.opening { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--stone-0); }
+.opening-art { position: absolute; inset: 0 0 auto; height: 70%; } .opening-art::after { background: linear-gradient(180deg, rgba(10, 13, 18, 0.45) 0, rgba(10, 13, 18, 0) 14%, rgba(10, 13, 18, 0) 56%, rgba(10, 13, 18, 0.72) 80%, #0a0d12 100%); }
+.o-march .opening-art { height: 66%; } .o-march .opening-art::after { background: linear-gradient(180deg, rgba(10, 13, 18, 0.5) 0, rgba(10, 13, 18, 0) 13%, rgba(10, 13, 18, 0) 76%, #0a0d12 100%); } .o-rule .opening-art, .o-judges .opening-art, .o-table .opening-art { height: 46%; }
+.opening-scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; }
+.opening-in { margin-top: auto; padding: 64px var(--gutter) var(--space-20); background: var(--scrim-card); }
+.opening-in h1 { font: var(--type-title-l); margin-bottom: 10px; text-shadow: var(--text-shadow-art); }
+.opening .prose { color: var(--ink-1); text-shadow: var(--text-shadow-art); }
+.opening .foot { background: var(--stone-0); }
+.opening .foot .btn:first-child:not(.wide) { min-width: 92px; }
+.btn.opening-skip { position: absolute; z-index: 2; top: calc(var(--safe-top) - 6px); right: 4px; color: var(--ink-1); text-shadow: var(--text-shadow-art); }
+.how, .who { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.how li, .who li { display: flex; align-items: flex-start; gap: 14px; font: var(--type-body); line-height: 1.42; color: var(--ink-1); }
+.how li > svg { flex: none; margin-top: 1px; color: var(--ember-300); }
+.who { margin-top: 16px; } .who li { align-items: center; } .who li > svg { flex: none; }
+.who b { display: block; font: var(--type-ui-strong); } .who span { display: block; font: var(--type-ui); line-height: 1.36; color: var(--ink-2); }
+.how-note { margin-top: 16px; font: var(--type-ui); line-height: 1.42; color: var(--ink-2); }
+/* a question lies over everything, also over the lesson that led to it */
+#stage.asked > .lesson, #stage.asked > .lesson-ring { visibility: hidden; }
+.how-note.first { margin: 0 0 12px; color: var(--ink-1); }
+.judges { display: flex; flex-direction: column; gap: 12px; }
+.judge-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font: var(--type-ui); color: var(--ink-1); } .judge-head b { flex: 1; font: var(--type-ui-strong); }
+.judge-who { margin-top: 5px; font: var(--type-ui); line-height: 1.36; color: var(--ink-2); }
+.example { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line-2); font: var(--type-ui); line-height: 1.42; color: var(--ink-1); }
+.example .chips { margin: 8px 0; }
+.short .opening-in { padding-top: 48px; } .short .o-march .opening-art { height: 56%; } .short .how, .short .who, .short .judges { gap: 10px; } .short .opening .prose { font-size: var(--fs-body); line-height: 1.42; }
+
+/* what a sign means, under the sign */
+.effect-why { display: block; font: var(--type-small); line-height: 1.32; color: var(--ink-2); }
+.effect.told { align-items: flex-start; padding: 3px 0; } .effect.told > .pip { margin-top: 7px; } .effect.told > .tint, .effect.told > svg { margin-top: 2px; }
+.tip { display: flex; gap: 8px; align-items: flex-start; margin: 0 var(--gutter) 8px; font: var(--type-small); line-height: 1.36; color: var(--ember-300); }
+.tip svg { flex: none; margin-top: 1px; }
+.picked .tip { display: none; }
+
+/* a word that can be tapped, and what it means */
+.word { cursor: pointer; color: inherit; text-decoration-line: underline; text-decoration-style: dotted; text-decoration-color: var(--ember-400); text-decoration-thickness: 1.5px; text-underline-offset: 3px; padding: 5px 0; }
+.word:active, .word.open { color: var(--ember-300); }
+.meaning { position: absolute; left: 12px; right: 12px; z-index: calc(var(--z-toast) + 1); padding: 12px 14px 13px; border-radius: var(--radius-3); background: linear-gradient(180deg, var(--stone-4), var(--stone-3)); box-shadow: var(--shadow-3), inset 0 0 0 1px var(--line-2), var(--rim-cold), var(--rim-ember); }
+.meaning::after { content: ""; position: absolute; left: var(--x); width: 14px; height: 14px; margin-left: -7px; top: -7px; transform: rotate(45deg); background: var(--stone-4); box-shadow: inset 1px 1px 0 var(--line-2); }
+.meaning.above::after { top: auto; bottom: -7px; background: var(--stone-3); box-shadow: inset -1px -1px 0 var(--ember-700); }
+.meaning b { display: block; font: var(--type-ui-strong); color: var(--ink-1); } .meaning p { margin-top: 3px; font: var(--type-ui); line-height: 1.4; color: var(--ink-prose); }
+.meanings { display: flex; flex-direction: column; } .meanings > div { padding: 11px 0; border-top: 1px solid var(--line-1); } .meanings > div:first-child { border-top: 0; padding-top: 2px; }
+.meanings b { font: var(--type-ui-strong); color: var(--ink-1); } .meanings p { margin-top: 2px; font: var(--type-ui); line-height: 1.4; color: var(--ink-2); }

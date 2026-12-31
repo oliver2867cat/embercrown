@@ -278,7 +278,7 @@
   --tap-primary: 52px;     /* primary buttons, End season */
   --bar-top: 44px;         /* stockpile bar, below the safe area */
   --bar-tab: 56px;         /* bottom tabs, above the safe area */
-  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-top: calc(env(safe-area-inset-top, 0px) + var(--haze, 0px));       /* --haze: js/ui/fit.js */
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);

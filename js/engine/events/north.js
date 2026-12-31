@@ -77,7 +77,7 @@ decision({
   text: `One of the lads from Lastlight has asked to see you. He has been practising in the yard. It is about the eleven. "We covered their faces because I knew one, {grace}. He's from my village. We'd buried him in the spring. I knew him by his ears." He turns his hat round. He would like to know what it was they shot.`,
   options: [
     { id: 'dig', label: 'Open the grave', hint: 'His mother will have to be told.',
-      effects: [{ unrest: 5, p: 'harrowdale' }, { gold: -10 }], hidden: [{ flag: 'grave_opened' }],
+      effects: [{ unrest: 5, p: 'harrowdale', if: S => S.prov.harrowdale.owner === 'player' }, { gold: -10 }], hidden: [{ flag: 'grave_opened' }],
       outcome: `They open it at noon with half the village there. The lid has been pushed up from underneath. In the coffin there is a clean shirt, folded, and nothing else. His mother asks if she can have the shirt.` },
     { id: 'unsure', label: 'Say you do not know', hint: 'He will have to go back up there.',
       effects: [{ honor: 4 }, { commons: -2 }], hidden: [{ flag: 'told_lad_truth' }],
@@ -281,8 +281,8 @@ decision({
   id: 'who_knows', kind: 'story', title: 'You are being nice', scene: 'hall', speaker: S => (asks(S) ? 'liora' : 'chancellor'), order: 6, urgent: true,
   trigger: S => revealed(S) && !!chose(S, 'what_now') && S.t > seen(S, 'what_now') && (chose(S, 'what_now') !== 'feed' || !home(S) || !!chose(S, 'her_bag')),
   text: S => (asks(S)
-    ? `You have told nobody. It has been a whole season and you have sat through ninety dinners. ${S.liora && S.liora.role === 'envoy' ? `Liora is home from the Quay for a week, and it has taken her one evening.` : `Now Liora is in the doorway with her arms folded.`} "You're being nice to people," she says. "${who(S, 'warden') === 'thessaly' ? `Thessaly` : `Cook`} keeps crying in cupboards. The hermit has started saying good morning to you as if you were ill. What is it?"`
-    : `You have told nobody. It has been a whole season and you have sat through ninety dinners. {chancellor} has begun leaving a chair free beside you, in case you should want to say something, and tonight sits down in it. "You have been thanking the servants, {grace}," says {chancellor}. "All of them. By name. What is it?"`),
+    ? `You have told nobody${S.flags.letter_read ? ` what the list means. It has been a season` : `. It has been a whole season`} and you have sat through ninety dinners. ${S.liora && S.liora.role === 'envoy' ? `Liora is home from the Quay for a week, and it has taken her one evening.` : `Now Liora is in the doorway with her arms folded.`} "You're being nice to people," she says. "${who(S, 'warden') === 'thessaly' ? `Thessaly` : `Cook`} keeps crying in cupboards. The hermit has started saying good morning to you as if you were ill. What is it?"`
+    : `You have told nobody${S.flags.letter_read ? ` what the list means. It has been a season` : `. It has been a whole season`} and you have sat through ninety dinners. {chancellor} has begun leaving a chair free beside you, in case you should want to say something, and tonight sits down in it. "You have been thanking the servants, {grace}," says {chancellor}. "All of them. By name. What is it?"`),
   options: [
     { id: 'realm', label: 'Tell the realm', hint: 'All of it. Aloud, from the steps.',
       effects: [{ honor: 10 }, { commons: -8 }, { keepers: -12 }, { rel: -20, house: 'sarn' }, { rel: 12, house: 'hollin' }], hidden: [{ flag: 'told_realm' }, { later: 'the_steps', in: 0 }],

@@ -154,8 +154,8 @@ const company = l => l.map(u => ({ type: u.type, men: u.part ? Math.round(fullMe
 // Why companies stand short on the last line-up: said once, before it is shown.
 const SHORT = {
   least: 20,
-  held: 'Your men have come down from Lastlight. They held it, and it cost {n} of them, so some of your companies are short tonight.',
-  fell: 'What is left of Lastlight has come in at the gate. {n} of your men did not come back from it, so some of your companies are short tonight.',
+  held: 'Lastlight has held. It cost {n} of your men, so some of your companies are short tonight.',
+  fell: 'Lastlight has fallen. {n} of your men did not come back from it, so some of your companies are short tonight.',
 };
 function theStand(S, ev) {
   const D = S.grey.day, they = company(companiesFor(Math.max(6, D.coming))), have = {}, n = they.length;

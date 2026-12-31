@@ -150,7 +150,7 @@ export const SLIDES = [
   { id: 'est_letters', group: 'estates', pri: 1, when: tyrant, scene: 'window', title: 'In the winter',
     text: `People write to you from all over the world. Their daughter is ill, or the barley is late. You see to it. It is no trouble. You don't open the ones that come in the winter.` },
   { id: 'est_stones', group: 'estates', pri: 2, when: all(good, S => spared(S) >= 0.88 && !flag(S, 'walls_fell')), scene: 'village', title: 'Face down',
-    text: `Hob the mason had cut six hundred headstones beforehand, to be on the safe side. He needed twenty-six. The rest are in the floor of the new market hall, face down. People dance on them.` },
+    text: `Hob the mason had cut six hundred headstones beforehand, to be on the safe side. He needed fewer than half of them. The rest are in the floor of the new market hall, face down. People dance on them.` },
   { id: 'est_feet', group: 'estates', pri: 2, when: did('midsummer', 'dance'), scene: 'village', title: 'The {title}\'s Feet',
     text: `There is a dance in the March called the {title}'s Feet. You do it all wrong, on purpose, and then again, faster. They do it at weddings, when the old people have gone to bed. Nobody can remember what it was for.` },
   { id: 'est_names', group: 'estates', pri: 2, when: all(good, S => est(S, 'commons') >= 75), scene: 'village', title: 'They all come',

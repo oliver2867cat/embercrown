@@ -75,13 +75,13 @@ function exchange(k) {
 const stock = args => { const k = open('account').on || args[0]; return STORE[k] ? k : 'gold'; };
 
 sheet({
-  id: 'account', size: 'full', title: 'The account', sub: 'Expected this season, by the Chancellor\u2019s account',
+  id: 'account', size: 'full', over: true, title: 'The account', sub: 'Expected this season, by the Chancellor\u2019s account',
   render(s, u, args) {
     const L = ask('ledger', null, S), k = stock(args);
     const tabs = segments({ label: 'Which store', on: k, u: 'acct', items: STOCKS.map(id => ({ id, label: STORE[id][0] })) });
     if (!L) return tabs + para('The books are closed.');
     const b = L[k], lines = b.lines.map((l, i) => ({ n: l.n, html: line(k, l, i) })), come = lines.filter(l => l.n > 0), go = lines.filter(l => l.n <= 0), pick = list => list.map(l => l.html).join('');
-    const full = b.cap && b.have >= b.cap && b.net >= 0, after = k === 'ember' && (ask('miraclesInfo', {}, S).tally || []).length;
+    const sold = b.lines.some(l => /^Sold/.test(l.label || '')), full = b.cap && b.have >= b.cap && b.net >= 0 && !sold, after = k === 'ember' && (ask('miraclesInfo', {}, S).tally || []).length;
     return '<div class="acc-sheet">' + tabs + '<div class="acc-head"><div><span>' + STORE[k][1] + '</span><b>' + mark(k, 24) + whole(b.had) + '</b></div>' + icon('chevron-right', { size: 20 }) +
       '<div class="' + (b.net < 0 ? 'bad' : b.net > 0 ? 'good' : '') + '"><span>By ' + nextSeason() + '</span><b>' + whole(b.have) + '</b></div></div>' +
       (come.length ? section('Coming in', '<div class="accs">' + pick(come) + '</div>') : '') + (go.length ? section('Going out', '<div class="accs">' + pick(go) + '</div>') : '') +

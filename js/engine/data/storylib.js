@@ -40,3 +40,5 @@ export const lastDraw = S => { const l = emberLog(S); return l.length ? l[l.leng
 // Who comes to the gate last, after it has been shut: osric, brannoch or ilse if the one you sent home has walked back, else the miller or a Keeper.
 export const lastOne = S => (flag(S, 'judged') === 'patron' ? { chancellor: 'osric', marshal: 'brannoch', whisperer: 'ilse' }[(S.traitor && S.traitor.seat) || 'chancellor']
   : flag(S, 'burned_mill') ? 'miller' : 'keeper');
+// Why no market can be given to your seat, or null
+export const marketFull = S => { const x = S.prov && S.prov.cinderfell, n = x && x.b ? x.b.market || 0 : 0; return n >= 3 ? 'Your market is as large as it can be.' : !n && x && Object.keys(x.b || {}).length >= 6 ? 'There is no room left in Cinderfell for a market.' : null; };

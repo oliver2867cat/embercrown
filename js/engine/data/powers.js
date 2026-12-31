@@ -87,7 +87,7 @@ export const WISH = { gift: 'They have had bad luck. A gift now would count doub
 export const SAY = {
   demand: {
     varkald: '{leader} wants {n} gold a season for your own road, and is counting your spears while you think.', merrow: 'House Merrow proposes a fee of {n} gold a season. The clerk who brought it had been measuring your gate.',
-    dravane: '{leader} asks you for {n} gold a season. She has never asked anybody twice.', sarn: 'The Luminary suggests a tithe of {n} gold a season. His Lantern Host suggests it too.',
+    dravane: '{leader} asks you for {n} gold a season. She does not explain.', sarn: 'The Luminary suggests a tithe of {n} gold a season. His Lantern Host suggests it too.',
     lanternford: 'Lanternford has voted you a road levy of {n} gold a season. It carried by one.', stonekin: 'The Stonekin say that you owe them {n} gold a season. They have not said what for.', fens: 'Cutter Maud offers not to rob you, for {n} gold a season.',
   },
   yields: '{h} has counted your spears again, and thought better of it.',
@@ -98,6 +98,7 @@ export const SAY = {
   },
   gather: '{host} is gathering in {at}, one march from {p}.',
   eye: { war: '{host} is gathering in {at}, one march from {p}. They will come next season, unless something changes their mind.', raid: 'Riders from {h} have been seen above {p}, counting barns. They will be back next season, and not to count.' },
+  eyeWinter: { war: '{host} is gathering in {at}, one march from {p}. They will come when the roads are open, in the summer, unless something changes their mind.', raid: 'Riders from {h} have been seen above {p}, counting barns. They will be back in the summer, and not to count.' },
   together: '{h} and {x} have sworn to stand together. They say that you have grown too large.',
   off: {
     pact: '{h} has your word now. {host} has gone home from the border of {p}.', gift: 'Your gift reached {h} in time. {host} will not come to {p}.', wall: '{host} has seen the new wall at {p}, and gone home.',
@@ -106,14 +107,14 @@ export const SAY = {
   refusedIt: '{h} has not had the gold it asked you for. There may be war over it in the spring.',
   offRaid: 'The riders from {h} have not been seen above {p} again. They found somewhere easier.',
   camp: '{host} is camped before the walls of {p}. The gates will open in {n}, unless somebody drives them off.',
-  again: '{leader} has sold the silver and hired sellswords. You beat the Boar\'s Host once, and it is gathering again in {at}.',
+  again: '{leader} has sold the silver and hired sellswords. You beat the Boar\'s Host once, and it means to come again.',
   burns: 'On the way {leader}\'s riders burned a farm at {p}.',
   robbedYou: '{h} came to {p} for whatever could be carried: {n} gold and {grain} grain.',
   robbedNot: '{h} went home from {p} with nothing.',
-  fedOther: '{host} has gone home from Cinderfell with {n} gold and everything in the lower yard. You have a truce.',
+  fedOther: ['{host} has gone home from Cinderfell with {n} gold and everything in the lower yard. You have a truce.', '{host} has gone home from Cinderfell. There was no gold, so they took everything in the lower yard. You have a truce.'],
   comes: '{leader} has come up to {p} with every man he has. You can hear them singing.',
   comesHeir: '{leader} has come up to {p} with every man there is. Nobody is singing.',
-  fed: 'The Boar\'s Host has gone home from Cinderfell, with {n} gold, your cattle and the good gate. You have a truce.',
+  fed: ['The Boar\'s Host has gone home from Cinderfell, with {n} gold, your cattle and the good gate. You have a truce.', 'The Boar\'s Host has gone home from Cinderfell. There was no gold, so they took your cattle and the good gate. You have a truce.'],
   home: '{host} has given up on {p} and gone home.',
   ask: {
     varkald: '{leader} is tired of this war, and would take a truce if somebody offered one.', merrow: 'House Merrow has worked out what the war costs. An envoy would find the door open.', dravane: '{leader} has let it be known that an envoy would not be turned away.',

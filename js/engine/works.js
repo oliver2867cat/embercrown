@@ -10,6 +10,7 @@ import { UNIT } from './data/units.js';
 import { seatName } from './data/people.js';
 import { DECISIONS } from './events.js';
 import { blest, emberUpkeep, goldIncome, grainCap, manpowerCap, matIncome, unrestTarget, upkeep, r2, heldIds, mine, done, lvl, revealed, seated, boundHearths, emberCap, emberIncome, yieldOf, companies, recent } from './ledger.js';
+import { emberOaths } from './oaths.js';
 import { lacking, overCap, nameOf, seasonsText, wardstoneOff, unrestWord } from './provinces-info.js';
 
 const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
@@ -59,7 +60,10 @@ export function burnSeason(S) {
 
 effect('ember', {
   valid: e => (Number.isInteger(e.ember) && e.ember ? null : 'ember must be a whole number'),
-  describe: (S, e) => ({ text: (e.ember > 0 ? '+' : '-') + Math.abs(e.ember) + ' Ember', tone: e.ember > 0 ? 'good' : 'bad', icon: 'ember' }),
+  describe: (S, e) => {
+    const n = e.ember > 0 ? Math.max(0, Math.min(e.ember, emberCap(S) - S.res.ember)) : e.ember;
+    return n ? { text: (n > 0 ? '+' : '-') + Math.abs(n) + ' Ember', tone: n > 0 ? 'good' : 'bad', icon: 'ember' } : { text: 'No more Ember: the bowl is full', tone: 'neutral', icon: 'ember' };
+  },
   apply(S, e, ctx, ev) {
     if (e.ember < 0) { spendEmber(S, -e.ember, ev, ctx.card || ctx.from || 'card', ctx.p); return; }
     S.res.ember = Math.max(S.res.ember, Math.min(emberCap(S), S.res.ember + e.ember));
@@ -96,6 +100,8 @@ function workOff(S, id) {
   if (miss.length) return 'First you need ' + miss.map(needText).join(', and ') + '.';
   return lacking(S, costOf(WORK[id]));
 }
+// the oaths that spending Ember would break: said wherever Ember is asked for
+const vowsBroken = S => emberOaths(S).map(d => ({ text: 'Breaks your oath: ' + d.title, tone: 'bad', icon: 'oath' }));
 action('work', {
   check: (S, a) => workOff(S, a.id),
   run(S, a, ev) {
@@ -150,7 +156,7 @@ export function worksInfo(S) {
       works: WORKS.filter(id => WORK[id].path === p.id && listed(S, id)).map(id => {
         const w = WORK[id], off = workOff(S, id), c = costOf(w), over = overCap(S, c.mat), tight = c.ember > emberCap(S) ? 'Your Hearth cannot hold this much Ember yet.' : null;
         const ready = w.needs.every(n => n.split('|').some(x => needMet(S, x)));
-        return { id, name: w.name, text: w.text, chips: workWorth(S, id, now).map(x => Object.assign(x, { text: x.text + ' in your realm as it is' })).concat(w.chips, revealed(S) && c.ember ? [lives(c.ember)] : []), gold: c.gold, mat: c.mat, ember: c.ember, seasons: w.seasons,
+        return { id, name: w.name, text: w.text, chips: workWorth(S, id, now).map(x => Object.assign(x, { text: x.text + ' in your realm as it is' })).concat(w.chips, revealed(S) && c.ember ? [lives(c.ember)] : [], c.ember && !done(S, id) ? vowsBroken(S) : []), gold: c.gold, mat: c.mat, ember: c.ember, seasons: w.seasons,
           state: done(S, id) ? 'done' : cur && cur.id === id ? 'cur' : ready ? 'open' : 'locked', off, can: !off, note: tight || over,
           needs: w.needs.map(n => ({ text: cap1(needText(n)), met: n.split('|').some(x => needMet(S, x)) })) };
       }),
@@ -253,7 +259,7 @@ function deedText(e) {
 }
 // The Hearth screen. `tally` and `price` exist only once the ruler knows.
 export function miraclesInfo(S) {
-  const yes = revealed(S), inc = emberIncome(S), I = {
+  const yes = revealed(S), inc = emberIncome(S), vows = vowsBroken(S), I = {
     ember: S.res.ember, cap: emberCap(S), gain: inc.total, gainLines: inc.lines.map(l => ({ text: l.label, n: l.n })), bound: boundHearths(S).length, limit: limitLine(S),
     hearths: heldIds(S).filter(id => S.prov[id].hearth).map(id => hearthRow(S, id)),
     list: MIRACLES.map(id => {
@@ -262,7 +268,7 @@ export function miraclesInfo(S) {
         n: id === 'bless' ? Math.round(yieldOf(S, p).fieldsYear) : S.prov[p].unrest, note: id === 'bless' ? Math.round(yieldOf(S, p).fieldsYear) + ' grain a year' : 'Unrest ' + S.prov[p].unrest + ', ' + unrestWord(S.prov[p].unrest) })).sort((a, b) => !!a.off - !!b.off || b.n - a.n)
         : m.on === 'house' ? HOUSES.filter(h => S.houses && S.houses[h] && S.houses[h].alive !== false).map(h => ({ house: h, name: cap1(HOUSE[h].name), off: targetOff(S, id, { house: h }) })) : null;
       const off = any && any !== gen ? any : targets && !targets.some(t => !t.off) ? (targets[0] ? targets[0].off : 'There is nobody to look at.') : null;       // "choose a province" is not a reason to grey it out
-      return { id, name: m.name, icon: m.icon, text: m.text, cost, on: m.on, targets, off, can: !off, chips: miracleChips(S, id, null).concat(yes ? [lives(cost)] : []) };
+      return { id, name: m.name, icon: m.icon, text: m.text, cost, on: m.on, targets, off, can: !off, chips: vows.concat(miracleChips(S, id, null), yes ? [lives(cost)] : []) };
     }),
   };
   if (yes) {
@@ -322,7 +328,7 @@ custom('hearth', {
   describe(S, e, ctx) {
     const id = hearthAt(e, ctx || {});
     if (e.k === 'leave' || !own(PROVINCES, id)) return null;
-    return e.k === 'bind' ? { text: '+' + (EMBER.hearth[id] || 0) + ' Ember a season', tone: 'good', icon: 'ember' } : { text: 'The Hearth of ' + nameOf(id) + ' goes out for good', tone: 'neutral', icon: 'ember' };
+    return e.k === 'bind' ? { text: '+' + (EMBER.hearth[id] || 0) + ' Ember a season', tone: 'good', icon: 'ember' } : [{ text: 'The Hearth of ' + nameOf(id) + ' goes out for good', tone: 'neutral', icon: 'ember' }].concat([['hollin', EMBER.quenchHollin], ['sarn', EMBER.quenchSarn]].filter(x => S.houses && S.houses[x[0]] && S.houses[x[0]].alive !== false).map(x => ({ text: cap1(HOUSE[x[0]].name) + ' ' + (x[1] > 0 ? '+' : '-') + Math.abs(x[1]), tone: x[1] > 0 ? 'good' : 'bad', icon: x[0] })));
   },
   apply(S, e, ctx, ev) {
     const id = hearthAt(e, ctx), p = own(PROVINCES, id) ? S.prov[id] : null;

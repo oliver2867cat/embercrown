@@ -52,9 +52,12 @@ export const STORY_KIND = {
   hall: { me: 'def', terrain: 'plains', weather: 'clear', place: 'the great hall' }, gate: { me: 'def', terrain: 'plains', folk: true, place: 'the gate' },
   wall: { me: 'def', folk: true, place: 'the walls' }, stand: { me: 'def', folk: true, all: true, place: 'Cinderfell' },
 };
+// The first battle of a reign is where one learns to answer. There the enemy makes only moves that one of the four first orders meets
+// (charge, hold, loose, reserve: js/ui/battle/link.js, FIRST).
+export const FIRST_MOVES = ['charge', 'press', 'recharge', 'volley', 'hold', 'fall', 'reserve', 'strike', 'allout', 'relief', 'tired', 'still', 'skirmish', 'captain', 'mass', 'hunt'];
 export const STORY_MOST = 14;              // companies in a story battle, however large the player's host
 
-export const ARMY_NAMES = ['the Crown\'s Host', 'the Harrow Watch', 'the Beacon Company', 'the Ash Road Company', 'the Hill Muster', 'the River Guard'];
+export const ARMY_NAMES = ['the Crown\'s Own', 'the Harrow Watch', 'the Beacon Company', 'the Ash Road Company', 'the Hill Muster', 'the River Guard'];
 // the captains of your second and third army, and those who follow them: every third name is the same army's next captain
 export const CAPTAINS = ['Captain Edda Marsh', 'Captain Robb Tarrow', 'Captain Hild Carrow', 'Captain Joss Fenner', 'Captain Wynn Sorrel', 'Captain Alda Pike', 'Captain Tobin Reeve', 'Captain Greta Holm', 'Captain Perrin Lowe'];
 export const GRADES = ['green', 'trained', 'veteran', 'elite'];

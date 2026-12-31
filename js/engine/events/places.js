@@ -9,7 +9,7 @@
 // A follow-up finds its parent's id in ctx.from, so who took the place is kept under another name: ctx.foe, 'grey' or a house.
 // flag swore_back = the last province you swore to have back; swore_<province> = true for each of them until it is home.
 import { decision, wall } from '../events.js';
-import { flag, owns } from '../data/storylib.js';
+import { flag, marketFull, owns } from '../data/storylib.js';
 import { PROVINCE_IDS } from '../data/provinces.js';
 import { ownerName } from '../data/houses.js';
 import { placeLine, sortOf, theName } from '../data/places.js';
@@ -396,7 +396,7 @@ function homeFace(S, c) { return c.p === 'harrowdale' || c.p === 'lastlight' ? c
 
 faced({
   id: 'never_came', kind: 'chain', once: false, cooldown: 0, scene: 'hall',
-  when: (S, c) => !!c.p && !owns(S, c.p),
+  when: (S, c) => !!c.p && !owns(S, c.p) && ((S.court || []).filter(x => x.id === 'never_came')[0] || { ctx: c }).ctx.p === c.p,      // two towns lost in one season: only the first is spoken of
   options: [{ id: 'own', advocate: 'warden' }, { id: 'again' }, { id: 'quiet', advocate: 'whisperer' }],
 }, (S, c) => (CORE.indexOf(c.p) >= 0 ? 'core' : c.foe && c.foe !== 'grey' ? 'foe' : 'grey'), {
   grey: {
@@ -581,7 +581,7 @@ decision({
       effects: [{ gold: -110 }, { mat: -20 }, { fort: 1, p: 'seat', if: S => fortOf(S) < 3 }, { commons: 4 }], hidden: [],
       advocate: 'marshal', advice: { marshal: 'I can\'t shoot through people\'s bedrooms, {grace}. Either wall it, or clear it.' },
       outcome: `It takes in the well and the smithy, and stops at the pigs. The line had to be drawn somewhere, says the mason. There were two families and a cobbler on the wrong side of it. By midsummer they're a street.` },
-    { id: 'market', label: 'Pave it, with a market', hint: 'It would pay, in time. It wouldn\'t be safer.',
+    { id: 'market', label: 'Pave it, with a market', hint: 'It would pay, in time. It wouldn\'t be safer.', req: marketFull,
       effects: spend(100).concat([{ grant: 'market', p: 'seat' }, { commons: 5 }]), hidden: [],
       advocate: 'chancellor', advice: { chancellor: 'They buy and sell already, in the mud. I should like to count it.' },
       outcome: `The road in is stone now, and wide enough for two carts. On the first market day there are more stalls than there were houses. People who've never had a street before come out and stand in the middle of theirs.` },

@@ -39,14 +39,14 @@ export function decided(S) {
 // the end; a captain who is killed, or whom you cannot buy back, is followed by a new one who still has it all to learn.
 function commandersEnd(S, f, fate) {
   const who = f.led;
-  if (!who || who.id === 'guard' || ['wounded', 'captured', 'slain'].indexOf(fate) < 0) return null;
+  if (f.kind === 'stand' || !who || who.id === 'guard' || ['wounded', 'captured', 'slain'].indexOf(fate) < 0) return null;
   const slot = /^c\d+$/.test(who.id), you = who.id === 'ruler', name = you ? 'You' : who.name, was = you ? ' were' : ' was', where = f.place || placeOf(f.at), chip = (text, icon) => ({ text, tone: 'bad', icon: icon || 'army' });
-  const away = n => ({ chips: [chip(you ? 'You cannot lead for ' + n + ' seasons' : name + ' is away for ' + n + ' seasons')], apply() { S.hurt[who.id] = S.t + n; } });
+  const away = n => ({ chips: [chip((you ? 'You' : name) + ' cannot lead for ' + n + ' seasons')], apply() { S.hurt[who.id] = S.t + n; } });
   const lost = how => ({ chips: [chip('A new captain, who has it all to learn')], line: name + how + ' at ' + where + '. Somebody younger has the army now.', apply() { const c = S.captains[who.id]; S.captains[who.id] = { n: (c ? c.n : 0) + 1, t: S.t }; delete S.hurt[who.id]; } });
   if (fate === 'slain' && slot) return lost(' was killed');
   if (fate === 'captured' && ransomable(f)) {
     if (S.res.gold >= WAR_NUM.ransom) return { chips: [chip('-' + WAR_NUM.ransom + ' gold in ransom', 'gold')], line: name + was + ' taken at ' + where + ', and bought back the same evening for ' + WAR_NUM.ransom + ' gold.', apply() { S.res.gold -= WAR_NUM.ransom; } };
-    return slot ? lost(' was taken, and you had no ransom to send,') : Object.assign(away(WAR_NUM.prisoner), { line: name + was + ' taken at ' + where + '. There was no gold for a ransom, so it will be ' + WAR_NUM.prisoner + ' seasons before ' + foeName(S, f.foe) + ' lets go.' });
+    return slot ? lost(' was taken, and you had no ransom to send,') : Object.assign(away(WAR_NUM.prisoner), { line: name + was + ' taken at ' + where + '. There was no gold for a ransom. ' + (you ? 'You were let go on your word, and may' : 'They sent ' + name + ' home on a promise, who may') + ' not lead for ' + WAR_NUM.prisoner + ' seasons.' });
   }
   if (fate === 'captured' && slot) return lost(' was dragged off');
   return Object.assign(away(WAR_NUM.wounded), { line: name + was + ' wounded at ' + where + ', and cannot lead for ' + WAR_NUM.wounded + ' seasons.' });
@@ -123,7 +123,12 @@ export function settle(S, ev) {
     if (h && lost && typeof h.power === 'number') { h.power = Math.max(1, h.power - lost); muster(S, f.foe); }
     tellAll();
     const card = won ? f.story.win : f.story.lose;
-    if (!S.over && card) raise(S, card, Object.assign({}, f.story.ctx, { h: f.foe, result }), true, ev);
+    if (!S.over && card) {
+      raise(S, card, Object.assign({}, f.story.ctx, { h: f.foe, result }), true, ev);
+      // what came of a battle is told before anything else that was waiting
+      const at = (S.court || []).map(c => c.id).lastIndexOf(card);
+      if (at > 0) S.court.unshift(S.court.splice(at, 1)[0]);
+    }
   } else if (f.kind === 'defend') { closePending(S, f.pend); tellAll(); afterDefence(S, f, won, ev); }
   else { tellAll(); afterAttack(S, f, won, present, ev); }
   sweepEmpty(S); prunePending(S);

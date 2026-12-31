@@ -236,6 +236,35 @@ export function paintBarricade(V, lane, dpr, side, snow) {
   return age(S, 0.7);
 }
 
+// The river behind them, and the bridge that all of this is about: far away under the hills, where the road ends.
+function river(g, V, o) {
+  const s = V.k(100) * V.man, top = V.sky + 2, foot = V.y(99), H = HOUR[o.hour], end = V.W / 2 + roadAt(100) * V.W * V.k(100), wave = (x, q) => Math.sin(x / 47 + q) * 1.5 + Math.sin(x / 17 + q * 3) * 0.7;
+  g.save();
+  g.beginPath(); g.moveTo(-4, top);
+  for (let x = -4; x <= V.W + 6; x += 6) g.lineTo(x, top + 1 + wave(x, 0.4) * 0.5);
+  for (let x = V.W + 6; x >= -4; x -= 6) g.lineTo(x, foot + wave(x, 2.1));
+  g.closePath();
+  const w = g.createLinearGradient(0, top, 0, foot); w.addColorStop(0, css(mix(H[1], [70, 78, 92], 0.35))); w.addColorStop(0.5, css(mix(H[1], [20, 27, 38], 0.62))); w.addColorStop(1, 'rgb(12,15,21)');
+  g.fillStyle = w; g.fill(); g.clip();
+  g.lineWidth = 0.7;                                 // what light there is lies on it in strokes
+  for (let i = 0; i < 46; i++) { const x = ((i * 97.3) % 1000) / 1000 * V.W, y = top + 2 + ((i * 61.7) % 100) / 100 * (foot - top - 3), l = 5 + (i * 37) % 17; g.strokeStyle = css(mix(H[1], [255, 246, 226], 0.45), 0.1 + ((i * 13) % 10) / 45); g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y); g.stroke(); }
+  g.restore();
+  // three arches, seen from the side, and the toll house at the near end of it
+  const L = 62 * s, x0 = end - L * 0.82, x1 = x0 + L, deck = top - 1.5 * s, base = foot + 1, stone = mix([104, 98, 90], H[1], 0.3), r = Math.min(L * 0.115, (base - deck) * 0.62);
+  g.save();
+  g.fillStyle = 'rgba(3,4,7,0.5)'; g.fillRect(x0 - 2, base - 1.4, L + 4, 2.2);
+  const p = g.createLinearGradient(0, deck - 3 * s, 0, base); p.addColorStop(0, css(shade(stone, 1.12))); p.addColorStop(1, css(shade(stone, 0.5)));
+  g.fillStyle = p; g.beginPath(); g.moveTo(x0, base); g.lineTo(x0, deck + 1.6 * s); g.quadraticCurveTo(x0 + L / 2, deck - 3.4 * s, x1, deck + 1.6 * s); g.lineTo(x1, base); g.closePath();
+  for (const q of [0.2, 0.5, 0.8]) { const cx = x0 + L * q, R = r * (q === 0.5 ? 1.18 : 1); g.moveTo(cx + R, base); g.arc(cx, base, R, 0, Math.PI, true); g.closePath(); }
+  g.fill('evenodd');
+  g.strokeStyle = css(mix(stone, [255, 240, 214], 0.4), 0.7); g.lineWidth = Math.max(0.7, 0.8 * s); g.beginPath(); g.moveTo(x0, deck + 1.6 * s); g.quadraticCurveTo(x0 + L / 2, deck - 3.4 * s, x1, deck + 1.6 * s); g.stroke();
+  const tw = 9 * s, th = 15 * s, tx = x0 - tw * 0.55, ty = deck + 2 * s;
+  g.fillStyle = css(shade(stone, 0.72)); g.fillRect(tx, ty - th, tw, base - ty + th);
+  g.fillStyle = 'rgba(4,5,8,0.35)'; g.fillRect(tx + tw * 0.62, ty - th, tw * 0.38, base - ty + th);
+  g.fillStyle = css(shade(mix(stone, [70, 44, 34], 0.6), 0.6)); g.beginPath(); g.moveTo(tx - 1.6 * s, ty - th); g.lineTo(tx + tw / 2, ty - th - 6.5 * s); g.lineTo(tx + tw + 1.6 * s, ty - th); g.closePath(); g.fill();
+  g.fillStyle = 'rgba(255,196,104,0.95)'; g.fillRect(tx + tw * 0.32, ty - th * 0.62, Math.max(1.2, 1.7 * s), Math.max(1.6, 2.4 * s));
+  g.restore();
+}
 // o: { terrain, weather, kind, seed, grey }. A generator: it stops between strips so that a page can draw meanwhile.
 export function* paintField(V, dpr, o) {
   const S = sheet(V.W, V.H, dpr), g = S.g, n = noise(o.seed || 7), r = dice((o.seed || 7) * 31 + 5), opt = Object.assign({ hour: hourOf(o.weather, o.kind) }, o);
@@ -248,6 +277,7 @@ export function* paintField(V, dpr, o) {
   if (art) { yield 0; g.save(); g.beginPath(); g.rect(0, edge, V.W, V.H); g.clip(); layPicture(g, V, dpr, art, o.weather === 'snow' ? (o.terrain === 'forest' ? 0.26 : 0.5) : 1); g.restore(); }
   yield 0;
   dress(g, V, opt, n, r);
+  if (opt.place === 'bridge') river(g, V, opt);
   yield 0;
   // the corners go into the dark, as they do in any room with one fire in it
   const f = g.createRadialGradient(V.W * 0.52, V.H * 0.52, V.H * 0.3, V.W * 0.5, V.H * 0.55, V.H * 0.86);

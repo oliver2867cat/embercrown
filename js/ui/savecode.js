@@ -147,14 +147,13 @@ export function pack(S) {
 }
 
 export function unpack(text) {
-  // messages and notes like to add spaces and line breaks
+  // messages and notes like to add spaces and line breaks, and people a word or two before and after
   const code = String(text == null ? '' : text).replace(/[\s\u200B\u00AD]+/g, '');
-  const m = /^EC(\d+)\.(.*)$/.exec(code);
+  const m = /EC(\d+)\.([A-Za-z0-9_-]*)(?:\.([a-z0-9]{6}))?/.exec(code);
   if (!m) return { err: 'none' };
   if (m[1] !== '1') return { err: 'newer' };
-  const parts = m[2].split('.');
-  if (parts.length !== 2 || check(parts[0]) !== parts[1]) return { err: 'damaged' };
-  const data = from64(parts[0]);
+  if (!m[3] || check(m[2]) !== m[3]) return { err: 'damaged' };
+  const data = from64(m[2]);
   if (!data || data.length < 8) return { err: 'damaged' };
   const n = ((data[0] << 24) | (data[1] << 16) | (data[2] << 8) | data[3]) >>> 0;
   if (n > 4e6) return { err: 'damaged' };

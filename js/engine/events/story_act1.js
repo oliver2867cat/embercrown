@@ -17,7 +17,7 @@ decision({
     forge: `Their sergeant has a note. The Baron would like his iron back. `,
   }[chose(S, 'toll_chain')] || ``) + `Behind the table there are spears. In front of it is a queue of farmers with carts, in the rain. Every one of them has turned round to see what you'll do.`,
   options: [
-    { id: 'clear', label: 'Clear the bridge', hint: 'Your first battle. It is a narrow bridge.',
+    { id: 'clear', label: 'Clear the bridge', hint: 'Your first battle. Sir Brannoch will talk you through it.',
       effects: [{ do: 'battle', foe: 'varkald', at: 'harrowdale', win: 'bridge_won', lose: 'bridge_lost', size: 0.7, kind: 'bridge' }, { rel: -6, house: 'varkald' }], hidden: [],
       advocate: 'marshal', advice: { marshal: 'You\'ll never get a better one to learn on.' },
       outcome: `There is a moment, just before, when you can hear the river, and somebody's cow. Then everyone is running, and so are you.` },
@@ -32,12 +32,12 @@ decision({
 });
 decision({
   id: 'bridge_won', kind: 'chain', title: 'Less time than breakfast', scene: 'field', speaker: 'marshal', order: 0, urgent: true,
-  text: `It has taken less time than breakfast. The cushions are in the river. There are seven dead, three of them yours, and you had talked to one of those this morning about the weather. The farmers are still in their queue. Nobody has told them they can go. The toll box is on the table, and Sergeant Piers is under it with a broken leg.`,
+  text: `It has taken less time than breakfast. The cushions are in the river. Many are hurt, and seven dead, three of them yours. You had talked to one of the three this morning. The farmers are still in their queue. Nobody has told them they can go. The toll box is on the table, and Sergeant Piers is under it with a broken leg.`,
   options: [
     { id: 'give', label: 'Open the box to them', hint: 'They know what they paid.',
       effects: [{ commons: 8 }], hidden: [{ flag: 'bridge_won' }],
       outcome: `They come up one at a time and say what they paid, and nobody asks them to prove it. When the last cart has gone there is fourpence too much in the box. You never find out who it was who wouldn't say.` },
-    { id: 'keep', label: 'Keep it for the wall', hint: 'It is forty gold. The wall has a hole in it.',
+    { id: 'keep', label: 'Keep it, for your walls', hint: 'It is forty gold. The castle wall has a hole in it.',
       effects: [{ gold: 40 }, { lords: 3 }, { commons: -3 }], hidden: [{ flag: 'bridge_won' }],
       outcome: `It buys a good deal of stone. The farmers watch it go past them on a cart. You can see them working out what it comes to each.` },
     { id: 'home', label: 'Send the sergeant home', hint: 'With his leg set, and the box. Empty.',
@@ -81,9 +81,9 @@ decision({
 decision({
   id: 'bank_letter', kind: 'story', title: 'The bank has a date', scene: 'hall', speaker: 'merrow', speakerName: 'Mister Sallow, of the Heron Bank', order: 30,
   trigger: S => S.t >= 1 && S.t <= 3 && S.debt && S.debt.owed > 0,
-  text: `Mister Sallow, of the Heron Bank, has a black ribbon on his hat, and another one on his ledger. "The bank grieves with you," he says. "The bank also has a date." Then he looks round at the servants, and lowers his voice. He would rather not say, in front of people, what your father put up as security. He had supposed that you knew.`,
+  text: `Mister Sallow, of the Heron Bank, has a black ribbon on his hat. "The bank grieves with you," he says. "It would also like its {debt} gold, and it has a date in mind." Then he looks round at the servants. He would rather not say, in front of people, what the bank gets if you can't pay. He had supposed that you knew.`,
   options: [
-    { id: 'swear', label: 'Every coin by the Feast', hint: 'The autumn of your third year. It is a great deal.',
+    { id: 'swear', label: 'Promise to pay it all', hint: 'By the autumn of year three. He lends you more today.',
       effects: [{ oath: 'debt_merrow' }, { gold: 45 }], hidden: [],
       advocate: 'chancellor', advice: { chancellor: 'It can be done. I have a diagram.' },
       outcome: `He writes it down, and blots it, and turns it round for you to sign. "Your father would never give me a date," says Mister Sallow. He sounds as though he had been fond of him.` },
@@ -230,7 +230,7 @@ decision({
       effects: [{ gold: -65, scale: true }, { sellswords: 2, for: 6 }, { commons: -3 }], hidden: [{ flag: 'corwin_hired' }],
       advocate: 'marshal', advice: { marshal: 'I\'d sooner have them where I can count them.' },
       outcome: `He reads the contract from beginning to end, with his finger under the words, and asks you to change one of them. It is "loyal". He would like it to say "punctual".` },
-    { id: 'land', label: 'Give them the empty land', hint: 'It is empty because nothing grows there.',
+    { id: 'land', label: 'Give them the empty land', hint: 'It is empty because nothing grows there.', req: S => (owns(S, 'harrowdale') ? null : 'Harrowdale isn\'t yours to give.'),
       effects: [{ pop: 1, p: 'harrowdale' }, { lords: -5 }], hidden: [{ flag: 'corwin_settled' }, { later: 'corwin_ploughs', in: 4 }],
       outcome: `There is a silence. One of them bends down and picks up some of the field, and looks at it, and doesn't seem to know where to put it. "What do you do with it?" says Red Corwin.` },
     { id: 'road', label: 'Show them the road', hint: 'It is your road. They will be on it.',
@@ -240,7 +240,7 @@ decision({
 });
 decision({
   id: 'corwin_ploughs', kind: 'chain', cause: false, title: 'In battle order', scene: 'village', speaker: 'petitioner', speakerName: 'Red Corwin, a farmer', order: 60,
-  when: S => who(S, 'marshal') !== 'corwin',
+  when: S => who(S, 'marshal') !== 'corwin' && owns(S, 'harrowdale'),
   text: `You ride out to see what has become of them. They have ploughed all of it in battle order. The furrows run dead straight for half a mile, and then the entire field wheels to the left around a stone. "Habit," says Red Corwin. He has something to show you. He brings it out from behind his back, in both hands. It is a turnip.`,
   options: [
     { id: 'eat', label: 'Eat it', hint: 'He is watching you closely.',

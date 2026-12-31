@@ -2,15 +2,16 @@
 // terms() is asked by the check, by the action and by the screen alike, so what is shown beforehand is what counts.
 import { action, effect, on, applyEffect, clamp, cue, chron, EFFECTS } from './core.js';
 import { HOUSE, verb } from './data/houses.js';
+import { PROVINCES } from './data/provinces.js';
 import { POWER, HOUSE_NUM as N, ENVOY, ENVOYS } from './data/powers.js';
 import { ECON } from './data/buildings.js';
 import { LINES, SCENE, LABEL, HINT, TITLE, SAID } from './data/envoy-lines.js';
-import { atWar, boundHearths, heldIds, rankOf, revealed, status, tributeOf, done } from './ledger.js';
+import { atWar, friendly, boundHearths, heldIds, rankOf, revealed, status, tributeOf, done } from './ledger.js';
 import { housesOf, validHouse } from './effects.js';
 import { lacking, seasonsText } from './provinces-info.js';
 import { fieldMV, muster } from './war/armies.js';
 import { addRel, declareWar, halved, houseMV, living, seatHeld, setStatus, touches, warCost, words } from './houses.js';
-import { sendAid } from './ai-war.js';
+import { aidOf, sendAid } from './ai-war.js';
 
 const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
 const signed = n => (n > 0 ? '+' : n < 0 ? '-' : '') + Math.abs(n);
@@ -177,16 +178,19 @@ const giftWorth = (S, h, n) => { const w = S.houses[h].flags.wish; return Math.r
 const tradeOf = (S, h) => Math.round(POWER[h].trade * (done(S, 'roads') ? ECON.roads.trade : 1));
 // { yes: chips if they agree, no: chips if they do not }
 function prospects(S, h, kind, a) {
-  const name = cap1(HOUSE[h].name), x = S.houses[h], yes = [], no = [], gold = n => chip('+' + n + ' gold a season', 'good', 'gold'), dues = Math.round(tributeOf(S, h)), trade = tradeOf(S, h);
+  const name = cap1(HOUSE[h].name), x = S.houses[h], yes = [], no = [], gold = n => chip('+' + n + ' gold a season', 'good', 'gold'), dues = Math.round(tributeOf(S, h)), trade = friendly(S, h) ? 0 : tradeOf(S, h);
   if (kind === 'gift') yes.push(chip('-' + a.n + ' gold', 'bad', 'gold'), chip(name + ' +' + giftWorth(S, h, a.n), 'good', h), chip('Your only envoy this season', 'neutral', 'envoys'));
   if (kind === 'pact' || kind === 'truce') { const n = peacePrice(S, h, kind); if (n) yes.push(chip('-' + n + ' gold', 'bad', 'gold')); }
   if (kind === 'pact') { yes.push(chip('Pact for ' + seasonsText(ENVOY.pact.for), 'good', h)); if (trade) yes.push(gold(trade)); }
   if (kind === 'alliance') yes.push(chip('Alliance with ' + HOUSE[h].name, 'good', h));
   if (kind === 'marriage') yes.push(chip(name + ' +' + ENVOY.marriage.gain, 'good', h), chip(a.who === 'liora' ? 'Liora goes to live there' : 'Your hand is given', 'neutral', 'crown'));
   if (kind === 'tribute') { yes.push(chip('+' + dues + ' gold a season for ' + seasonsText(N.tribute), 'good', 'gold'), chip(name + ' ' + N.bow, 'bad', h)); no.push(chip(name + ' ' + N.refused, 'bad', h)); }
-  if (kind === 'submit') { yes.push(chip(name + holds(h), 'good', h), gold(dues + trade)); no.push(chip(name + ' ' + N.refused, 'bad', h)); }
-  if (kind === 'truce') { yes.push(chip('Truce for ' + seasonsText(N.truce), 'good', 'peace')); if (total(scoreOf(S, h, 'truce', a).lines) - (x.flags.asks !== undefined ? ENVOY.truce.asks : 0) >= ENVOY.truce.tribute) yes.push(chip('+' + dues + ' gold a season for ' + seasonsText(N.tribute), 'good', 'gold')); }
-  if (kind === 'call') yes.push(chip('Three companies come to you', 'good', 'army'), chip('War between them and ' + HOUSE[a.foe || sharedFoes(S, h)[0] || h].name, 'neutral', 'attack'));
+  if (kind === 'submit') { yes.push(chip(name + holds(h), 'good', h)); const n = ((x.tributeUntil || 0) > S.t ? 0 : dues) + trade; if (n) yes.push(gold(n)); no.push(chip(name + ' ' + N.refused, 'bad', h)); }
+  if (kind === 'truce') {
+    yes.push(chip('Truce for ' + seasonsText(N.truce), 'good', 'peace'));
+    for (const p of Array.from(new Set((S.armies || []).filter(b => b.owner === 'player' && b.siege && S.prov[b.siege.p].owner === h).map(b => b.siege.p)))) yes.push(chip('Your siege of ' + PROVINCES[p].name + ' ends', 'bad', 'attack'));
+    if (total(scoreOf(S, h, 'truce', a).lines) - (x.flags.asks !== undefined ? ENVOY.truce.asks : 0) >= ENVOY.truce.tribute) yes.push(chip('+' + dues + ' gold a season for ' + seasonsText(N.tribute), 'good', 'gold')); }
+  if (kind === 'call') yes.push(chip(['Nobody can be spared to come to you', 'One company comes to you', 'Two companies come to you', 'Three companies come to you'][aidOf(S, h)], aidOf(S, h) ? 'good' : 'neutral', 'army'), chip('War between them and ' + HOUSE[a.foe || sharedFoes(S, h)[0] || h].name, 'neutral', 'attack'));
   if (kind === 'war') { const c = warCost(S, h); yes.push(chip('War with ' + HOUSE[h].name, 'bad', 'attack')); if (c.honour) yes.push(chip('Honour ' + signed(c.honour), tone(c.honour), 'honor')); yes.push(chip('Every other house ' + N.others, 'bad', 'envoys')); }
   return { yes, no };
 }
@@ -218,8 +222,9 @@ export function envoysTo(S, h) {
 const argsOf = a => (a.kind === 'gift' ? { n: a.n } : a.kind === 'marriage' ? { who: a.who } : a.kind === 'call' && a.foe !== undefined ? { foe: a.foe } : {});
 const VOICE = { pact: 'pact', alliance: 'kin', marriage: 'kin', tribute: 'bow', submit: 'bow', truce: 'truce', call: 'call', gift: 'gift' };
 export function voiceOf(S, h, kind, yes, more) {
-  const L = LINES[h === 'varkald' && S.flags.ulric_dead ? 'runa' : h];
-  return words(S, h, kind === 'war' ? L.war : L[yes ? 'yes' : 'no'][VOICE[kind]], more);
+  const L = LINES[h === 'varkald' && (S.flags.ulric_dead || S.flags.ulric_jailed) ? 'runa' : h];
+  const said = kind === 'war' ? null : L[yes ? 'yes' : 'no'];
+  return words(S, h, kind === 'war' ? L.war : kind === 'truce' && yes && S.houses[h].flags.truces ? said.again : said[VOICE[kind]], more);      // nobody says the same thing at the second truce
 }
 action('envoy', {
   check: (S, a) => offerOff(S, a.house, a.kind, argsOf(a)),
@@ -252,6 +257,7 @@ function grant(S, h, kind, a, ev) {
       S.res.gold -= peacePrice(S, h, 'truce');
       setStatus(S, h, 'truce', { until: S.t + N.truce, quiet: true }, ev);
       if (rich) x.tributeUntil = S.t + N.tribute;
+      x.flags.truces = (x.flags.truces || 0) + 1;
       note('A truce was made with {h}.', 'war'); break;
     }
     case 'call': sendAid(S, h, a.foe || sharedFoes(S, h)[0]); note('{h} answered your call to war.', 'war'); break;

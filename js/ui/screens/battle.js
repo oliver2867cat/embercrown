@@ -25,7 +25,7 @@ const R = { view: null, off: null, P: null, info: null, paused: true, note: '', 
 const unread = B => !!(B.about && B.about.news) && mem().news !== S.seed + '/' + S.t;
 const stageOf = B => (B.phase === 'deploy' ? (unread(B) ? 'news' : 'setup') : B.res && !R.ended ? 'after' : 'field');
 const mem = () => { if (!U.battle) U.battle = { lane: 1, speed: 1 }; return U.battle; };
-const look = () => ({ owners: ['player', about(S.battle).foe], charge: S.opts && S.opts.sigil, calm: fx.calm() });
+const look = () => ({ place: (S.fight && S.fight.kind) || '', owners: ['player', about(S.battle).foe], charge: S.opts && S.opts.sigil, calm: fx.calm() });
 
 function stop() {
   if (R.off) { R.off(); R.off = null; }
@@ -90,12 +90,13 @@ const LANE = ['Left', 'Centre', 'Right'];
 function hud() {
   if (!R.P) return;
   const m = mem(), said = R.said && performance.now() < R.said.until ? R.said : null, fresh = R.line && performance.now() - R.line.at < 3600;
-  paint(R.P, R.info, orders(S.battle), { lane: m.lane, speed: m.speed, paused: R.paused && !S.battle.res, note: R.note, help: settings.lessons !== false, ticker: fresh ? R.line.text : '', said });
+  paint(R.P, R.info, orders(S.battle), { lane: m.lane, speed: m.speed, paused: R.paused && !S.battle.res, note: R.note, help: settings.lessons !== false || early(S.battle), ticker: fresh ? R.line.text : '', said });
 }
 function tell(text, ms, no) { R.said = { text, no: !!no, until: performance.now() + (ms || 1700) }; R.dirty = true; }
 // Why an order cannot be given, and when it can
 function whyNot(b, k) {
   const off = b.off || 'Not ready yet.', s = Math.ceil(b.wait || 0), rate = R.info.sides[0].cpRate, power = b.ember;
+  if (b.why === 'wait' && /\d/.test(off)) return off;                 // it says itself when
   if (b.why === 'wait') return off.replace(/\.$/, '') + (s > 0 ? '. Ready in ' + s + (s === 1 ? ' second.' : ' seconds.') : '.');
   if (b.why === 'cost' && !power && rate > 0) { const n = Math.ceil(b.short / rate); return 'Not enough Command. Enough in about ' + n + (n === 1 ? ' second.' : ' seconds.'); }
   if (/busy/.test(off) && k !== 'rally') return 'They are still moving. Try again in a moment.';
@@ -134,7 +135,7 @@ function tick() {
   for (const e of r.ev) { const t = e.k === 'telegraph' ? null : lineFor(B, e); if (t) say(t, lineRank[e.k] || 1); }
   sounds(r.ev);
   const w = R.info.warning;
-  if (w && w.id !== R.warned) { R.warned = w.id; if (settings.battlePause && R.info.sides[0].led) { R.paused = true; R.note = 'Paused for a warning. Answer it, then go on.'; keep(); } }
+  if (w && w.id !== R.warned) { R.warned = w.id; if (early(B) && w.answers.length) { R.paused = R.waits = true; R.note = 'They wait while you think. Give an order, and it goes on.'; keep(); render(); } else if (settings.battlePause && R.info.sides[0].led) { R.paused = true; R.note = 'Paused for a warning. Answer it, then go on.'; keep(); } else if (ask('lessons', [], S).some(l => l.id === 'warning')) render(); }
   if (R.info.lanes.some(l => l.melee) && (R.clash -= 1) <= 0) { R.clash = 9 + (B.tick % 7); cue('clash', 0.32); }
   if (B.res) finish(); else if (B.tick % 50 === 0) keep();
   R.dirty = true;
@@ -157,10 +158,12 @@ function drawn() {
   R.drawn = true; R.P.root.classList.add('seen');
   return true;
 }
+const early = B => !learned(B).fought && B.set.kind !== 'stand';                        // the first battle waits for its ruler at every warning
+const taught = () => !!document.querySelector('#stage > .lesson:not([hidden])');      // while somebody explains, nobody dies
 function loop(dt) {
   const B = S && S.battle;
   if (!B || !R.view) return;
-  const m = mem(), halted = R.paused || U.sheets.length > 0 || document.getElementById('battle').inert, live = !halted && !B.res && drawn();
+  const m = mem(), halted = R.paused || U.sheets.length > 0 || document.getElementById('battle').inert || taught(), live = !halted && !B.res && drawn();
   if (live) { R.acc += dt * m.speed; for (let n = 0; R.acc >= TICK && n < 4 && !S.battle.res && !R.paused; n++) { R.acc -= TICK; tick(); } if (R.acc > TICK * 4) R.acc = 0; }
   if (R.said && performance.now() > R.said.until) { R.said = null; R.dirty = true; }
   if (R.dirty) { R.dirty = false; hud(); }
@@ -173,7 +176,7 @@ function loop(dt) {
 function mountField(el) {
   const B = S.battle, fresh = R.begun === true;
   R.begun = false; R.drawn = false; R.from = performance.now(); R.acc = 0; R.line = null; R.said = null; R.warned = null; R.lift = null;
-  R.paused = !fresh; R.note = fresh ? '' : 'You left in the middle of the fight.'; R.still = 0;
+  R.waits = false; R.paused = !fresh; R.note = fresh ? '' : 'You left in the middle of the fight.'; R.still = 0;
   R.info = battleInfo(B); R.warned = R.info.warning ? R.info.warning.id : null;
   R.P = grip(el);
   R.view = createView(R.P.canvas, look());
@@ -221,6 +224,10 @@ document.addEventListener('visibilitychange', () => {
   keep();
 });
 
+// Turned on its side the phone shows only a line that asks to be turned back: nobody may fight beneath it unseen
+const lying = globalThis.matchMedia ? matchMedia('(orientation: landscape) and (max-height: 519px)') : null;
+if (lying && lying.addEventListener) lying.addEventListener('change', e => { if (e.matches && R.P && S && S.battle && !S.battle.res && !R.paused) { R.paused = true; R.note = 'Paused while the phone was turned.'; hud(); keep(); } });
+
 // ---------------------------------------------------------------------------------------------
 // Commands
 const setupEl = () => document.querySelector('#battle .bs');
@@ -244,12 +251,13 @@ const DO = {
     const whole = k === 'courage', r = dispatch({ type: 'battle.order', o: k, lane: l });
     if (!r || !r.ok) return;
     if (R.view) R.view.order(k, l);
+    if (R.waits) { R.waits = R.paused = false; R.note = ''; }
     if (el) { el.classList.remove('given'); void el.offsetWidth; el.classList.add('given'); }
     audio.cue('tap');
     tell(whole ? 'The whole line: courage.' : LANE[l] + ': ' + b.label.toLowerCase() + '.');
     R.info = battleInfo(S.battle); R.still = performance.now() + 1500; hud();
   },
-  pause: () => { if (S.battle.res) return; R.paused = !R.paused; R.note = ''; R.still = 0; audio.cue('tap'); if (R.paused) keep(); hud(); },
+  pause: () => { if (S.battle.res) return; R.paused = !R.paused; R.waits = false; R.note = ''; R.still = 0; audio.cue('tap'); if (R.paused) keep(); hud(); },
   speed: () => { const m = mem(); m.speed = m.speed === 1 ? 2 : 1; audio.cue('tap'); saveU(); hud(); },
   leave() {
     if (S.battle.res) return;
@@ -271,7 +279,7 @@ const DO = {
   },
   form: ([id]) => { R.lift = null; const r = dispatch({ type: 'battle.layout', preset: id }); if (r && r.ok) audio.cue('march', { gain: 0.6 }); },
   begin() { R.begun = true; R.lift = null; const r = dispatch({ type: 'battle.begin' }); if (!r || !r.ok) R.begun = false; else audio.cue('drum'); },
-  auto: () => dialog({ title: 'Let your captains fight it?', text: 'You will see only how it ended.', acts: [{ label: 'Let them fight', run: hand }, { label: 'Go back' }] }),
+  auto: () => dialog({ title: 'Let your captains fight it?', text: 'You will see only how it ended.', acts: [{ label: 'Let them command', run: hand }, { label: 'Go back' }] }),
   withdraw: () => dialog({ title: 'Withdraw?', text: 'Your army leaves the field without a fight. The ground is theirs.', acts: [{ label: 'Withdraw', kind: 'danger', a: { type: 'battle.retreat' } }, { label: 'Stay' }] }),
 };
 function hand() { R.ended = 0; const r = dispatch({ type: 'battle.auto' }); if (r && r.ok) audio.cue('march'); }
@@ -292,7 +300,7 @@ function conquest() {
 }
 const mine = html => html.replace(/data-u="pick:/g, 'data-u="cq:pick:').replace(/data-u="seal"/g, 'data-u="cq:seal"');
 let picked = null;
-function conquestHtml(s) { const d = conquest(); return d ? mine(decisionCard(d, { pick: picked, charge: s.opts && s.opts.sigil })) : '<article class="stagecard"></article>'; }
+function conquestHtml(s) { const d = conquest(); return d ? mine(decisionCard(d, { pick: picked, charge: s.opts && s.opts.sigil, asks: 'help:choices' })) : '<article class="stagecard"></article>'; }
 card({ id: 'conquest', kind: 'flow', node: 'card', key: s => String(s.aftermath && s.aftermath.p), render: conquestHtml, mount() { audio.bed('table'); }, unmount() { picked = null; } });
 command('cq', ([verb, k]) => {
   const d = conquest(), el = document.querySelector('#card .stagecard');

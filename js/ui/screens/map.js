@@ -56,9 +56,9 @@ function provincePanel(id) {
   const holder = yours ? 'Yours' : cap(houseName(S, p.owner)), seat = (D.features || []).indexOf('seat') >= 0;
   if (dead) list.push({ text: 'No word comes back', icon: 'fog' });
   else {
-    if (yours) list.push({ text: 'Unrest ' + Math.round(p.unrest || 0), icon: 'unrest', tone: p.unrest >= 50 ? 'bad' : 'neutral' });
+    if (yours) list.push({ text: 'Unrest ' + Math.round(p.unrest || 0) + (I.unrestWord ? ', ' + I.unrestWord.toLowerCase() : ''), icon: 'unrest', tone: p.unrest >= 50 ? 'bad' : 'neutral' });
     list.push({ text: num((I.people || Math.round(p.pop)) * 1000, true) + ' people', icon: 'manpower' }, { text: p.fort ? 'Walls ' + p.fort : 'No walls', icon: 'walls' });
-    if (held) list.push({ text: 'Garrison ' + held, icon: 'spears' });
+    if (held) list.push({ text: held === 1 ? 'One company on guard' : held + ' companies on guard', icon: 'spears' });
     if (!yours) { const r = relation(p.owner); if (r) list.push(r); }
     const f = yours ? ask('frontInfo', null, S, id) : null;
     if (yours && I.mist) list.push({ text: cap(I.mist.word || 'the mist is near'), icon: 'fog', tone: I.mist.step >= 3 ? 'bad' : 'warn' });
@@ -72,8 +72,11 @@ function provincePanel(id) {
   const leave = yours && I.leave ? '<button type="button" class="mp-army"' + tap(I.leave.off ? { why: I.leave.off } : { u: 'confirm:giveup:' + id }) + '>' + icon(I.leave.off ? 'lock' : 'manpower', { size: 22 }) + '<span class="mp-army-text"><b>' + esc(I.leave.label) + '</b><span>' + esc(I.leave.off || 'Its people come south with you.') + '</span></span>' + icon('chevron-right', { size: 18, cls: 'row-go' }) + '</button>' : '';
   if (yours) {
     const out = besieger && has('sheet', 'attack') ? here.find(a => a.owner === 'player' && !a.moved && !a.siege) : null;
-    if (out) acts.push(btn({ kind: 'primary', label: 'Break the siege', u: 'sheet:attack:' + out.id + ':' + id }), btn({ label: 'Province', u: 'sheet:province:' + id }));
-    else acts.push(btn({ kind: 'primary', label: 'Province', u: 'sheet:province:' + id }), btn({ label: 'Build', icon: 'build', u: has('sheet', 'build') ? 'sheet:build:' + id : 'sheet:province:' + id }));
+    if (out) acts.push(btn({ kind: 'primary', label: 'Break the siege', u: 'sheet:attack:' + out.id + ':' + id }), btn({ label: 'Details', u: 'sheet:province:' + id }));
+    else {                                          // the red one is what can be done here today
+      const room = !!I.slots && I.slots.used < I.slots.total && !I.crew;
+      acts.push(btn({ kind: room ? undefined : 'primary', label: 'Details', u: 'sheet:province:' + id }), btn({ kind: room ? 'primary' : undefined, label: 'Build', icon: 'build', u: has('sheet', 'build') ? 'sheet:build:' + id : 'sheet:province:' + id }));
+    }
   } else {
     const r = reacher({ id });
     if (r && r.m.kind === 'mist') acts.push(btn({ kind: 'primary', label: 'March into the mist', icon: 'fog', u: 'select:army:' + r.a.id + ':' + id }));
@@ -158,6 +161,15 @@ function refresh() {
   const pad = pads();                                                    // again, now that the controls stand as they will
   table.show(S, { sel: c.sel || null, army: c.army ? String(c.army.id) : null, armyAt: c.army ? c.army.at : null, moves: c.army && c.moves.length ? c.moves.filter(m => !m.off) : null, to: c.to || null, pad });
 }
+// A lesson can point at a town (data-lesson="map:<id>"): an empty box lies over it and goes where the table goes. A finger goes through it.
+function spots(moved) {
+  for (const el of root ? root.querySelectorAll('.spot') : []) {
+    const id = el.dataset.lesson.slice(4), b = document.getElementById('map').getBoundingClientRect(), q = root.getBoundingClientRect(), p = table.toScreen(ANCHOR[id].at[0], ANCHOR[id].at[1]), x = p[0] + b.left - q.left, y = p[1] + b.top - q.top, r = 34;
+    el.hidden = x < r || y < r || x > q.width - r || y > q.height - r;
+    el.style.transform = 'translate(' + (x - r) + 'px,' + (y - r) + 'px)';
+  }
+  if (moved) globalThis.dispatchEvent(new Event('spots'));
+}
 function home(now) {
   const [w, h] = table.size, pad = pads();
   const deep = (h || document.getElementById('map').clientHeight) - pad.top - pad.bottom, c = frameOf(mine().length ? mine() : ['cinderfell'], w || root.clientWidth, deep - 52);
@@ -186,20 +198,21 @@ let tapAt = 0;
 screen({
   id: 'map', title: 'Map', icon: 'map',
   badge: s => ((s.pendingBattles || []).length ? { dot: true } : null),
-  render: () => '<div class="mapscreen"><div class="mn" hidden></div><div class="mc">' + iconBtn({ icon: 'court', label: 'Your seat', u: 'zoom:home' }) + iconBtn({ icon: 'plus', label: 'Closer', u: 'zoom:in' }) + iconBtn({ icon: 'minus', label: 'Further', u: 'zoom:out' }) + '</div><section class="mp" aria-live="polite" hidden></section></div>',
+  render: () => '<div class="mapscreen"><i class="spot" data-lesson="map:harrowdale" hidden></i><i class="spot" data-lesson="map:cinderfell" hidden></i><div class="mn" hidden></div><div class="mc">' + iconBtn({ icon: 'court', label: 'Your seat', u: 'zoom:home' }) + iconBtn({ icon: 'plus', label: 'Closer', u: 'zoom:in' }) + iconBtn({ icon: 'minus', label: 'Further', u: 'zoom:out' }) + '</div><section class="mp" aria-live="polite" hidden></section></div>',
   mount(el) {
     root = el;
     document.getElementById('screen').classList.add('through');
     const c = document.getElementById('map');
     c.hidden = false;
-    table.open(c, { onTap: tapped, onMove: () => { remember({}); refreshControls(); }, covered: () => U.sheets.length > 0 });
+    table.open(c, { onTap: tapped, onMove: () => { remember({}); refreshControls(); spots(true); }, covered: () => U.sheets.length > 0 });
     table.wake(true);
     refresh();
     const M = U.map;
     if (M && typeof M.x === 'number') table.look(M, true); else home(true);
     refresh();
+    spots();
   },
-  update() { refresh(); },
+  update() { refresh(); spots(); },
   unmount() { root = null; table.wake(false); document.getElementById('screen').classList.remove('through'); },
 });
 function refreshControls() {

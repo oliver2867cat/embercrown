@@ -2,16 +2,18 @@
 // The hint belongs to the table, not to a councillor: it says plain, mechanical things that are true. A line has 36 characters.
 import { action, init, step } from './core.js';
 import { dangers } from './season.js';
-import { heldIds, atWar, status } from './ledger.js';
+import { heldIds, atWar, grainForecast, reckon, status } from './ledger.js';
 import { canBuild } from './economy.js';
 import { workWaits } from './works.js';
-import { oathInfo } from './oaths.js';
+import { emberOaths, oathInfo } from './oaths.js';
+import { battleInfo } from './battle/info.js';
 import { PROVINCES } from './data/provinces.js';
 import { HOUSE, ownerName } from './data/houses.js';
 import { BUILDINGS } from './data/ids.js';
 
 export const HINT_MAX = 36;
 const N = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+const SEASON = ['spring', 'summer', 'autumn', 'winter'];
 const pname = p => PROVINCES[p].name;
 const fit = (...lines) => lines.filter(l => l.length <= HINT_MAX)[0] || lines[lines.length - 1].slice(0, HINT_MAX);
 
@@ -30,6 +32,7 @@ export function threats(S) {
   }
   return out;
 }
+export const READY = 'When you are ready, end the season.';        // something could still be done, and has been said before
 export function advice(S) {
   if (S.over || !S.prov) return [];
   const out = [], add = (level, id, text, go) => out.push({ id, text, go, level }), n = (S.court || []).length, shut = locked(S);
@@ -46,19 +49,23 @@ export function advice(S) {
     add('risk', 'oath', o.left <= 1 ? fit('Oath to ' + o.toName.replace(/^House |^the /, '') + ' is due now.', 'An oath is due now.') : 'An oath of yours is at risk.', 'seg:court:oaths');
   for (let i = out.length - 1; i > 0; i--) if (out.findIndex(o => o.id === out[i].id && (o.go === out[i].go || o.text === out[i].text)) < i) out.splice(i, 1);         // one place, one warning
   const near = threats(S), told = out.map(o => o.go), fresh = near.filter((x, i) => told.indexOf('select:prov:' + x.p) < 0 && near.findIndex(y => y.p === x.p) === i);
-  for (const x of fresh.slice(0, 2)) add('risk', 'host', fit((x.owner === 'rebels' ? 'Rebels' : x.owner === 'grey' ? 'The Grey' : ownerName(S, x.owner, true)) + (x.owner === 'rebels' ? ' near ' : x.owner === 'grey' ? ' nears ' : ' army near ') + pname(x.p) + '.', 'An army is near ' + pname(x.p) + '.', 'An enemy army is near.'), 'select:prov:' + x.p);
+  for (const x of fresh.slice(0, 2)) add('risk', 'host', fit((x.owner === 'rebels' ? 'Rebels' : x.owner === 'grey' ? 'The Grey' : ownerName(S, x.owner, true)) + (x.owner === 'rebels' ? ' near ' : x.owner === 'grey' ? ' nears ' : ' army near ') + pname(x.p) + '.', 'An army is near ' + pname(x.p) + '.', 'An enemy army is near.'), 'select:army:' + x.army);
   for (const h of Object.keys(S.houses || {})) if (status(S, h) === 'truce' && S.houses[h].until && S.houses[h].until - S.t <= 2) add('risk', 'truce', fit('Truce with ' + HOUSE[h].short + ' ends soon.', 'A truce ends soon.'), 'sheet:house:' + h);
+  // what the stones and the guard burn by themselves breaks an oath as surely as a miracle does
+  if (emberOaths(S).length) { const R = reckon(S, S.harvest); if (R.draw > 0) add('risk', 'draw', R.draw > R.guard ? 'The Wardstones will break an oath.' : 'The Emberguard will break an oath.', 'sheet:account:ember'); }
+  // bread that will not last is a danger before anybody goes hungry
+  if (!out.some(o => o.id === 'grain')) { const n = grainForecast(S, 3).seasons.findIndex(x => x.lack > 0); if (n > 0) add('risk', 'bread', fit('Bread will run short in ' + SEASON[(S.t + n) % 4] + '.', 'Bread will run short soon.'), 'sheet:account:grain'); }
   // strength that stands idle
   const mineA = (S.armies || []).filter(a => a.owner === 'player' && !a.moved);
   if (!shut.host && mineA.length && (near.length || atWar(S).length)) add('idle', 'army', fit('Your army waits at ' + pname(mineA[0].at) + '.', 'Your army has no orders.'), 'select:army:' + mineA[0].id);
   if (!shut.works && !S.works.cur && workWaits(S)) add('idle', 'work', 'No great work is under way.', 'seg:realm:works');
-  const can = p => (S.prov[p].build ? [] : BUILDINGS.filter(b => !canBuild(S, p, b))), fresh_ = p => can(p).some(b => !S.prov[p].b[b]), ids = heldIds(S), site = ids.filter(fresh_)[0], taller = site ? null : ids.filter(p => can(p).length)[0];
+  const can = p => (S.prov[p].build ? [] : BUILDINGS.filter(b => !canBuild(S, p, b))), fresh_ = p => can(p).some(b => !S.prov[p].b[b]), ids = heldIds(S), sites = ids.filter(fresh_), site = S.t <= 1 && sites.indexOf('harrowdale') >= 0 ? 'harrowdale' : sites[0], taller = site ? null : ids.filter(p => can(p).length)[0];
   if (site) add('idle', 'build', fit(pname(site) + ' has room to build.', 'There is room to build.'), 'sheet:province:' + site);
   else if (taller) add('idle', 'build', fit(pname(taller) + ' could build higher.', 'Something could be built higher.'), 'sheet:province:' + taller);
   // what was said last season, and has not changed, is not said again
-  const old = (S.tut && S.tut.hints) || {}, keep = out.filter(o => o.level !== 'idle' || !(old.t === S.t && old.said.indexOf(o.text) >= 0));
+  const idle = out.some(o => o.level === 'idle'), old = (S.tut && S.tut.hints) || {}, keep = out.filter(o => o.level !== 'idle' || !(old.t === S.t && old.said.indexOf(o.text) >= 0));
   out.length = 0; for (const o of keep) out.push(o);
-  if (!out.length) add('none', 'end', 'All is in hand. End the season.', 'sheet:seasonend');
+  if (!out.length) add('none', 'end', idle ? READY : 'All is in hand. End the season.', 'sheet:seasonend');
   return out;
 }
 
@@ -72,31 +79,37 @@ export function locked(S) {
     works: open || t >= 2 ? null : 'Nothing so large can be begun before the autumn.',
     hearth: open || fire ? null : 'The Hearthwarden will show you in the autumn.',
     powers: open || fire ? null : 'The Hearthwarden will show you in the autumn.',
-    envoys: open || t >= 3 ? null : 'No envoy rides in your first year.',
+    envoys: open || t >= 3 ? null : 'Your envoys can ride from the winter on.',
   };
 }
 // Lessons are single lines on the thing itself, one at a time, each shown once. at: what it points to (the interface
 // marks those places with data-lesson). done: nothing left to teach. Said by a councillor, and always true.
+const AT = ['on the left', 'in the centre', 'on the right'];
+const strongest = S => { const w = battleInfo(S.battle).lanes.map(l => l.weight[0] - l.weight[1]), m = Math.max(...w); return m > 0 ? w.indexOf(m) : null; };
+const fightAt = (S, phase) => !!S.battle && S.battle.phase === phase && !S.battle.res;
 const L = (id, seat, at, text, when, done) => ({ id, seat, at, text, when, done: done || (() => false) });
 export const LESSONS = [
-  L('stores', 'chancellor', 'top', 'Your stores. The small number is what this season should bring.', S => S.t === 0),
-  L('build', 'chancellor', 'map:harrowdale', 'Harrowdale has room to build. Tap it.', S => S.t <= 1 && !!S.prov.harrowdale && S.prov.harrowdale.owner === 'player' && BUILDINGS.some(b => !canBuild(S, 'harrowdale', b)), S => heldIds(S).some(p => S.prov[p].build)),
-  L('season', 'chancellor', 'season', 'When you have done all you mean to, end the season.', S => S.t === 0 && !S.court.length, S => S.t > 0),
-  L('line', 'marshal', 'battle:line', 'Foot in front, bows behind. Tap a company, then a place, to move it.', S => !!S.battle),
-  L('lane', 'marshal', 'battle:lanes', 'Three lanes. Tap a lane, then give it an order.', S => !!S.battle && !!S.battle.begun),
-  L('warning', 'marshal', 'battle:warning', 'They mean to charge. Hold, and set spears will break it.', S => !!S.battle && !!S.battle.begun),
-  L('host', 'marshal', 'tab:host', 'Your army. Fill the ranks here, and send it across the map.', S => !locked(S).host && S.t >= 1),
-  L('laws', 'chancellor', 'seg:realm:laws', 'Taxes, bread and the levy. Each one is a trade.', S => S.t >= 1),
-  L('hearth', 'warden', 'seg:realm:hearth', 'The fire will do what you ask of it. Ember is the price.', S => !locked(S).hearth),
-  L('works', 'chancellor', 'seg:realm:works', 'A great work takes seasons, and changes the realm for good.', S => S.t >= 2, S => !!S.works.cur || S.works.done.length > 0),
-  L('estates', 'chancellor', 'estates', 'Three estates hold you up. Keep each above its lower mark.', S => S.t >= 2),
-  L('envoys', 'whisperer', 'tab:envoys', 'Everybody has a price or a grudge. Send somebody to ask which.', S => !locked(S).envoys),
+  L('stores', 'chancellor', 'top', 'What you own: gold, grain, building materials, Ember. The small number is what this season brings. Grain comes in the autumn.', S => S.t === 0),
+  L('banners', 'marshal', 'map:cinderfell', 'This banner is your army. The number is how many companies are in it, about a hundred soldiers each. ~ means that we are guessing.', S => S.t <= 1 && !S.court.length),
+  L('build', 'chancellor', 'map:harrowdale', 'Everything inside the burning line is yours. Harrowdale has room to build something. Tap it.', S => S.t <= 1 && !!S.prov.harrowdale && S.prov.harrowdale.owner === 'player' && BUILDINGS.some(b => !canBuild(S, 'harrowdale', b)), S => heldIds(S).some(p => S.prov[p].build)),
+  L('season', 'chancellor', 'season', 'When you have done all you want to, end the season here. The next one brings news.', S => S.t === 0 && !S.court.length, S => S.t > 0),
+  L('line', 'marshal', 'battle:line', 'These are your soldiers, and where they will stand. The line is good as it is. To change it, tap a company, then a place.', S => fightAt(S, 'deploy')),
+  L('command', 'marshal', 'battle:go', 'Take command, and you give the orders yourself. "Captains command" leaves it to them: you only see how it ended.', S => fightAt(S, 'deploy')),
+  L('lane', 'marshal', 'battle:lanes', S => { const b = strongest(S); return 'The field has three parts. The numbers are your strength there, and theirs. ' + (b === null ? 'Tap one, to give the soldiers in it an order.' : 'You are stronger ' + AT[b] + ': tap it.'); }, S => fightAt(S, 'fight')),
+  L('orders', 'marshal', 'battle:orders', 'Now an order. Charge runs at them, Hold stands firm, Shoot is for bowmen. Some cost dots, and the dots come back.', S => fightAt(S, 'fight')),
+  L('warning', 'marshal', 'battle:warning', 'This is a warning: what they will do next, and how long you have. Tap it, and the orders that answer it light up.', S => fightAt(S, 'fight')),
+  L('host', 'marshal', 'tab:host', 'Your soldiers. Raise more of them here, and send them across the map.', S => !locked(S).host && S.t >= 1),
+  L('laws', 'chancellor', 'seg:realm:laws', 'Your laws: how much tax, how much bread, how many soldiers. Each one pleases somebody and annoys somebody else.', S => S.t >= 1),
+  L('hearth', 'warden', 'seg:realm:hearth', 'The fire under your castle. You can ask it for help here, and pay with Ember.', S => !locked(S).hearth),
+  L('works', 'chancellor', 'seg:realm:works', 'Great works take several seasons to build, and change your kingdom for good.', S => S.t >= 2, S => !!S.works.cur || S.works.done.length > 0),
+  L('estates', 'chancellor', 'estates', 'The Commons, the Lords and the Keepers. Keep each above its lower mark, or there will be trouble.', S => S.t >= 2),
+  L('envoys', 'whisperer', 'tab:envoys', 'Your neighbours. You can send somebody to them with a gift, an offer or a threat.', S => !locked(S).envoys),
 ];
 // at the end of a season: which idle hints stood there, so that the next one does not repeat them
 step(20, 'hints', S => { if (S.tut && S.court) S.tut.hints = { t: S.t + 1, said: advice(S).filter(a => a.level === 'idle').map(a => a.text) }; });
 init(950, 'lessons', S => { S.tut = { off: false, done: {} }; });
 // every lesson that could be taught now, in order; the interface shows the first whose place is on the screen
-export const lessons = S => (off(S) || !S.tut || S.over ? [] : LESSONS.filter(l => !S.tut.done[l.id] && l.when(S) && !l.done(S)).map(l => ({ id: l.id, seat: l.seat, at: l.at, text: l.text })));
+export const lessons = S => (off(S) || !S.tut || S.over ? [] : LESSONS.filter(l => !S.tut.done[l.id] && l.when(S) && !l.done(S)).map(l => ({ id: l.id, seat: l.seat, at: l.at, text: typeof l.text === 'function' ? l.text(S) : l.text })));
 action('tut', {
   gates: ['any'],
   check: (S, a) => (['ok', 'skip', 'on'].indexOf(a.k) < 0 ? 'There is no such lesson.' : a.k === 'ok' && !LESSONS.some(l => l.id === a.id) ? 'There is no such lesson.' : null),

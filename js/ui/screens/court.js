@@ -31,7 +31,7 @@ function opened(seg) {
 }
 
 // ---------------------------------------------------------------------------------------------
-const matterRow = m => '<button type="button" class="matter' + (m.urgent ? ' urgent' : '') + '" data-u="card:' + esc(m.id) + '">' + art(m.scene, { still: true, cls: 'matter-art' }) + '<span class="matter-seal">' + speaker(m.speaker, { size: 44, charge: S.opts.sigil }) + '</span>' +
+const matterRow = m => '<button type="button" class="matter' + (m.urgent ? ' urgent' : '') + '" data-u="card:' + esc(m.id) + ((S.court[m.i].ctx || {}).p ? ':' + esc(S.court[m.i].ctx.p) : '') + '">' + art(m.scene, { still: true, cls: 'matter-art' }) + '<span class="matter-seal">' + speaker(m.speaker, { size: 44, charge: S.opts.sigil }) + '</span>' +
   '<span class="matter-text"><span class="matter-title">' + say(m.title) + '</span><span class="matter-who">' + [m.speakerName, m.urgent ? 'cannot wait' : 'can wait'].filter(Boolean).map(say).join(' \u00B7 ') + '</span></span>' + icon('chevron-right', { size: 18, cls: 'row-go' }) + '</button>';
 
 function docketPage() {

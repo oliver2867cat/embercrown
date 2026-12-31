@@ -11,7 +11,7 @@ const open = k => !(ask('locked', {}, S || {})[k]);
 const show = html => '<div class="sample">' + html + '</div>';
 const TOPICS = [
   ['season', 'The season', 'A year is four seasons. Each one begins with the news at dawn, and then the day is yours: hear the matters at court, build, march, send word, in any order you like.\nNothing hurries you. When every matter has been answered, end the season, and the realm lives through what you decided.', () => ''],
-  ['choices', 'Hard choices', 'Tap an answer to see all of it: what it costs, what it brings, and who at your table would take it. Nothing is final until you set your seal on it.\nWhat is shown is exactly what will happen. An hourglass means that something more will follow, some day, that nobody can tell you now.\nA round seal beside an answer means that this councillor would take it. Open the answer to read why. They can be wrong, and they can have reasons of their own.\n\u201C+2 more\u201D means that there are two more effects than the line has room for. Open the answer to see them all.', () => show(chip({ text: 'Commons +6', tone: 'good', icon: 'commons' }) + chip({ text: '-40 gold', tone: 'bad', icon: 'gold' }) + moreChip() + '<span class="opt-seals">' + seal('marshal', { size: 28 }) + '</span>')],
+  ['choices', 'Hard choices', () => 'Tap an answer to open it. Nothing is final until you set your seal on it.\n' + (settings.blind ? 'You have chosen not to see beforehand what an answer brings. You see its price, and afterwards you are told what changed. The menu can show it all again.' : 'An open answer says what it costs, what it brings, and what that means. Green is good for you, red is not. Now and then something happens that nobody could have foreseen. An hourglass means that more will follow, some day.\nThe menu can hide what answers do, if you would rather be surprised.') + '\nA round seal beside an answer means that this councillor would take it. Open the answer to read why. They can be wrong, and they can have reasons of their own.\nA word with dots under it can be tapped. It tells you who or what that is.', () => show(chip({ text: 'Commons +6', tone: 'good', icon: 'commons' }) + chip({ text: '-40 gold', tone: 'bad', icon: 'gold' }) + moreChip() + '<span class="opt-seals">' + seal('marshal', { size: 28 }) + '</span>')],
   ['stores', 'Your stores', 'Gold pays for nearly everything. Grain feeds your people, and what they do not eat has to last until the next harvest. Materials are timber, stone and iron, for building. Ember comes from the Hearth, slowly.\nThe small number under each is what the season to come should bring. The news at dawn tells you what the last one did. Tap one to see where it comes from and where it goes.', () => ''],
   ['estates', 'The three estates', 'The Commons, the Lords and the Keepers hold you up, and they seldom want the same thing. From 75 an estate is glad of you and it shows. Under 25 there is trouble, and near the bottom they rise.\nHonour is whether your word is believed. Dread is whether it is feared. Dread keeps order for a while.', () => show('<div class="sample-meter">' + meter({ value: 58, tone: 'commons', marks: [25, 75], label: 'An estate' }) + '</div>')],
   ['oaths', 'Oaths', 'An oath is remembered by everybody who heard it. The Court keeps the list: what you swore, to whom, how it stands, and when it falls due.\nKeeping one brings more than it cost. Breaking one costs you Honour, and the people you swore it to. Your coronation vow is judged on your last day.', () => ''],
@@ -26,7 +26,8 @@ const TOPICS = [
 sheet({
   id: 'help', size: 'full', over: true, title: 'How to rule',
   render(_, u, [topic]) {
-    return '<div class="help">' + TOPICS.filter(t => !t[4] || (S && t[4]())).map(t => '<div class="fold' + (t[0] === topic ? ' open' : '') + '"><button type="button" class="row" data-u="fold" aria-expanded="' + (t[0] === topic) + '"><span class="row-text"><span class="row-title">' + esc(t[1]) + '</span></span>' + icon('chevron-down', { size: 18, cls: 'row-go' }) + '</button><div class="fold-in">' + para(t[2]) + t[3]() + '</div></div>').join('') + '</div>' +
+    return '<div class="help">' + TOPICS.filter(t => !t[4] || (S && t[4]())).map(t => '<div class="fold' + (t[0] === topic ? ' open' : '') + '"><button type="button" class="row" data-u="fold" aria-expanded="' + (t[0] === topic) + '"><span class="row-text"><span class="row-title">' + esc(t[1]) + '</span></span>' + icon('chevron-down', { size: 18, cls: 'row-go' }) + '</button><div class="fold-in">' + para(typeof t[2] === 'function' ? t[2]() : t[2]) + t[3]() + '</div></div>').join('') + '</div>' +
+      (S ? btn({ label: 'Read the opening again', wide: true, cls: 'lessons-on', u: 'opening:read' }) : '') +
       (S && ((S.tut && S.tut.off) || !settings.lessons) ? btn({ label: 'Turn the lessons on', wide: true, cls: 'lessons-on', u: 'lessons:on' }) : '');
   },
   mount(el, s, u, [topic]) { const t = topic && el.querySelector('.fold.open'); if (t && !el._went) { el._went = true; t.scrollIntoView({ block: 'nearest' }); } },
@@ -56,11 +57,9 @@ sheet({
 // A lesson is one line beside the thing it speaks of. It covers nothing it speaks of, blocks nothing, and never lies over a
 // card (a battle is the exception: that is where its lessons are). Places are marked with data-lesson; what has a command of
 // its own is found by that.
-const HOME = { top: '#top', season: '.season-btn' };
+const HOME = { top: '#top', season: '.season-btn', 'battle:line': '#battle .bs-block.mine', 'battle:go': '#battle .bs > .foot', 'battle:lanes': '#battle .bt-lanes', 'battle:orders': '#battle .bt-orders:not(.powers)', 'battle:warning': '#battle .bt-ticker.warn' };
 let teaching = null, box = null, ring = null, waited = 0;
 function find(at) {
-  const sign = SIGNS.filter(s => s[0] === at)[0];
-  if (sign) { const e = document.querySelector(sign[1]); return e && !e.closest('[inert]') ? e : null; }
   const safe = at.replace(/["\\]/g, ''), el = document.querySelector('[data-lesson="' + safe + '"]') || document.querySelector(HOME[at] || '#stage [data-u="' + safe + '"]');
   if (!el || el.closest('[inert]') && !el.closest('#top')) return null;
   const r = el.getBoundingClientRect();
@@ -68,7 +67,7 @@ function find(at) {
 }
 // The part of the page in which a thing can be seen: its own scrolling pane, or the whole stage.
 function windowOf(el) {
-  const s = document.getElementById('stage').getBoundingClientRect(), pane = el.closest('.scroll, .sheet-body, .answers'), q = pane ? pane.getBoundingClientRect() : s;
+  const s = document.getElementById('stage').getBoundingClientRect(), pane = el.closest('.scroll, .sheet-body, .answers, .bs-scroll'), q = pane ? pane.getBoundingClientRect() : s;
   return { pane, top: Math.max(s.top, q.top), bottom: Math.min(s.bottom, q.bottom) };
 }
 function inView(el) { const r = el.getBoundingClientRect(), w = windowOf(el); return r.top >= w.top - 4 && r.bottom <= w.bottom + 4; }
@@ -81,12 +80,6 @@ function bring(l) {
   const top = el.getBoundingClientRect().top - w.top;
   if (w.pane && (!inView(el) || top > 0.42 * (w.bottom - w.top))) w.pane.scrollTop += el.getBoundingClientRect().top - w.top - 76;
 }
-// The signs on the first cards, each explained once, in the same way as everything else is taught.
-const SIGNS = [
-  ['sign-seal', '#card .decision:not(.picked) .opt-seals svg', () => 'A seal beside an answer means that this councillor would take it. Tap the answer to read why.'],
-  ['sign-later', '#card .decision:not(.picked) .chip.later:not([hidden])', () => 'The hourglass means that more will come of this answer, some day. Nobody can tell you what.'],
-];
-const signNow = () => { const x = SIGNS.filter(s => !(settings.tips || {})[s[0]] && document.querySelector(s[1]))[0]; return x ? { id: x[0], at: x[0], sign: x[1], seat: 'whisperer', text: x[2]() } : null; };
 function put() { if (!box) return; box.remove(); ring.remove(); box = ring = teaching = null; }
 function lay() {
   if (!teaching) return;
@@ -99,14 +92,14 @@ function lay() {
   const above = r.top - stage.top > stage.height * 0.45, edge = above ? (nav ? nav.top : r.top) : r.bottom, x = Math.max(28, Math.min(stage.width - 28, (r.left + r.right) / 2 - stage.left));
   Object.assign(ring.style, { left: r.left - stage.left + 'px', top: r.top - stage.top + 'px', width: r.right - r.left + 'px', height: r.bottom - r.top + 'px' });
   box.classList.toggle('above', above);
-  box.style.top = above ? 'auto' : edge - stage.top + 12 + 'px';
+  box.style.top = above ? 'auto' : Math.max(8, Math.min(edge - stage.top + 12, stage.height - box.offsetHeight - 8)) + 'px';
   box.style.bottom = above ? stage.bottom - edge + 12 + 'px' : 'auto';
   box.style.setProperty('--x', x - 12 + 'px');
 }
 function teach(v) {
   const panel = document.querySelector('#screen .mp');
-  const free = !(panel && panel.offsetHeight) && S && !S.over && settings.lessons && !U.sheets.length && (!v.card || v.card === 'battle' || v.card === 'decision') && !document.querySelector('.curtain') && document.getElementById('dialog').hidden;
-  const next = !free ? null : v.card === 'decision' ? (S.tut && S.tut.off ? null : signNow()) : ask('lessons', [], S).filter(l => { const el = find(l.at); return el && (inView(el) || !brought.has(l.id)); })[0];
+  const free = S && !S.over && settings.lessons && !U.sheets.length && (v.card ? v.card === 'battle' : !(panel && panel.offsetHeight)) && !document.querySelector('.curtain') && document.getElementById('dialog').hidden;
+  const next = !free ? null : ask('lessons', [], S).filter(l => { const el = find(l.at); return el && (inView(el) || !brought.has(l.id)); })[0];
   if (!next) { put(); if (S && document.querySelector('.curtain') && !waited) waited = setTimeout(() => { waited = 0; render(); }, 1700); return; }
   if (!teaching || teaching.id !== next.id) {
     put();
@@ -118,15 +111,17 @@ function teach(v) {
     box.setAttribute('role', 'note');
     box.innerHTML = '<div class="lesson-said">' + seal(next.seat, { size: 36 }) + '<p>' + say(next.text) + '</p></div><div class="lesson-acts">' + btn({ kind: 'quiet', label: 'Skip the lessons', u: 'confirm:skiplessons' }) + btn({ label: 'Got it', u: 'lesson:ok' }) + '</div>';
     stage.appendChild(ring); stage.appendChild(box);
+    requestAnimationFrame(lay); setTimeout(lay, 320);          // what it points to may still be finding its place
   }
   lay();
 }
 afterRender(teach);
-const learnt = () => { const t = teaching; if (!t) return; put(); if (t.sign) { set('tips', Object.assign({}, settings.tips, { [t.id]: true })); render(); } else dispatch({ type: 'tut', k: 'ok', id: t.id }); };
+const learnt = () => { const t = teaching; if (!t) return; put(); dispatch({ type: 'tut', k: 'ok', id: t.id }); };
 command('lesson', learnt);
 // Doing the thing is the best answer to the lesson about it
-document.addEventListener('click', e => { const id = teaching && !teaching.sign && teaching.id, el = id && find(teaching.at); if (el && el.contains(e.target) && !(teaching.at === 'top' && e.target.closest('.top-menu, .season-btn'))) setTimeout(() => { if (teaching && teaching.id === id) learnt(); else if (S && ask('lessons', [], S).some(l => l.id === id)) dispatch({ type: 'tut', k: 'ok', id }); }, 0); }, true);
+document.addEventListener('click', e => { const id = teaching && teaching.id, el = id && find(teaching.at); if (el && el.contains(e.target) && !(teaching.at === 'top' && e.target.closest('.top-menu, .season-btn'))) setTimeout(() => { if (teaching && teaching.id === id) learnt(); else if (S && ask('lessons', [], S).some(l => l.id === id)) dispatch({ type: 'tut', k: 'ok', id }); }, 0); }, true);
 document.addEventListener('scroll', lay, true);
 globalThis.addEventListener('resize', lay);
+globalThis.addEventListener('spots', lay);                            // the table has moved under a lesson
 command('lessons', ([k]) => { set('lessons', k === 'on'); if (S) dispatch({ type: 'tut', k: k === 'on' ? 'on' : 'skip' }); else render(); });
 dialogDef('skiplessons', () => ({ title: 'Skip the lessons?', text: 'The council will leave you to it. Everything they would have shown you is open at once. The menu can bring them back.', acts: [{ label: 'Skip the lessons', u: 'lessons:off' }, { label: 'Keep them' }] }));

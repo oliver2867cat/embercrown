@@ -36,10 +36,10 @@ function card(B, u) {
 function warningOf(B) {
   const A = B.sides[1].ai, I = A && !B.res ? A.intent : null;
   if (!I || INTENT[I.kind].quiet) return null;
-  const a = answers(B, 0, I);
+  const a = answers(B, 0, I), at = a.lane === undefined ? I.l : a.lane, f = front(B, 0, at), go = f && engaged(B, f, front(B, 1, at)) ? 'Press' : 'Charge';
   return {
     id: I.id, kind: I.kind, lane: I.kind === 'allout' ? null : I.l, from: I.from === undefined ? null : I.from, answers: a.list, met: a.met, best: a.lane === undefined ? null : a.lane, unit: I.unit || (front(B, 1, I.l) || {}).id || null,
-    text: I.text || '', hint: a.hint, at: I.at, wind: (I.at - I.t0) / TPS, left: secs(B, I.at), share: I.at > I.t0 ? Math.max(0, I.at - B.tick) / (I.at - I.t0) : 0,
+    text: I.text || '', hint: a.hint.replace('{Go}', go), at: I.at, wind: (I.at - I.t0) / TPS, left: secs(B, I.at), share: I.at > I.t0 ? Math.max(0, I.at - B.tick) / (I.at - I.t0) : 0,
   };
 }
 

@@ -103,7 +103,7 @@ decision({
       outcome: `They stand along it in a row, with their heads through. By September there's a strip on the far side of the water that's bitten down to the root. It's exactly as wide as a cow can stretch.` },
     { id: 'rent', label: 'Rent some of his', hint: 'You would be paying Hollin for grass.',
       effects: [{ gold: -10 }, { rel: 6, house: 'hollin' }],
-      outcome: `He won't take the money. His man walks along your side with his hand held out flat, close to the ground, as you'd go up to a strange horse. He asks Thora what she has been giving it. "Nothing," she says. He nods.` },
+      outcome: `He takes the money, and counts it twice. His man walks along your side with his hand out flat, close to the ground, as you'd go up to a strange horse. He asks Thora what she has been giving it. "Nothing," she says. He nods.` },
   ],
 });
 decision({

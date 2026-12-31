@@ -5,12 +5,15 @@ import { audio } from './ui/audio.js';
 import * as fx from './ui/fx.js';
 import * as app from './ui/app.js';
 import { watch } from './ui/update.js';
+import { keepFit } from './ui/fit.js';
 
 // Screens register themselves with app.js when they are imported. A screen that replaces a placeholder goes after it.
 import './ui/screens/placeholder.js';
 import './ui/screens/map.js';
 import './ui/screens/title.js';
 import './ui/screens/newreign.js';
+import './ui/screens/opening.js';
+import './ui/screens/explain.js';
 import './ui/screens/menu.js';
 import './ui/screens/battle.js';
 import './ui/screens/cards.js';
@@ -38,6 +41,7 @@ let fallen = false;
 function fatal(error) {
   if (fallen) return;
   fallen = true;
+  if (app.U) app.U.sheets = [];                    // what lay open may be what broke: it must not come back with the reign
   const box = document.createElement('div');
   box.id = 'fatal';
   box.setAttribute('role', 'alert');
@@ -52,6 +56,12 @@ function fatal(error) {
   button('Load the last good save', 'primary', () => { store.putUI({ v: 0 }); location.reload(); });
   const spare = store.spare();
   if (spare && !E.validSave(spare)) button('Go back one season', 'secondary', () => { store.putReign(spare); store.putUI({ v: 0 }); location.reload(); });
+  // and when neither of them can be opened there is still a way out, for whoever asks twice
+  let sure = false;
+  button('Begin a new reign', 'quiet', e => {
+    if (!sure) { sure = true; e.currentTarget.textContent = 'This reign would be lost. Tap again.'; return; }
+    store.dropReign(); store.putUI({ v: 0 }); location.reload();
+  });
   (document.getElementById('stage') || document.body).appendChild(box);
 }
 
@@ -59,19 +69,23 @@ function boot() {
   const found = store.reign();
   let S = null, problem = found.problem;
   if (found.S) { const r = open(found.S); S = r.S || null; problem = r.problem || null; }
-  if (S) store.keepSpare();                        // it opened cleanly, so it is worth falling back to
   app.start({ S, U: store.ui(), settings: store.settings(), problem, onFatal: fatal });
+  // The spare is the reign as it was a season ago (app.js keeps it before each season ends). Only where there is none, or it belongs to
+  // another reign, this one is kept, and only once it has been drawn without breaking.
+  const old = store.spare();
+  if (S && !fallen && (!old || E.validSave(old) || old.seed !== S.seed || old.t > S.t)) store.keepSpare();
 }
 
 document.addEventListener('visibilitychange', () => {
   const hidden = document.visibilityState === 'hidden';
   fx.setRunning(!hidden);
-  if (hidden) { app.saveU(true); audio.suspend(); } else audio.resume();
+  if (hidden) { if (!fallen) app.saveU(true); audio.suspend(); } else audio.resume();
 });
-globalThis.addEventListener('pagehide', () => app.saveU(true));
+globalThis.addEventListener('pagehide', () => { if (!fallen) app.saveU(true); });
 // iOS zooms on a pinch whatever the viewport tag says
 document.addEventListener('gesturestart', e => e.preventDefault());
 
+try { keepFit(); } catch (e) { console.warn(e); }
 try { boot(); } catch (e) { console.error(e); fatal(e); }
 
 const splash = document.getElementById('splash');

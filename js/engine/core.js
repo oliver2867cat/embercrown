@@ -135,7 +135,7 @@ export function describeEffects(S, list, ctx) {
   for (const e of live(S, list, ctx)) {
     const def = defOf(e);
     const d = def && def.describe ? def.describe(S, e, ctx || {}) : null;
-    if (d) out.push(d);
+    if (d) out.push.apply(out, Array.isArray(d) ? d : [d]);
   }
   return out;
 }

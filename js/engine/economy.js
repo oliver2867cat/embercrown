@@ -170,7 +170,7 @@ export function loanInfo(S) {
 // { do: 'bank', k: 'pay' | 'refuse' }: the answers to the bank's call (the card bank_call; ctx.n is the sum)
 custom('bank', {
   valid: e => (e.k === 'pay' || e.k === 'refuse' ? null : 'bank: k must be pay or refuse'),
-  describe: (S, e) => (e.k === 'pay' ? { text: '-' + bankCallAmount(S) + ' gold, and as much off the debt', tone: 'neutral', icon: 'gold' } : { text: 'The bank asks 2% more each season, for good', tone: 'bad', icon: 'gold' }),
+  describe: (S, e) => (e.k === 'pay' ? { text: '-' + bankCallAmount(S) + ' gold, and as much off the debt', tone: 'neutral', icon: 'gold' } : [{ text: 'The bank asks 2% more each season, for good', tone: 'bad', icon: 'gold' }, { text: 'Honour ' + DEBT.callMissHonour, tone: 'bad', icon: 'honor' }, { text: 'Lords ' + DEBT.callMissLords, tone: 'bad', icon: 'lords' }, { text: 'House Merrow ' + DEBT.callMissRel, tone: 'bad', icon: 'merrow' }]),
   apply(S, e, ctx, ev) {
     const n = bankCallAmount(S);
     if (e.k === 'pay' && S.res.gold >= n) { S.res.gold -= n; S.debt.owed -= n; likeMerrow(S, DEBT.callPaidRel); return; }

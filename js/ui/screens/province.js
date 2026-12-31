@@ -18,7 +18,7 @@ function banner(I) {
 function plots(I) {
   const built = I.buildings.filter(b => b.level), free = I.slots.total - I.slots.used;
   const tiles = built.map(b => { const inner = medal(b.icon, 'done', 36) + '<span class="plot-text"><b>' + esc(b.label) + '</b>' + (b.worth ? '<span>' + esc(true_(b.worth)) + '</span>' : '') + '</span>';
-    return I.yours ? '<button type="button" class="plot" data-u="sheet:build:' + I.id + ':' + b.b + '">' + inner + '</button>' : '<div class="plot">' + inner + '</div>'; });
+    return I.yours && b.next ? '<button type="button" class="plot" data-u="sheet:build:' + I.id + ':' + b.b + '">' + inner + '</button>' : '<div class="plot">' + inner + '</div>'; });
   if (I.yours && free > 0) tiles.push('<button type="button" class="plot empty-plot" data-u="sheet:build:' + I.id + '">' + icon('plus', { size: 24 }) + '<span class="plot-text"><b>Build here</b><span>' + (free === 1 ? 'One plot free' : free + ' plots free') + '</span></span></button>');
   return tiles.length ? '<div class="plots">' + tiles.join('') + '</div>' : para('Nothing stands here.');
 }
@@ -82,7 +82,7 @@ function choices(I) {
 const short = c => (c.next && /^You need /.test(c.off || '') ? (S.res.gold < c.next.gold ? 'gold' : S.res.mat < c.next.mat ? 'materials' : null) : null);
 function chosen(I, a) {
   const list = choices(I), want = open('build').pick || a[1];
-  return { list, c: list.filter(x => x.b === want)[0] || list.filter(x => !x.off)[0] || list.filter(x => !x.never)[0] };
+  return { list, c: list.filter(x => x.b === want && !x.never)[0] || list.filter(x => !x.off)[0] || list.filter(x => !x.never)[0] };
 }
 sheet({
   id: 'build', size: 'full', title: (s, a) => curly('Build in ' + ask('provinceInfo', { name: 'the province' }, S, a[0]).name), sub: (s, a) => { const I = ask('provinceInfo', null, S, a[0]); return I ? I.slots.used + ' of ' + I.slots.total + ' plots taken' : ''; },

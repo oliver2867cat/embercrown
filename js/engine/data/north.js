@@ -63,9 +63,10 @@ export const MIST = [
   { word: 'Mist at the gates', text: 'The mist stands at the gates of {p}. Nobody is sleeping much.' },
 ];
 export const SAY = {
-  soon: 'The mist will come into {p} when this season ends. Walls, a watchtower or a company there can still keep it off.',
+  soon: 'The mist will come into {p} when this season ends. A company there, or a watchtower that is ready in time, can still keep it off.',
+  still: 'The mist did not get into {p} this time. It will try again when this season ends. A company there, or a watchtower that is ready in time, can still keep it off.',
   never: ' What it has taken has never come back.',
-  back: 'The mist stood at the gates of {p}, and has gone back to the hills. What you did there was enough.',
+  back: 'The mist did not come into {p}. What you did there was enough.',
   soonHall: 'The mist will come to Cinderfell when this season ends. If the hall falls, the reign falls with it.',
   fell: 'No word comes out of {p} any more. The mist lies over the roads, and nobody who went to look has come back.',
   fellFirst: 'No word comes out of {p}. A carter says that he turned round at the boundary stone, and that he could not tell you why.',

@@ -130,7 +130,7 @@ export function createView(canvas, opt) {
     if (B && host) stage();
   }
   function stage() {                                 // everything painted for this battle at this size, a little in every frame
-    const set = B.set, seed = seedOf(B), hour = hourOf(set.weather, set.kind), look = { terrain: set.terrain, weather: set.weather, kind: set.kind, seed, grey };
+    const set = B.set, seed = seedOf(B), hour = hourOf(set.weather, set.kind), look = { terrain: set.terrain, weather: set.weather, kind: set.kind, place: o.place, seed, grey };
     flagArt.clear(); if (host) host.drop();
     const lay = function* () { const G = yield* paintField(V, dpr, look); if (set.wall && set.wall.side === 1) { yield 0; const T = yield* paintTown(V, dpr, seed, { far: true, snow: set.weather === 'snow', night: hour === 'night' }); G.g.drawImage(T.c, 0, 0, V.W, V.H); } ground = G; G.g.drawImage(air.under.c, 0, 0, V.W, V.H); if (town) G.g.drawImage(town.c, 0, 0, V.W, V.H); lanesDown(); for (const d of decals) paint(d); };
     const mine = V; jobs = []; ground = null; air = paintAir(V, look); veil(); town = null; townKey = '';

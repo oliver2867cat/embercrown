@@ -103,6 +103,7 @@ export function causeAgainst(S, h) {
   if (land) return 'They hold ' + PROVINCES[land].name + ', which was yours.';
   if (x.flags.raided) return 'They came to ' + PROVINCES[x.flags.raided].name + ' to rob you.';
   if (x.flags.broke) return 'They broke their word to you.';
+  if (x.flags.eye && x.flags.eye.t !== null && S.prov[x.flags.eye.p].owner === 'player') return 'They are gathering an army against you.';
   const friend = (x.wars || []).filter(o => status(S, o) === 'ally')[0];
   if (friend) return 'They are at war with ' + HOUSE[friend].name + ', your ally.';
   if (h === 'varkald' && S.seenEv && S.seenEv.harrow_bridge !== undefined) return 'They took a toll on your own bridge.';
@@ -201,7 +202,7 @@ export function houseDangers(S) {
     const x = S.houses[h], F = x.flags;
     if (x.status === 'war') { if (F && F.aim && F.asks === undefined && S.prov[F.aim.p].owner === 'player') add('march', h, F.aim.p, S.t + 1, words(S, h, SAY.gather, { p: F.aim.p, at: F.aim.at }), true, { from: F.aim.at }); continue; }
     if (!F) continue;
-    if (F.eye && F.eye.t !== null && S.prov[F.eye.p].owner === 'player') add(F.eye.kind === 'raid' ? 'raid' : 'war', h, F.eye.p, S.t + (seasonOf(S.t) === 3 ? 2 : 1), words(S, h, SAY.eye[F.eye.kind], { p: F.eye.p, at: F.eye.at }), true, { from: F.eye.at });
+    if (F.eye && F.eye.t !== null && S.prov[F.eye.p].owner === 'player') add(F.eye.kind === 'raid' ? 'raid' : 'war', h, F.eye.p, S.t + (seasonOf(S.t) === 3 ? 2 : 1), words(S, h, (seasonOf(S.t) === 3 ? SAY.eyeWinter : SAY.eye)[F.eye.kind], { p: F.eye.p, at: F.eye.at }), true, { from: F.eye.at });
     if (F.demand && (F.demand.ans === 'grudge' || F.demand.ans === 'refuse')) add('demand', h, null, S.t + 1, words(S, h, SAY.refusedIt), true);
   }
   return out;

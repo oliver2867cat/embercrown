@@ -131,7 +131,7 @@ const driven = S => status(S, 'dravane') === 'war' && (S.t >= (S.houses.dravane.
 const scorned = S => !!flag(S, 'dragon_scorned') && S.t > seen(S, 'dragon_offer');
 decision({
   id: 'dragon_comes', kind: 'story', title: 'Supper time', scene: 'burning', speaker: 'none', order: 2, urgent: true, long: true,
-  trigger: S => S.t >= 10 && S.t <= 32 && nest(S) && !flag(S, 'dragon_used') && !!mine(S) && (driven(S)
+  trigger: (S, c) => (!c || !c.p || owns(S, c.p)) && S.t >= 10 && S.t <= 32 && nest(S) && !flag(S, 'dragon_used') && !!mine(S) && (driven(S)
     || (unsaid(S) && rel(S, 'dravane') < 0 && scorned(S)) || (status(S, 'dravane') === 'peace' && from(S, 23, 4) && rel(S, 'dravane') <= -20 && !chose(S, 'dragon_offer'))),
   setup: S => { const p = mine(S); return p ? { p } : null; },
   text: S => `{p} burned in the time that it takes to say grace. They had just sat down. He came over it once, and turned, and came back. The man who has ridden here to tell you can't hear any more, so he is shouting it, and the whole hall knows when you do. On Saturday they were singing in here about Queen Seraphine's pet dragon. It has a chorus. ` +
@@ -262,7 +262,7 @@ const other = S => held(S, 'player').filter(p => p !== 'cinderfell' && (p !== fl
 const row = c => c.p === 'cinderfell';
 decision({
   id: 'cough_town', kind: 'story', title: 'A show of hands', scene: 'dawn', speaker: 'none', order: 40, aside: true, long: true,
-  trigger: S => afraid(S, 30) && from(S, 30, 2) && !!other(S), setup: S => { const p = other(S); return p ? { p } : null; },
+  trigger: (S, c) => (!c || !c.p || owns(S, c.p)) && afraid(S, 30) && from(S, 30, 2) && !!other(S), setup: S => { const p = other(S); return p ? { p } : null; },
   text: (S, c) => (row(c) ? `Tanners' Row` : `{p}`) + ` has put out everyone with a cough. It was done on Monday, by a show of hands, and the gate was barred by dark. A hundred and sixty of them are on the road. The reeve has written to recommend it. "I know that the sleep doesn't begin with a cough," he writes, "but people wanted something done." He encloses the list. The second name on it is his mother's.`,
   options: [
     { id: 'gate', label: 'Break the gate open', hint: 'It will take soldiers. They mean to hold it.',

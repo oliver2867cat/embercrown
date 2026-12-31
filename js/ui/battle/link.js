@@ -44,11 +44,13 @@ export const orders = B => API.orderInfo(B, mySide(B));
 export const lineup = B => API.deployment(B, mySide(B));
 
 const HOUSES = ['varkald', 'merrow', 'dravane', 'hollin', 'sarn', 'lanternford', 'stonekin', 'fens', 'grey'];
+// Fights inside a story have a place of their own; the ground of the province would be the wrong word for it
+export const WHERE = { bridge: 'a meadow by a river', hall: 'your own great hall', gate: 'the gate of your own town' };
 export function about(B) {
   const a = B.about || {}, name = String((B.sides[1] && B.sides[1].name) || '');
   const foe = a.foe || HOUSES.find(h => name.toLowerCase().indexOf(h) >= 0) || (B.sides[1] && B.sides[1].persona === 'grey' ? 'grey' : 'none');
   const p = a.at ? ask('provinceInfo', null, S, a.at) : null;
-  return { foe, name: name === 'enemy' || !name ? 'The enemy' : name, place: a.place || (p && p.name) || '', leader: a.leader || '', scout: a.scout === undefined ? 1 : a.scout, odds: typeof a.odds === 'number' ? a.odds : null, spoils: a.spoils || [] };
+  return { foe, siege: !!(p && !p.yours), site: (S && S.fight && S.fight.kind) || '', name: name === 'enemy' || !name ? 'The enemy' : name, place: a.place || (p && p.name) || '', leader: a.leader || '', scout: a.scout === undefined ? 1 : a.scout, odds: typeof a.odds === 'number' ? a.odds : null, spoils: a.spoils || [] };
 }
 export const seen = B => API.seen(B, mySide(B), about(B).scout);
 // One step of the clock. Not through dispatch: nothing is saved, no toast is due and nothing needs drawing but the field.

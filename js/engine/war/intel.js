@@ -4,7 +4,7 @@
 // What may be wrong is the count of an army nobody has a clear view of, and then it is wrong for everybody alike.
 import { seasonOf } from '../core.js';
 import { hashSeed } from '../rng.js';
-import { autoBegin, autoGo, deployment, odds as reckon, weatherFor } from '../battle.js';
+import { autoBegin, autoGo, deployment, weatherFor } from '../battle.js';
 import { WAR, STAND, TYPES } from '../data/combat.js';
 import { holdAt, standGrim, sideValue } from '../battle/auto.js';
 import { HABIT, GROUND, GROUND_NAME, SKYLINE, SKY_NAME, WALLS } from '../data/battle-lines.js';
@@ -13,7 +13,7 @@ import { HOUSE, ownerName } from '../data/houses.js';
 import { friendly, lvl, mine } from '../ledger.js';
 import { working } from '../council.js';
 import { holder } from '../data/people.js';
-import { WAR_NUM } from '../data/war.js';
+import { FIRST_MOVES, WAR_NUM } from '../data/war.js';
 import { LABELS } from '../data/north.js';
 import { armyById, garrisonUnits, leaderOfArmy, bestLeader, drakeWith, fighters, mv, fullMen } from './armies.js';
 
@@ -54,6 +54,7 @@ export function setupOf(S, f, seed) {
   const me = Object.assign(side(ours, f.gar === 'me', owner === 'player' && ours.length > 0, f.heart), { owner: 'player', name: foeName(S, 'player'), cmd: f.lead || lead.cmd, spells: { ember: S.res ? S.res.ember : 0 } });
   const drake = drakeWith(S, f.foe, get(f.foes)) || (f.foe === 'dravane' && f.gar === 'foe' && f.at === 'drakespire');
   const foe = Object.assign(side(theirs, f.gar === 'foe', owner === f.foe && f.foes.length > 0, f.grim), { owner: f.foe, name: cap1(f.name || foeName(S, f.foe)), cmd: against.cmd, spells: { ember: homeEmber(S, f.foe), drake: drake ? WAR.dravane.drake : 0 } });
+  if (f.kind === 'bridge' && S.stats && !S.stats.battlesWon && !S.stats.battlesLost) foe.only = FIRST_MOVES;
   if (f.waves) return standSetup(S, f, { seed: seed || 1, terrain: f.terrain || PROVINCES[f.at].terrain, weather: f.weather || 'snow', walls: f.wall || 0, kind: 'stand', playerSide: f.me, difficulty: f.easy ? 'standard' : S.opts.difficulty, [f.me]: me, [other]: foe }, me, foe);
   return {
     seed: seed || 1, terrain: f.terrain || PROVINCES[f.at].terrain, weather: f.weather || skyAt(S, f.at), walls: f.wall || 0,
@@ -63,14 +64,19 @@ export function setupOf(S, f, seed) {
 // The last stand. Ten companies stand on the wall and behind it when it begins; everybody else comes up while it is being fought,
 // friends one after the other. The others come in waves. f.helps: [{ at, text, house, name, units, own? }], own: a share of those of
 // your own for whom there was no room; f.waves: [{ at, text, units }] after the first, which is f.extra.
+//
+// What they are worth there: horse, about a third of what it is in a field (3, 6 and 11 companies of knights, 240 battles each: told 73%
+// and held 74, 75 and 73%). Of a crowd that waits in the yard only the best five of each group are counted, because most never get to fight.
+const onWall = (units, late) => units.reduce((n, u) => n + sideValue([u]) * (TYPES[u.type].cls === 'cav' ? 0.35 : 1), 0) * (late || 1);
 function standSetup(S, f, x, me, foe) {
-  const all = me.units, worthOf = u => sideValue([u]), bows = u => TYPES[u.type].cls === 'rng', best = all.slice().sort((a, b) => worthOf(b) - worthOf(a));
+  const all = me.units, worthOf = u => onWall([u]), use = h => (h.own ? h.units.slice().sort((a, b) => worthOf(b) - worthOf(a)).slice(0, 5) : h.units),
+     bows = u => TYPES[u.type].cls === 'rng', best = all.slice().sort((a, b) => worthOf(b) - worthOf(a));
   const shots = best.filter(bows).slice(0, 3), first = shots.concat(best.filter(u => !bows(u)).slice(0, 10 - shots.length)), rest = best.filter(u => first.indexOf(u) < 0);
-  const own = f.helps.filter(h => h.own).length, help = f.helps.map((h, i) => Object.assign({ kind: 'help', side: f.me, at: h.at, text: h.text, house: h.house || null, name: h.name || '' }, { units: h.own ? rest.filter((u, k) => k % own === h.own - 1) : h.units.map(bare) })).filter(h => h.units.length);
+  const own = f.helps.filter(h => h.own).length, help = f.helps.map((h, i) => Object.assign({ kind: 'help', own: h.own, side: f.me, at: h.at, text: h.text, house: h.house || null, name: h.name || '' }, { units: h.own ? rest.filter((u, k) => k % own === h.own - 1) : h.units.map(bare) })).filter(h => h.units.length);
   me.units = all.filter(u => first.indexOf(u) >= 0);
   me.tire = f.tire; me.mor = 10; me.atk = me.def = 1;
-  const late = help.reduce((n, h) => n + sideValue(h.units, 1 - h.at / STAND.last), 0), they = foe.units.concat(...f.waves.map(w => w.units));
-  foe.atk = f.grim || standGrim({ me: sideValue(me.units), late, help: help.reduce((n, h) => n + h.units.length, 0), foe: sideValue(they), n: they.length, first: sideValue(foe.units), stout: f.stout, wall: x.walls }, f.ready);
+  const late = help.reduce((n, h) => n + onWall(use(h), 1 - h.at / STAND.last), 0), they = foe.units.concat(...f.waves.map(w => w.units));
+  foe.atk = f.grim || standGrim({ me: onWall(me.units), late, help: help.reduce((n, h) => n + use(h).length, 0), foe: sideValue(they), n: they.length, first: sideValue(foe.units), stout: f.stout, wall: x.walls }, f.ready);
   foe.def = Math.pow(foe.atk, STAND.guard);
   return Object.assign(x, { stout: f.stout, last: STAND.last, script: help.concat(f.waves.map(w => ({ kind: 'wave', side: f.me === 'att' ? 'def' : 'att', at: w.at, text: w.text, units: w.units.map(bare) }))) });
 }
@@ -82,7 +88,7 @@ function standSetup(S, f, x, me, foe) {
 // one stopped, for about SLICE milliseconds, and the answer gets better until `sure`. The same battle always comes to the same
 // answer, however it was sliced. Where there is no screen to keep alive (tests, tools), or with `all`, a call finishes at once.
 // These answers live outside S: nothing in the rules may depend on one that is not asked for with `all`.
-const TRIED = new Map(), TRIES = 32, PLAIN = 16, SLICE = 11, STEP = 40;
+const TRIED = new Map(), TRIES = 32, PLAIN = 16, LEAST = 6, SLICE = 11, STEP = 40;
 // enough, when the battle has been fought TRIES times, or PLAIN times and always with the same end
 const enough = T => T.n >= TRIES || (T.n >= PLAIN && (T.won === 0 || T.won === T.n));
 let atOnce = typeof document === 'undefined';
@@ -104,12 +110,13 @@ function tried(setup, me, slots, all) {
   }
   return T;
 }
-function answer(S, f, T, setup) {
-  // before there is much to count, the quick reckoning stands in for part of it
-  const done = enough(T), guess = done ? 0.5 : (g => (f.me === 'att' ? g : 1 - g))(reckon(setup)), weight = done ? 1 : 2, p = (T.won + weight * guess) / (T.n + weight);
-  const x = chance(p);
+function answer(S, f, T) {
+  // Fewer than LEAST battles tell nothing: the answer is `early` then, and no screen shows a figure. (A quick reckoning used to stand in
+  // for them. It said "hopeless" of one defence in ten that was as good as certain.)
+  const done = enough(T), weight = done ? 1 : 2, x = chance((T.won + weight * 0.5) / (T.n + weight));
   if (f.kind === 'stand') x.word = readyWord(S);              // the last one is never certain and never hopeless
   x.sure = done;
+  if (!done && T.n < LEAST) x.early = true;
   return x;
 }
 const readyWord = S => { const G = S.grey, r = G && G.day ? G.day.ready : 0; return LABELS.filter(l => r >= l[0])[0][1]; };
@@ -118,7 +125,7 @@ const lastOdds = f => { const x = chance(holdAt(f.ready)); x.word = LABELS.filte
 export function oddsOf(S, f, all) {
   if (f.waves) return lastOdds(f);
   const setup = setupOf(S, Object.assign({}, f, { easy: true }));
-  return answer(S, f, tried(setup, f.me, null, all), setup);
+  return answer(S, f, tried(setup, f.me, null, all));
 }
 // The same while a battle is being lined up on the screen: for the placing and the formation as they are now. Null once it has begun.
 export function battleOdds(S) {
@@ -126,7 +133,7 @@ export function battleOdds(S) {
   if (!f || !B || B.phase !== 'deploy') return null;
   if (f.waves) return lastOdds(f);
   const setup = setupOf(S, Object.assign({}, f, { easy: true })), d = deployment(B, f.me), slots = { front: d.front, support: d.support, reserve: d.reserve };
-  return answer(S, f, tried(setup, f.me, d.form === 'shield' ? null : slots, false), setup);
+  return answer(S, f, tried(setup, f.me, d.form === 'shield' ? null : slots, false));
 }
 
 // ---------------------------------------------------------------------------------------- scouting

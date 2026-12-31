@@ -46,7 +46,7 @@ function toCfg(setup, auto) {
   const side = (w, ai, mine) => {
     const c = x[w] || {}, W = own(WAR, c.owner) || {}, sp = mine && auto ? {} : c.spells || {};     // captains never burn the player's Ember
     return {
-      name: c.name, units: companies(c.units), ai, persona: own(PERSONA, c.ai) ? c.ai : W.persona || 'captain', formation: FORMS.includes(c.form) ? c.form : W.form || 'shield',
+      name: c.name, units: companies(c.units), ai, aiOnly: Array.isArray(c.only) && c.only.length ? c.only : null, persona: own(PERSONA, c.ai) ? c.ai : W.persona || 'captain', formation: FORMS.includes(c.form) ? c.form : W.form || 'shield',
       ember: Math.max(0, num(sp.ember, 0)), drake: Math.max(0, num(sp.drake, 0)), mor: num(c.mor, 0), atk: num(c.atk, 1), def: num(c.def, 1), tire: num(c.tire, 1), owner: typeof c.owner === 'string' ? c.owner : '', cmd: captainOf(c),
     };
   };

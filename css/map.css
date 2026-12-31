@@ -60,3 +60,5 @@
 .tiny .mp-acts { margin-top: 8px; }
 .tiny .mp-acts .btn.primary { min-height: 44px; }
 .tiny .mp-names.left h2 { font-size: 18px; letter-spacing: 0; }   /* an army's whole name fits beside its shield */
+.spot { position: absolute; left: 0; top: 0; width: 68px; height: 68px; pointer-events: none; }
+.spot[hidden] { display: none; }

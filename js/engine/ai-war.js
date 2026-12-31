@@ -2,7 +2,7 @@
 // themselves are military.js's: this only decides who goes where. Nobody strikes without having stood at the border for a
 // season first, which the report says and the map shows; nobody marches in winter; and nobody storms Cinderfell out of the
 // blue: the hall is besieged, so that there is always time to answer.
-import { seasonOf, clamp } from './core.js';
+import { on, seasonOf, clamp } from './core.js';
 import { SEAT, neighbours } from './data/provinces.js';
 import { HOUSE } from './data/houses.js';
 import { POWER, HOUSE_NUM as N, EYE, FRONT, SAY } from './data/powers.js';
@@ -10,7 +10,7 @@ import { garrisonMV, heldIds, friendly, lvl, status } from './ledger.js';
 import { markLoss } from './estates.js';
 import { DECISIONS } from './events.js';
 import { RIVAL_ARMY } from './data/war.js';
-import { armiesAt, armiesOf, armyMV, foesAt, fullMen, goHome, homeOf, newArmy, newUnit, open, postsOf, siegeLength, sweepEmpty } from './war/armies.js';
+import { armiesAt, armiesOf, armyMV, foesAt, fullMen, goHome, homeOf, newArmy, newUnit, open, postsOf, siegeLeft, siegeLength, sweepEmpty } from './war/armies.js';
 import { march } from './war/others.js';
 import { announce, atFront, beginFeud, endFeud, landsOf, living, seen, setStatus, words } from './houses.js';
 
@@ -72,7 +72,13 @@ function relieve(S, h, a, ev) {
 }
 // The first time the Baron has Cinderfell at his mercy he takes what he came for, which is money, and goes home (decisions.md 3.4).
 // So does everybody in the first years (not on Iron), whoever only came to rob, and whoever came for one province and not for the crown.
-const takesFee = (S, h) => (h === 'varkald' && !S.houses[h].flags.fed) || !!POWER[h].raids || (!!S.houses[h].flags.small && h !== 'varkald') || (S.t < EYE.safe && !(S.opts && S.opts.difficulty === 'iron'));
+// t: the season in which the siege ends
+const takesFee = (S, h, t) => (h === 'varkald' && !S.houses[h].flags.fed) || !!POWER[h].raids || (!!S.houses[h].flags.small && h !== 'varkald') || ((t === undefined ? S.t : t) < EYE.safe && !(S.opts && S.opts.difficulty === 'iron'));
+on('dangers', (S, b) => {
+  const ring = (S.armies || []).filter(a => a.owner !== 'player' && a.siege && a.at === SEAT);
+  if (!ring.length || !ring.every(a => HOUSE[a.owner] && takesFee(S, a.owner, S.t + siegeLeft(S, a) - 1))) return;
+  for (const d of b.out) if (d.k === 'siege' && d.p === SEAT) Object.assign(d, { bad: true, fatal: false, text: 'Cinderfell is under siege. Break the siege, or they will take what they can carry before they go.' });
+});
 function plunder(S, h, ev) {
   const x = S.houses[h], n = Math.min(S.res.gold, N.plunder), v = S.prov.harrowdale;
   S.res.gold -= n;
@@ -80,7 +86,7 @@ function plunder(S, h, ev) {
   if (v.owner === 'player') v.unrest = clamp(v.unrest + N.plunderUnrest, 0, 100);
   x.flags.fed = S.t;
   markLoss(S);
-  setStatus(S, h, 'truce', { until: S.t + 1 + N.truce, text: words(S, h, h === 'varkald' ? SAY.fed : SAY.fedOther, { n: n || 'no' }), tone: 'bad' }, ev);
+  setStatus(S, h, 'truce', { until: S.t + 1 + N.truce, text: words(S, h, (h === 'varkald' ? SAY.fed : SAY.fedOther)[n ? 0 : 1], { n }), tone: 'bad' }, ev);
 }
 
 // Who stays at home while the others are out: the weakest army, or the leader's while there is a war in the south.
@@ -142,7 +148,7 @@ export function conduct(S, h, ev) {
     if (st.indexOf(a.at) >= 0 && known && F.aim.t < S.t) {
       if (winter || struck || storyFirst(S, h)) continue;
       const first = comesAnyway(S, h), wall = S.prov[p].fort > 0, d = defenceAt(S, p);
-      if (h === 'varkald' && p === SEAT && first) { if (F.back !== undefined) { F.twice = S.t; burns(S, p, ev); } F.came = S.t; announce(S, ev, words(S, h, S.flags.ulric_dead ? SAY.comesHeir : SAY.comes, { p }), 'bad', 'attack', 'war'); }
+      if (h === 'varkald' && p === SEAT && first) { if (F.back !== undefined) { F.twice = S.t; burns(S, p, ev); } F.came = S.t; announce(S, ev, words(S, h, S.flags.ulric_dead || S.flags.ulric_jailed ? SAY.comesHeir : SAY.comes, { p }), 'bad', 'attack', 'war'); }
       struck = !!march(S, a.id, p, ev, wall && (p === SEAT || armyMV(S, a) < N.attack * d) ? 'siege' : undefined);
       if (struck) { delete F.aim; seen(S); }
       continue;
@@ -171,7 +177,9 @@ const camp = S => {
   const l = armiesOf(S, 'player').filter(a => S.prov[a.at].owner === 'player').sort((a, b) => armyMV(S, b) - armyMV(S, a))[0];
   return l ? l.at : S.prov[SEAT].owner === 'player' ? SEAT : heldIds(S)[0] || null;
 };
-// An ally or a vassal answers your call: three of its companies come and stand with your army, and it harries the enemy at home.
+// how many of its companies an ally can send: every army keeps one
+export const aidOf = (S, h) => Math.min(N.aid, armies(S, h).reduce((n, a) => n + Math.max(0, a.units.length - 1), 0));
+// An ally or a vassal answers your call: up to three of its companies come and stand with your army, and it harries the enemy at home.
 export function sendAid(S, h, foe) {
   const x = S.houses[h], units = [], l = armies(S, h).sort((a, b) => b.units.length - a.units.length);
   x.flags.called = foe;

@@ -1,6 +1,7 @@
 // Every promise a ruler can make. The rules that swear, watch and settle them are in js/engine/oaths.js.
 //   to       whom it is sworn to: an estate id or a house id
 //   text     the words sworn, as they appear in the Oath Ledger
+//   about    what it asks, in plain words, for the one who is about to swear it
 //   term     seasons until it is judged; 'reckoning' = judged by its scene in the last act; 'end' = held to the end of the reign
 //   at       instead of term: the season index it is judged in
 //   mark(S)  a number noted when the oath is sworn, kept on the oath as o.mark and handed back to check
@@ -29,6 +30,7 @@ const noEmber = (S, o) => {
 
 oath({
   id: 'vow_shield', to: 'commons', title: 'Shield of the smallfolk', text: 'No one under my crown will starve.',
+  about: 'It is judged when the game ends, in about nine years: the Commons must be at 50 or more. If your people go hungry twice before that, it is broken.',
   term: 'reckoning', due: 'due_shield',
   mark: S => (S.stats && S.stats.hunger) || 0,
   check: (S, o) => {
@@ -40,6 +42,7 @@ oath({
 });
 oath({
   id: 'vow_restorer', to: 'lords', title: 'Restorer of the March', text: 'The March will be whole again, and I will hold every acre of it.',
+  about: 'It is judged when the game ends, in about nine years: you must hold six towns, one of them Tollgate, and not have lost Harrowdale or Lastlight.',
   term: 'reckoning', due: 'due_restorer',
   check: S => {
     const h = held(S), toll = h.indexOf('tollgate') >= 0, lost = ['harrowdale', 'lastlight'].filter(p => h.indexOf(p) < 0), ok = h.length >= 6 && toll && !lost.length;
@@ -51,6 +54,7 @@ oath({
 });
 oath({
   id: 'vow_keeper', to: 'keepers', title: 'Keeper of the fire', text: 'The fire will not go out under me.',
+  about: 'It is judged when the game ends, in about nine years: the fire under Cinderfell must still burn, and four of your towns must have a shrine.',
   term: 'reckoning', due: 'due_keeper',
   check: S => {
     const seat = S.prov && S.prov.cinderfell, n = held(S).filter(id => S.prov[id].b && S.prov[id].b.shrine).length;
@@ -61,6 +65,7 @@ oath({
 });
 oath({
   id: 'debt_merrow', to: 'merrow', title: 'The bank paid in full', text: 'Every coin my father owed, before the Feast of Embers.',
+  about: 'You must pay back everything you owe the bank before the autumn of Year 3.',
   at: 10, early: true, due: 'bank_date',
   mark: S => (S.debt && S.debt.owed) || 0,
   check: (S, o) => {
@@ -71,21 +76,25 @@ oath({
 });
 oath({
   id: 'cold_year', to: 'hollin', title: 'A year without the fire', text: 'I will draw no Ember until the winter after this one.',
+  about: 'You may spend no Ember for four seasons.',
   term: 4, mark: spent, check: noEmber,
   kept: [{ rel: 20, house: 'hollin' }, { honor: 5 }], broken: [{ rel: -25, house: 'hollin' }, { honor: -8 }],
 });
 oath({
   id: 'stag_oath', to: 'hollin', title: 'The stag oath', text: 'Four seasons without the fire, and then we are kin.',
+  about: 'You may spend no Ember for four seasons. Then Hollin will be your ally.',
   term: 4, mark: spent, check: noEmber,
   kept: [{ ally: 'hollin' }, { rel: 20, house: 'hollin' }, { honor: 6 }], broken: [{ rel: -35, house: 'hollin' }, { honor: -10 }],
 });
 oath({
   id: 'cold_crown', to: 'commons', title: 'The cold crown', text: 'I will not draw on it again. Not once, not for anyone.',
+  about: 'You may never spend Ember again.',
   term: 'end', mark: spent, check: noEmber,
   kept: [{ honor: 10 }], broken: [{ honor: -14 }, { commons: -10 }, { rel: -20, house: 'hollin' }],
 });
 oath({
   id: 'veterans_land', to: 'commons', title: 'Land for the men of Eskarne', text: 'Every one of you will have ground of your own.',
+  about: 'You must hold five towns within two years, to have land to give away.',
   term: 8, early: true,
   check: S => {
     const n = held(S).length;
@@ -95,6 +104,7 @@ oath({
 });
 oath({
   id: 'two_crowns', to: 'dravane', title: 'The oath of two crowns', text: 'Her enemies are mine, and my road is hers.',
+  about: 'You may never go to war with Queen Seraphine. Once, she will call on you for help.',
   term: 'end',
   check: S => {
     const d = S.houses && S.houses.dravane;

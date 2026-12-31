@@ -129,6 +129,10 @@ function sendHome(S) {
   });
 }
 
+// A town that was lost this morning, or given up: whoever came about it goes home too.
+on('conquest', (S, c) => { if (S.court && c.from === 'player') sendHome(S); });
+on('abandoned', S => { if (S.court) sendHome(S); });
+
 // ---------------------------------------------------------------------------------------- effects the court owns
 // what a follow-up remembers of the answer that caused it
 const carry = (S, ctx) => {
@@ -254,7 +258,9 @@ export function foresee(S, list, ctx) {
 const LINE = 'A line in your ledger', OF = ['', '', 'Two', 'Three', 'Four', 'Five'];
 function counted(chips) {
   const n = chips.filter(c => c.text === LINE).length;
-  return chips.filter((c, i) => chips.findIndex(x => x.text === c.text) === i).map(c => (c.text === LINE && n > 1 ? Object.assign({}, c, { text: (OF[n] || String(n)) + ' lines in your ledger' }) : c));
+  const SUM = /^(.+) ([+-])(\d+)$/, sum = {}, part = c => { const m = SUM.exec(c.text); return m ? { k: m[1], n: Number(m[2] + m[3]) } : null; };
+  for (const c of chips) { const p = part(c); if (p) sum[p.k] = (sum[p.k] || 0) + p.n; }
+  return chips.filter((c, i) => { const p = part(c); return chips.findIndex(x => (p ? (part(x) || {}).k === p.k : x.text === c.text)) === i; }).map(c => { const p = part(c); return p && sum[p.k] !== p.n ? Object.assign({}, c, { text: p.k + ' ' + (sum[p.k] < 0 ? '-' : '+') + Math.abs(sum[p.k]), tone: c.tone === 'neutral' || !sum[p.k] ? 'neutral' : sum[p.k] > 0 ? 'good' : 'bad' }) : c; }).map(c => (c.text === LINE && n > 1 ? Object.assign({}, c, { text: (OF[n] || String(n)) + ' lines in your ledger' }) : c));
 }
 const option = (d, k) => (d ? d.options.filter(o => o.id === k)[0] : null);
 action('answer', {

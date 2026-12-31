@@ -1,6 +1,6 @@
 // The date, the number, and how ready the realm is (systems.md 8.6, 8.7). Pure.
 import { clamp } from '../core.js';
-import { SEAT } from '../data/provinces.js';
+import { PROVINCES, SEAT } from '../data/provinces.js';
 import { HOUSES } from '../data/ids.js';
 import { COUNT, HOST, READY, LABELS } from '../data/north.js';
 import { HOLLOWED_MV } from '../data/units.js';
@@ -45,8 +45,9 @@ export function readyLines(S) {
     folk: (with_.length ? cap1(list(with_.map(lower))) + ' stand with you.' + (not.length ? ' ' + cap1(list(not.map(lower))) + ' may not.' : '') : 'Nobody has promised to stand with you.') + (south ? ' Those you brought south are here too.' : ''),
     allies: friends.length ? cap1(list(friends.map(h => HOUSE[h].name))) + (friends.length > 1 ? ' have' : ' has') + ' sworn to come.' + (friends.length > HOST.friends ? ' The roads will bring you ' + num(HOST.friends) + ' of them in time.' : '') : 'No house has sworn to come.',
   };
+  const higher = [['lastlight', 'Lastlight'], [SEAT, 'Cinderfell']].filter(x => own(x[0]) && tower(x[0]) < 3 && (tower(x[0]) || Object.keys(P(x[0]).b).length < PROVINCES[x[0]].slots)).map(x => x[1]);
   const more = {
-    walls: C < 3 ? 'Raise the walls of Cinderfell.' : own('lastlight') && L < 3 ? 'Raise the walls of Lastlight.' : watch < 6 ? 'Build the watchtowers higher at ' + (own('lastlight') ? 'Lastlight and ' : '') + 'Cinderfell.' : watch + ward < 10 ? 'Set Wardstones, or finish the Ash Watch.' : own('harrowdale') && H < 2 ? 'Raise the walls of Harrowdale.' : 'What you decide at court can still add to this.',
+    walls: C < 3 ? 'Raise the walls of Cinderfell.' : own('lastlight') && L < 3 ? 'Raise the walls of Lastlight.' : watch < 6 && higher.length ? 'Build the watchtower' + (higher.length > 1 ? 's' : '') + ' higher at ' + list(higher) + '.' : watch + ward < 10 ? 'Set Wardstones, or finish the Ash Watch.' : own('harrowdale') && H < 2 ? 'Raise the walls of Harrowdale.' : 'What you decide at court can still add to this.',
     grain: cap1(num(COUNT.bread)) + ' seasons of bread would fill this. The Exchange can still find some, at a price.', host: 'Raise companies, fill their ranks, hire captains, or find an ally.',
     folk: half.length ? 'Bring ' + list(half.map(lower)) + ' to ' + COUNT.heart[1] + '.' : 'What you decide at court can still add to this.', allies: 'A pact that holds can become an alliance.',
   };

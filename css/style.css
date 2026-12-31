@@ -9,10 +9,17 @@ html {
   height: 100%; font: var(--type-body); color: var(--ink-1); background: var(--void);
   font-variant-numeric: var(--nums-ui); font-kerning: normal; font-synthesis: none;
   -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-font-smoothing: antialiased;
-  -webkit-tap-highlight-color: transparent;
+  -webkit-tap-highlight-color: transparent; overscroll-behavior: none;
 }
 body { position: fixed; inset: 0; margin: 0; overflow: hidden; overscroll-behavior: none; touch-action: manipulation;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* An iPhone from iOS 26 on gives a home-screen app a window that is too short by the status bar, and the whole screen as soon as the root is
+   taller than that (js/ui/fit.js). The cap keeps a phone that measures well from scrolling. What body hides would count as hidden for the
+   window too, so here it hides nothing. (anchor-name: older iPhones do not know it, and do not have the fault.) */
+@supports (anchor-name: --a) {
+  @media (display-mode: standalone), (display-mode: fullscreen) { html { min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px))); } body { overflow: visible; } }
+  html.alone { min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px))); } html.alone body { overflow: visible; }
+}
 h1, h2, h3, p { margin: 0; }
 h1, h2, h3 { font: var(--type-title-m); letter-spacing: var(--track-title); font-weight: 400; }
 button, input, textarea { font: inherit; color: inherit; letter-spacing: inherit; border: 0; background: none; padding: 0; margin: 0; border-radius: 0; -webkit-appearance: none; appearance: none; }
@@ -32,7 +39,7 @@ canvas { touch-action: none; }
 .centre { text-align: center; }
 
 /* ---------- The stage ---------- */
-#stage { position: relative; width: min(100vw, 430px); height: 100vh; height: 100dvh; margin: 0 auto; overflow: hidden; background: var(--stone-0); isolation: isolate;
+#stage { position: relative; width: min(100vw, 430px); height: 100%; margin: 0 auto; overflow: hidden; background: var(--stone-0); isolation: isolate;
   --gap: 8px; --foot-pad: 12px; --button: var(--tap-primary); --tabs: var(--bar-tab); --strip: 64px; --bar: calc(var(--safe-top) + var(--bar-top)); }
 #stage.narrow { --gap: 6px; }
 #stage.short { --button: 44px; --tabs: 50px; --strip: 48px; --foot-pad: 10px; }
@@ -314,6 +321,8 @@ input:focus, textarea:focus { outline: none; box-shadow: var(--well), inset 0 0 
 .card-ask { position: absolute; top: 0; right: 2px; z-index: 3; color: var(--ink-1); }
 .card-ask svg { filter: drop-shadow(0 1px 3px var(--void)); }
 .card-count.beside { right: 48px; }
+/* the words have grown up to the top edge: the name stands clear of the question mark, and the count gives way (the tab bar carries it) */
+.risen .card-count { display: none; } .risen .card-ask ~ .block .card-head { padding-right: 30px; }
 /* The words stand at the foot and grow upward; what is left over is the picture's. */
 .block { position: relative; z-index: 1; margin-top: auto; flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; background: var(--scrim-card); }
 .read { flex: 0 1 auto; min-height: 96px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 48px var(--gutter) 12px; scrollbar-width: none; }
@@ -374,7 +383,6 @@ input:focus, textarea:focus { outline: none; box-shadow: var(--well), inset 0 0 
 .crowd .read { padding-top: 22px; }
 .crowd .card-names h1 { font-size: 1.1875rem; }
 .crowd .card-seal svg { width: 36px; height: 36px; }
-.crowd .ribbon span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .crowd .option:not(.on) { min-height: 50px; padding-top: 5px; padding-bottom: 5px; }
 .answers.more-below { -webkit-mask-image: linear-gradient(0deg, transparent 0, #000 30px); mask-image: linear-gradient(0deg, transparent 0, #000 30px); }
 

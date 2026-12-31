@@ -22,7 +22,7 @@ init(405, 'oaths', S => { S.oaths = []; });
 
 effect('oath', {
   valid: valid('oath'),
-  describe: (S, e) => (OATHS[e.oath] ? { text: 'Oath: ' + OATHS[e.oath].title, tone: 'oath', icon: 'oath' } : null),
+  describe: (S, e) => (OATHS[e.oath] ? { text: 'Oath: ' + OATHS[e.oath].title, tone: 'oath', icon: 'oath', about: OATHS[e.oath].about } : null),
   apply(S, e, ctx, ev) {
     const d = OATHS[e.oath];
     if (!d || openOath(S, e.oath)) return;

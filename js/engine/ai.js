@@ -41,8 +41,9 @@ step(500, 'powers', (S, ev) => {
   if (s === 2) reavers(S, ev);
   for (const h of living(S)) raiseMen(S, h);
   look(S, ev);
-  somethingHappens(S, ev);
 });
+// after the mist and the marches of the season: nobody is told of a house that has just lost its last land
+step(710, 'doings', (S, ev) => { if (!S.over && S.houses && S.armies) somethingHappens(S, ev); });
 
 // ---------------------------------------------------------------------------------------- promises, moods, hosts
 function promises(S, ev) {
@@ -228,6 +229,7 @@ function somethingHappens(S, ev) {
     const x = S.houses[d.h];
     if (!free(d.h) || d.h === D.who || (D.seen[d.id] !== undefined && S.t - D.seen[d.id] < N.again)) return false;
     if (d.feud && (!free(d.feud.with) || st(d.h) === 'vassal' || st(d.feud.with) === 'vassal' || S.t + d.feud.for >= FRONT.from - 1 && S.t < FRONT.from && d.h === 'dravane')) return false;
+    if (d.at && S.prov[d.at].owner !== d.h) return false;
     if (d.wish && (x.flags.wish || (d.wish === 'friend' && st(d.h) !== 'peace') || (d.wish === 'gift' && x.giftT !== null && S.t + 1 - x.giftT < 4))) return false;
     return !d.when || d.when(S, x, st);
   };

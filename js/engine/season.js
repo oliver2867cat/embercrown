@@ -50,8 +50,9 @@ step(800, 'advance', (S, ev) => {
   if (over) { endReign(S, over, ev); return; }
   const r = rankOf(S).rank;
   if (r > S.rank) {
-    for (let n = S.rank + 1; n <= r; n++) chron(S, 'You became ' + RANKS[n].title + '.', 'event');
-    raise(S, 'new_crown', { n: r }, true, ev);
+    const top = Math.max(S.topRank || 0, S.rank || 0);                 // a reign begun before topRank was kept knows only its rank
+    for (let n = top + 1; n <= r; n++) chron(S, 'You became ' + RANKS[n].title + '.', 'event');
+    if (r > top) { S.topRank = r; raise(S, 'new_crown', { n: r }, true, ev); } else tell(ev, 'You hold enough land again to be ' + RANKS[r].title + '.', 'good', 'crown');
   } else if (r < S.rank) tell(ev, 'You no longer hold enough land to be ' + RANKS[S.rank].title + '.', 'bad', 'crown');
   S.rank = r;
   if (bankCallDue(S)) raise(S, 'bank_call', { n: bankCallAmount(S) }, true, ev);

@@ -1,7 +1,7 @@
 // Act II, the Rising Flame: a larger map, a restless sister, a queen, a holy man, and people carrying doors.
 // The turn itself (the tally, the rake, the tomb) is in spine.js; the north is in north.js. Spoilers throughout.
 import { decision, wall } from '../events.js';
-import { home, bond, flag, who, chose, seen, status, revealed, winter, owns } from '../data/storylib.js';
+import { home, bond, flag, who, chose, marketFull, seen, status, revealed, winter, owns } from '../data/storylib.js';
 
 const thessaly = S => who(S, 'warden') === 'thessaly';
 const there = (S, h) => !!status(S, h);                          // the house still exists
@@ -291,7 +291,7 @@ decision({
     { id: 'teach', label: 'Have her tell everyone', hint: 'The Keepers have never recommended company.',
       effects: [{ commons: 6 }, { unrest: -4, p: 'all' }, { keepers: -4 }, { grey: -4 }], hidden: [{ flag: 'doors_taught' }],
       outcome: `She goes from town to town with a boy and a door. She stands it up in the market and tells them what it was for. That winter there are five in every bed, and in the autumn a remarkable number of babies.` },
-    { id: 'inn', label: 'Give her an inn', hint: 'There is one going, on the north road.',
+    { id: 'inn', label: 'Give her an inn', hint: 'There is one going, on the north road.', req: marketFull,
       effects: [{ gold: -30, scale: true }, { grant: 'market', p: 'seat' }, { commons: 3 }], hidden: [{ flag: 'doors_inn' }],
       outcome: `She hangs her own door on it. It doesn't fit. There is a gap at the top that you can see the lamplight through from a mile away, and she says to leave it.` },
   ],

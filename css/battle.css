@@ -130,6 +130,7 @@
 .bt-tool.bt-all { display: none; width: auto; padding: 0 10px; font: var(--type-ui); }
 .bt-tool.bt-all.answer { box-shadow: inset 0 0 0 1.5px var(--gold-400), 0 0 12px rgba(224, 191, 115, 0.35); color: var(--gold-300); }
 .bt.first .bt-all, .bt.plain .bt-all { display: flex; }
+.bt.early .bt-all { display: none; }                      /* the very first battle: four orders are enough */
 .bt.plain .bt-orders.powers, .bt.plain .bt-ember, .bt.first .bt-order.later { display: none; }
 .bt.first .bt-orders:not(.powers), .drake .bt-orders.powers { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .drake .powers .bt-word1 svg { display: none; }                    /* four to a row leave no room for a sign */
@@ -253,6 +254,7 @@
 .ba-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) 48px 40px 46px; align-items: center; gap: 4px; min-height: 28px; font: var(--type-ui); color: var(--ink-1); text-align: right; }
 .ba-row + .ba-row { box-shadow: 0 -1px 0 var(--line-1); }
 .ba-row b { font: var(--type-ui); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.narrow .ba-row b { white-space: normal; line-height: 1.2; }
 .ba-row b small { font: var(--type-small); color: var(--ink-3); }
 .ba-row > svg { color: var(--ember-300); }
 .ba-head { min-height: 20px; font: var(--type-small); color: var(--ink-3); }

@@ -54,7 +54,7 @@ function raising(h) {
   return why ? '<p class="host-note">' + icon('info', { size: 18 }) + '<span>' + esc(why) + '</span></p>' : '';
 }
 screen({
-  id: 'host', title: 'Host', icon: 'host',
+  id: 'host', title: 'Army', icon: 'host',
   badge() { return (S.armies || []).some(a => a.owner !== 'player' && S.prov[a.at] && S.prov[a.at].owner === 'player' && (army(a.id) || {}).foe) ? { dot: true } : null; },
   render() {
     const h = H(), l = near();

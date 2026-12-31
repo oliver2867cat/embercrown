@@ -6,6 +6,8 @@
 //        { why: 'Not enough gold.' } draws the control as unable to act: a tap shakes it and gives the reason.
 import { icon, sigil, estate, seal, unitGlyph } from './icons.js';
 import { calm, grow } from './fx.js';
+import { plainly, shown, hidden } from './signs.js';
+import { marked } from './words.js';
 
 export { icon, sigil, estate, seal, unitGlyph };
 
@@ -75,7 +77,7 @@ export function mark(name, size) {
 }
 const TONES = { good: 1, bad: 1, warn: 1, oath: 1 };
 export const chip = c => '<span class="' + cx('chip', TONES[c.tone] && c.tone, c.dash && 'dash') + '">' + mark(c.icon) + '<span>' + say(c.text) + '</span></span>';
-export const moreChip = () => '<span class="chip dash later" title="More will come of this">' + icon('hourglass', { size: 16, title: 'More will come of this' }) + '<span>later</span></span>';
+export const moreChip = () => '<span class="chip dash later" title="More will come of this">' + icon('hourglass', { size: 16, title: 'More will come of this' }) + '<span>more later</span></span>';
 // On a closed answer the oaths take one short chip; which oath it is stands there in full once the answer is opened.
 export function brief(list) {
   const is = c => c.icon === 'oath' || c.icon === 'oaths', l = list || [], n = l.filter(is).length;
@@ -98,7 +100,7 @@ export function chips(list, o) {
 // One effect to a line, in full words
 export function effectRows(list, more) {
   const times = {}, once = (list || []).filter(c => { times[c.text] = (times[c.text] || 0) + 1; return times[c.text] === 1; });
-  return sortChips(once.map(c => (times[c.text] > 1 ? Object.assign({}, c, { text: /^A line /.test(c.text) ? countWord(times[c.text]) + ' lines ' + c.text.slice(7) : c.text + ', ' + ['', '', 'twice', 'three times'][times[c.text]] || times[c.text] + ' times' }) : c))).map(c => '<span class="' + cx('effect', TONES[c.tone] && c.tone) + '">' + mark(c.icon, 18) + '<span class="effect-text">' + say(c.text) + '</span>' +
+  return sortChips(once.map(c => (times[c.text] > 1 ? Object.assign({}, c, { text: /^A line /.test(c.text) ? countWord(times[c.text]) + ' lines ' + c.text.slice(7) : c.text + ', ' + ['', '', 'twice', 'three times'][times[c.text]] || times[c.text] + ' times' }) : c))).map(c => '<span class="' + cx('effect', TONES[c.tone] && c.tone, plainly(c) && 'told') + '">' + mark(c.icon, 18) + '<span class="effect-text">' + say(c.text) + (plainly(c) ? '<span class="effect-why">' + say(plainly(c)) + '</span>' : '') + '</span>' +
     (c.unseen ? '<span class="unseen">unforeseen</span>' : '') + '</span>').join('') +
     (more ? '<span class="effect more">' + icon('hourglass', { size: 18 }) + '<span class="effect-text">More will come of this.</span></span>' : '');
 }
@@ -178,7 +180,7 @@ export const field = o => '<div class="field"><label for="' + esc(o.id) + '">' +
 // Pictures. Each lies over a dark gradient in the same tones, so a picture that is late or missing is only darker.
 export const SCENE_FOCUS = { title: 0.30, hall: 0.46, council: 0.34, hearth: 0.42, village: 0.48, burning: 0.40, field: 0.42,
   snow: 0.37, shrine: 0.44, harbour: 0.31, feast: 0.45, crypt: 0.44, waste: 0.44, ruin: 0.44, drake: 0.28, dawn: 0.40,
-  ashes: 0.45, kitchen: 0.44, window: 0.40, wall: 0.42 };
+  ashes: 0.45, kitchen: 0.44, window: 0.40, wall: 0.42, march: 0.5 };
 const SCENE_FALLBACK = { crypt: 'hall', drake: 'field', kitchen: 'village', window: 'hall', wall: 'field' };
 const SCENE_MOTES = { title: 'sparks', hearth: 'sparks', burning: 'sparks', feast: 'sparks', council: 'sparks', kitchen: 'sparks', waste: 'ash', ashes: 'ash', ruin: 'ash' };
 const SCENE_WARM = { hearth: 1, burning: 1, council: 1, feast: 1, kitchen: 1, hall: 1 };
@@ -226,11 +228,11 @@ export function watchPictures(doc) {
 // o.after is ready HTML that scrolls with the words; o.answers stays above the foot.
 export function stageCard(o) {
   return '<article class="' + cx('stagecard', o.cls) + '" aria-label="' + esc(o.title) + '"><div class="backdrop">' + art(o.scene, { look: o.look }) + '</div>' +
-    (o.count ? '<p class="card-count' + (o.asks ? ' beside' : '') + '">' + esc(o.count) + '</p>' : '') + (o.asks ? iconBtn({ icon: 'info', label: 'What the signs mean', u: 'sheet:help:' + o.asks, cls: 'card-ask' }) : '') +
+    (o.count ? '<p class="card-count' + (o.asks ? ' beside' : '') + '">' + esc(o.count) + '</p>' : '') + (o.asks ? iconBtn({ icon: 'info', label: 'What this means', u: 'sheet:' + o.asks, cls: 'card-ask' }) : '') +
     '<div class="block"><div class="read"><header class="card-head">' + (o.mark ? '<span class="card-seal">' + o.mark + '</span>' : '') +
     '<div class="card-names"><h1>' + say(o.title) + '</h1>' + (o.who ? '<p class="card-who">' + say(o.who) + '</p>' : '') + '</div>' + (o.aside || '') + '</header>' +
     (o.ribbon ? '<p class="ribbon">' + icon('chevron-right', { size: 16 }) + '<span>' + say(o.ribbon) + '</span></p>' : '') +
-    '<div class="prose">' + para(o.text) + '</div>' + (o.after || '') + '</div>' + (o.answers || '') + '</div>' + o.foot + '</article>';
+    '<div class="prose">' + marked(para(o.text), o.name) + '</div>' + (o.after || '') + '</div>' + (o.tip ? '<p class="tip">' + icon('info', { size: 16 }) + '<span>' + say(o.tip) + '</span></p>' : '') + (o.answers || '') + '</div>' + o.foot + '</article>';
 }
 
 export function causeLine(c) {
@@ -239,13 +241,13 @@ export function causeLine(c) {
   return c.line || 'Because you chose \u201C' + c.took + '\u201D' + (c.when ? ' in ' + c.when.charAt(0).toLowerCase() + c.when.slice(1) : '') + '.';
 }
 function option(op, pick, many) {
-  const on = op.id === pick, urged = op.urged || [];
+  const on = op.id === pick, urged = op.urged || [], list = shown(op.chips), more = op.more && !hidden(), warn = hidden() ? [] : op.warn || [];
   return '<button type="button" class="' + cx('option', on && 'on', op.off && 'off', pick && !on && 'aside') + '" role="radio" aria-checked="' + on + '" data-u="pick:' + esc(op.id) + '">' +
     '<span class="opt-head"><span class="opt-label">' + say(op.label) + '</span><span class="opt-seals">' + urged.map(u => speaker(u.seat, { size: 28, title: u.name })).join('') + '</span></span>' +
     (op.off ? '<span class="opt-reason">' + icon('lock', { size: 16 }) + '<span>' + say(op.off) + '</span></span>' : '') + (op.hint ? '<span class="opt-hint">' + say(op.hint) + '</span>' : '') +
-    chips(brief(op.chips), { rows: many ? 1 : 2, more: op.more }) +
-    '<span class="opt-open">' + effectRows(op.chips, op.more) +
-    (op.warn || []).map(w => '<span class="' + cx('opt-warn', w.tone) + '">' + icon(w.tone === 'good' ? 'info' : 'warning', { size: 18 }) + '<span>' + say(w.text) + '</span></span>').join('') +
+    chips(brief(list), { rows: many ? 1 : 2, more }) +
+    '<span class="opt-open">' + effectRows(list, more) + (hidden() ? '<span class="effect more">' + icon('spy', { size: 18 }) + '<span class="effect-text">' + (list.length ? 'What else it brings, you will see.' : 'What it brings, you will see.') + '</span></span>' : '') +
+    warn.map(w => '<span class="' + cx('opt-warn', w.tone) + '">' + icon(w.tone === 'good' ? 'info' : 'warning', { size: 18 }) + '<span>' + say(w.text) + '</span></span>').join('') +
     urged.map(u => '<span class="opt-said">' + speaker(u.seat, { size: 28 }) + '<span><q>' + say(u.text) + '</q><span class="opt-by">' + esc(u.name) + '</span></span></span>').join('') +
     '</span></button>';
 }
@@ -259,7 +261,7 @@ function decisionFoot(d, pick) {
 export function decisionCard(d, o) {
   const opt = o || {}, many = d.options.length > 3;
   return stageCard({
-    cls: cx('decision', 'n' + d.options.length, opt.pick && 'picked'), title: d.title, scene: d.scene, look: opt.look, count: opt.count, asks: 'choices', who: d.speakerName,
+    cls: cx('decision', 'n' + d.options.length, opt.pick && 'picked'), title: d.title, scene: d.scene, look: opt.look, count: opt.count, asks: opt.asks || 'explain', name: opt.name, tip: opt.tip, who: d.speakerName,
     mark: speaker(d.speaker, { size: 44, charge: opt.charge }), ribbon: causeLine(d.cause), text: d.text, foot: decisionFoot(d, opt.pick),
     answers: '<div class="answers" role="radiogroup" aria-label="Your answer">' + d.options.map(op => option(op, opt.pick, many)).join('') + '</div>',
   });
@@ -288,7 +290,7 @@ export function choose(card, d, pick) {
 export function outcomeCard(o, opt) {
   const list = o.chips || [];
   return stageCard({
-    cls: 'outcome', title: o.title, scene: o.scene, look: opt.look, who: o.said, mark: speaker(o.speaker, { size: 44, charge: opt.charge }),
+    cls: 'outcome', name: opt.name, title: o.title, scene: o.scene, look: opt.look, who: o.said, mark: speaker(o.speaker, { size: 44, charge: opt.charge }),
     aside: '<span class="card-stamp">' + seal('crown', { size: 44, charge: opt.charge }) + '</span>', text: o.text,
     after: list.length || o.more ? '<div class="changed">' + (list.length ? '<h2 class="section-title">What changed</h2>' : '') + effectRows(list, o.more) + '</div>' : '',
     foot: foot({ right: btn(Object.assign({ kind: 'primary', label: 'Back to the realm', a: { type: 'outcome.ok' } }, opt.next)) }),
@@ -325,11 +327,13 @@ export function settle(root) {
     const block = card.querySelector('.block'), read = card.querySelector('.read'), pic = card.querySelector('.art');
     // Room is found in steps: reading text one size down when it crowds the picture, then the hints fold away when
     // the words would otherwise have to scroll (a chosen answer always shows its own).
-    card.classList.remove('close', 'tight', 'crowd', 'crush');
+    card.classList.remove('close', 'tight', 'crowd', 'crush', 'risen');
     if (block.offsetTop < 170) card.classList.add('close');
     if (read.scrollHeight > read.clientHeight + 1) card.classList.add('tight');
     if (read.scrollHeight > read.clientHeight + 1 && read.clientHeight < 230) card.classList.add('crowd');
     if (card.classList.contains('decision') && read.scrollHeight > read.clientHeight + 1) card.classList.add('crowd', 'crush');
+    const head = card.querySelector('.card-head');
+    if (head && block.offsetTop + head.offsetTop < 40) card.classList.add('risen');
     const width = card.clientWidth, H = width * 4 / 3, clear = block.offsetTop + 28;
     const focus = parseFloat(pic.style.getPropertyValue('--focus')) / 100;
     pic.style.transform = 'translate3d(0,' + Math.min(0, Math.round(clear / 2 - focus * H)) + 'px,0)';

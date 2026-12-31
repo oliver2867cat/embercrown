@@ -197,7 +197,7 @@ export class Host {
       if (this.cheer === c.side && !rout && !slow && !m.engine && (t * 0.9 + m.ph * 3) % 1.6 < 0.75) pose = POSE.raise;
       if (this.calm && !walking && !u.fighting) jab = 0;
       if (walking && !this.calm) lift = Math.abs(Math.sin(beat * Math.PI)) * (horse ? 2.6 : slow ? 0.6 : 1.3) * k;
-      m.k = k; m.lift = lift; m.jab = jab;
+      m.k = k; m.lift = lift; m.jab = jab; m.out = rout && c.side === 1 && m.y < V.y(101);      // over the edge of the field, and gone
       m.col = pose; m.row = ((c.side === 0) === turned ? 3 : 0) + m.v;
       m.im = this.sheet(m.engine ? 'engine' : c.type, c.side);
       mx += m.x; my += m.y;
@@ -223,7 +223,7 @@ export class Host {
     for (const m of c.men) { const p = power * (0.4 + this.r()) * (only && m.sl > only ? 0.4 : 1); m.iy += dir * p; m.ix += (this.r() - 0.5) * p * 0.9; }
   }
   collect(items) {
-    for (const c of this.list) for (const m of c.men) items.push(m);
+    for (const c of this.list) for (const m of c.men) if (!m.out) items.push(m);
     for (const f of this.falls) items.push(f);
   }
   draw(g, m) {

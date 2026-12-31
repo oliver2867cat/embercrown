@@ -19,7 +19,7 @@ export function hudHtml(info, who, o) {
     '<span class="bt-l3"><span>Courage</span><span class="bt-m"><i></i></span></span><span class="bt-l4"><span class="bt-state"></span><i class="bt-here">' + icon('host', { size: 16, title: 'Your commander stands here' }) + '</i></span></button>';
   const order = k => '<button type="button" class="bt-order' + (ORDERS.indexOf(k) < 0 ? ' power' : '') + (LATER[k] ? ' later' : '') + '" data-o="' + k + '" data-u="bt:order:' + k + '"><i class="bt-cool"></i><span class="bt-word1">' + icon(k, { size: 18 }) + '<span></span></span><span class="bt-cost"></span></button>';
   const drake = !!info.sides[0].drake;
-  return '<section class="bt' + (know.all ? '' : ' first') + (know.powers ? '' : ' plain') + (drake ? ' drake' : '') + (info.kind === 'stand' ? ' stand' : '') + '" style="--foe:var(--house-' + house + ')" aria-label="The battle"><header class="bt-top">' + sigil('player', { size: 28, charge: o.charge }) + force(0) +
+  return '<section class="bt' + (!know.fought && info.kind !== 'stand' ? ' early' : '') + (know.all ? '' : ' first') + (know.powers ? '' : ' plain') + (drake ? ' drake' : '') + (info.kind === 'stand' ? ' stand' : '') + '" style="--foe:var(--house-' + house + ')" aria-label="The battle"><header class="bt-top">' + sigil('player', { size: 28, charge: o.charge }) + force(0) +
     btn({ kind: 'quiet', label: info.mortal ? 'Captains' : 'Retreat', u: 'bt:leave', cls: 'bt-leave' }) + force(1) + sigil(who.foe === 'none' ? 'unknown' : who.foe, { size: 28 }) + '</header>' +
     '<div class="bt-field"><canvas aria-hidden="true"></canvas><div class="bt-tide" hidden><p></p><div class="bt-friends"></div></div><div class="bt-end" aria-live="assertive"></div></div>' +
     '<div class="bt-hud"><div class="bt-tick"><div class="bt-low"><div class="bt-veil"><p></p>' + btn({ label: 'Leave it to the captains', u: 'bt:captains', cls: 'bt-hand' }) + '</div><button type="button" class="bt-ticker" data-u="bt:look"><svg class="bt-ring" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="14"/><circle class="run" cx="17" cy="17" r="14" stroke-dasharray="' + RING.toFixed(1) + '"/><text x="17" y="22"></text></svg><span class="bt-says" role="status"><b></b><span></span></span></button></div></div>' +
@@ -63,7 +63,7 @@ export function paint(P, info, ord, ui) {
     cls(c.ours, 'top', m > t * 1.15); cls(c.theirs, 'top', t > m * 1.15);
     style(c.h, 'transform', x(!f ? 0 : f.heart === null ? 1 : f.heart)); cls(c.h, 'low', !!f && f.heart !== null && f.heart < 0.3);
     const line = info.lines ? info.lines[l] : 0, lost = line === 2 && !m;
-    text(c.state, lost ? 'lost' : !f && !m ? 'no one there' : line === 1 && (state === 'holding' || state === 'steady') ? 'in town' : state); cls(c.el, 'gone', lost); cls(c.state, 'hot', state === 'holding' || state === 'charging' || state === 'pressing');
+    text(c.state, lost ? 'lost' : !f && !m ? (t ? 'no one there' : 'all clear') : line === 1 && (state === 'holding' || state === 'steady') ? 'in town' : state); cls(c.el, 'gone', lost); cls(c.state, 'hot', state === 'holding' || state === 'charging' || state === 'pressing');
     attr(c.el, 'aria-label', L.name + ': ' + (f ? f.name + ', ' + f.men + ' men, ' + state : 'empty') + (b ? '. ' + b.name + ' behind' : '') + '. Strength ' + m + ' against ' + t);
   }
   cls(P.ticker, 'warn', !!w); cls(P.ticker, 'whole', !!w && w.lane === null);

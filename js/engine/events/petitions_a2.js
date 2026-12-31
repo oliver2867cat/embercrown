@@ -398,8 +398,8 @@ decision({
 // ---------------------------------------------------------------------------------------- the finger
 decision({
   id: 'saints_finger', kind: 'petition', act: [1, 2], title: 'First finger, left hand', scene: 'shrine', speaker: 'petitioner', speakerName: 'Keeper Dorrit and Keeper Enoch',
-  when: S => S.t >= 1 && owns(S, 'harrowdale') && !revealed(S),
-  text: `"Hers is off a CHICKEN," says Keeper Enoch. Keeper Dorrit puts Saint Oriel's finger down, in its silver box, and hits him. His own finger of Saint Oriel rolls away under the benches in its glass. Hers is Candle Ford's, and his is Reedwick's. People walk for days to both, with warts. They're both the first finger. They're both off the left hand.`,
+  when: S => S.t >= 4 && owns(S, 'harrowdale') && !revealed(S),
+  text: `Two Keepers each have a shrine, and each shrine has the first finger of Saint Oriel's left hand. "Hers is off a CHICKEN," says Keeper Enoch. Keeper Dorrit puts her finger down, in its silver box, and hits him. His rolls away under the benches in its glass. People walk for days to both, with warts.`,
   options: [
     { id: 'test', label: 'Try them out on warts', hint: 'Twenty people. Ten to a finger.',
       effects: [{ honor: 4 }, { commons: 3 }, { keepers: -6 }],

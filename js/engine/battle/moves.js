@@ -213,9 +213,10 @@ export function answers(B, e, I) {
     for (let a = 0; a < 3; a++) { const f = front(B, e, a); if (f && (f.post !== 'hold' || f.self) && !blocked(B, e, 'hold', a) && heart(f) < low) { low = heart(f); l = a; } }
     return l < 0 ? { list: [], met: true, hint: ANSWER.met } : { list: ['hold'], met: false, hint: ANSWER.allout.hold, lane: l };
   }
-  const f = front(B, e, l), list = [];
+  const f = front(B, e, l), list = [], first = !!(B.sides[1 - e].ai && B.sides[1 - e].ai.only);      // the very first battle: four orders, and no answer that has no button
   let met = false;
   for (const k of wanted(I, f)) {
+    if (first && ['charge', 'hold', 'loose', 'reserve'].indexOf(k) < 0) continue;
     if (SPELLS[k]) { if (B.sides[e].ember >= emberCost(B, e, k, l) && !hard(spellRefusal(B, e, k, l))) list.push(k); continue; }
     if (k === 'hold' && f && f.post === 'hold' && !f.self) { met = true; break; }
     if (k === 'fall' && f && !room(f)) continue;

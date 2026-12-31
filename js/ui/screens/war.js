@@ -90,14 +90,14 @@ function count(work, said) {
     if (!x || !x.odds) return;
     if (x.odds.sure !== false) { answer.key = null; render(); document.querySelectorAll('.odds.weighing').forEach(el => { el.outerHTML = oddsBar(x.odds); }); return; }
     const now = performance.now(), due = now - said > 260;
-    if (due) document.querySelectorAll('.odds.weighing').forEach(el => { el.outerHTML = oddsBar(x.odds); });
+    if (due && !x.odds.early) document.querySelectorAll('.odds.weighing').forEach(el => { el.outerHTML = oddsBar(x.odds); });
     count(work, due ? now : said);
   }, 24);
 }
 const men = p => (S.armies || []).filter(a => a.at === p).map(a => a.id + '.' + a.units.reduce((n, u) => n + u.men + (u.xp || 0) + (u.ready > S.t ? 0.5 : 0), 0)).join();
 const field = (...at) => [S.seed, S.t, at.map(p => p + men(p) + JSON.stringify([S.prov[p].fort, S.prov[p].b, S.prov[p].owner])).join('|')].join('/');
 export function oddsBar(o) {
-  if (!o) return '<div class="odds wait"><p><b>The captains are weighing it</b></p><span class="odds-bar"><i></i></span></div>';
+  if (!o || o.early) return '<div class="odds wait' + (o ? ' weighing' : '') + '"><p><b>The captains are weighing it</b></p><span class="odds-bar"><i></i></span></div>';
   const v = o.percent, w = v >= 95 ? 'Certain victory' : o.word === 'Even odds' || o.word === 'Long odds' ? o.word + ' \u00B7 ' + v + '%' : o.word === 'Hopeless' ? 'Hopeless' : o.word + ' victory \u00B7 ' + v + '%';
   return '<div class="odds ' + (v >= 55 ? 'fair' : v >= 25 ? 'risky' : 'poor') + (o.sure === false ? ' weighing' : '') + '"><p><b>' + w + '</b><span>' + (o.sure === false ? 'they are still counting' : 'if the captains fight it') + '</span></p><span class="odds-bar" role="img" aria-label="' + w + '"><i style="width:' + Math.max(2, v) + '%"></i></span></div>';
 }
@@ -181,8 +181,8 @@ const WAR = {
     const D = defence();
     if (!D) { dispatch({ type: 'defend', i: 0, auto: true }); return; }
     const m = D.modes.filter(x => x.k === how)[0], go = () => dispatch(m.act);
-    if (how === 'lead' || (D.odds.percent >= 55 && !D.fatal)) { go(); return; }
-    dialog({ title: 'Let them fight it without you?', text: 'You will see only how it ended. ' + D.stake, acts: [{ label: 'Let them fight', kind: 'danger', run: go }, { label: 'I will command' }] });
+    if (how === 'lead' || (D.odds.percent >= 55 && !D.odds.early && !D.fatal)) { go(); return; }
+    dialog({ title: 'Let them fight it without you?', text: 'You will see only how it ended. ' + D.stake, acts: [{ label: 'Let them command', kind: 'danger', run: go }, { label: 'I will command' }] });
   },
 };
 command('war', ([verb, ...args]) => { if (S && WAR[verb]) WAR[verb](args); });
@@ -208,7 +208,7 @@ card({
     return stageCard({
       cls: 'defend' + (D.fatal ? ' fatal' : ''), scene: sceneOf(D, x), mark: ownerSigil(D.foe.owner, 44), title: D.title, who: n > 1 ? 'The first of ' + n + ' attacks' : D.ground.name + ' \u00B7 ' + low1(D.weather.name), text: standing(D),
       after: '<div class="defence">' + oddsBar(D.odds) + '<p class="stake' + (D.fatal ? ' bad' : '') + '">' + icon('warning', { size: 18 }) + '<span>' + esc(D.stake) + '</span></p>' + duel(D.mine, D.foe, { mine: 'Yours', foe: D.foe.name, owner: D.foe.owner }) + reckoning(D.foe) + '</div>',
-      foot: foot({ left: btn({ label: 'Let them fight', u: 'war:defend:auto', cls: 'captains' }), right: btn({ kind: 'primary', label: 'Take command', u: 'war:defend:lead' }) }),
+      foot: foot({ left: btn({ label: 'Captains command', u: 'war:defend:auto', cls: 'captains' }), right: btn({ kind: 'primary', label: 'Take command', u: 'war:defend:lead' }) }),
     });
   },
   mount() { audio.cue('warn'); audio.bed('wind'); },

@@ -233,7 +233,7 @@ export function bankRate(S) {
 const merrowRel = S => (S.houses && S.houses.merrow && S.houses.merrow.rel) || 0;
 export const creditLimit = S => Math.max(0, DEBT.creditBase + DEBT.perProvince * heldIds(S).length + DEBT.perRel * Math.max(0, merrowRel(S)) + DEBT.perHonour * (honour(S) - 50));
 // is there still a bank to owe? (without the powers loaded there always is)
-export const bankStands = S => !(S.houses && S.houses.merrow && S.houses.merrow.alive === false);
+export const bankStands = S => !(S.houses && S.houses.merrow && S.houses.merrow.alive === false) && !(S.flags && S.flags.bank_broke);
 
 export const best = (S, id, b) => lvl(S.prov[id], b) > 2;
 export const anyBest = (S, b) => heldIds(S).some(id => best(S, id, b));
@@ -348,7 +348,7 @@ export function ledger(S) {
   out.grain.note = seasonOf(S.t) === 2 ? 'If the harvest is fair. It may come in up to a sixth lighter or heavier.' : null;
   // hunger thins the companies first, and nobody can say by how much: then the line is left out
   const back = R.short ? 0 : refills(V, S.res.gold + R.gold.net, Math.min(manpowerCap(V), S.manpower + manpowerRegen(V)), true).reduce((n, x) => n + x.gold, 0);
-  if (back) { out.gold.lines = out.gold.lines.concat({ k: 'refill', label: REFILL, n: -back }); out.gold.net -= back; }
+  if (back) { out.gold.lines = out.gold.lines.concat({ k: 'refill', label: REFILL, n: -back }); out.gold.net -= back; out.gold.have = Math.max(0, out.gold.have - back); }
   out.gold.arrears = R.hole;
   out.gold.unpaid = R.unpaid;                                                                       // houses you will have to disappoint
   out.grain.bought = R.bought ? { n: R.bought, gold: R.bill } : null;

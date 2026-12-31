@@ -149,6 +149,7 @@ export const TURN = {
   rally: { own: 'Your {who} have turned back to fight.', foe: 'Their {who} have turned round again.' },
   braced: { own: 'Their horse broke on your {who}.', foe: 'Your horse broke on their {who}.' },
   step: { own: 'Your {who} walk into the gap {at}.', foe: 'They have filled the gap {at}.' },
+  over: 'Your {who} are free. They help {mt}.',
   more: 'More shapes come out of the mist.',
   crack: { own: 'Your gate is splitting.', foe: 'Their gate is splitting.' },
   back: { own: 'Your men go back to the yard.', foe: 'They have fallen back to the yard.' },
@@ -173,7 +174,7 @@ export const TURN = {
 
 // The last line, by how it ended and for whom.
 export const LAST = {
-  won: { lanes: 'Their hall is open. It is over.', rout: 'Their line is gone. The field is yours.', destroyed: 'No one is left standing against you.', retreat: 'They are leaving the field.', dusk: 'Dark. They never got past you.', dawn: 'First light. You are still here.', ebb: 'They stop, turn, and walk into the mist.' },
+  won: { lanes: 'Their hall is open. It is over.', rout: 'They have had enough. The field is yours.', destroyed: 'No one is left standing against you.', retreat: 'They are leaving the field.', dusk: 'Dark. They never got past you.', dawn: 'First light. You are still here.', ebb: 'They stop, turn, and walk into the mist.' },
   lost: { lanes: 'They are in the yard.', rout: 'Your line is gone.', destroyed: 'There is no one left to order.', retreat: 'You leave the field in good order.', dusk: 'Dark, and their line still stands.', dawn: 'First light finds you outside the walls.' },
   // The last stand. Nobody walks away from that one: the scene after it begins with them standing there.
   stand: {
@@ -221,7 +222,7 @@ export function tellLine(intent, persona, n, l, who, m, name) {
 }
 export const landedLine = (intent, l, m) => (LANDED[intent] ? put(LANDED[intent], l, '', m) : null);
 // How much a line matters: a line never replaces a heavier one that has been up for less than 2.5 seconds.
-export const RANK = { telegraph: 3, end: 3, cmd: 3, read: 2, rout: 2, destroyed: 2, flank: 2, wall: 2, mark: 2, drake: 2, defect: 2, reinforce: 2, lane: 3, gate: 3, trap: 2, step: 2, waver: 2, intent: 1, order: 1, impact: 1, relief: 1, rally: 1, arrive: 1 };
+export const RANK = { telegraph: 3, end: 3, cmd: 3, read: 2, rout: 2, destroyed: 2, flank: 2, wall: 2, mark: 2, drake: 2, defect: 2, reinforce: 2, lane: 3, gate: 3, trap: 2, step: 2, waver: 2, wheel: 3, intent: 1, order: 1, impact: 1, relief: 1, rally: 1, arrive: 1 };
 // The ticker's line for one event, or null when the event is only for the canvas and the sound. me: the player's side index (0).
 export function lineFor(B, e) {
   const u = e.u !== undefined ? B.units.find((x) => x.id === e.u) : null, w = u ? WHO[u.type] : '', side = (s) => (s === 0 ? 'own' : 'foe');
@@ -229,6 +230,7 @@ export function lineFor(B, e) {
   switch (e.k) {
     case 'telegraph': return e.s === 1 ? e.text || null : null;
     case 'intent': return e.s === 1 && e.ok && B.sides[1].ai ? landedLine(e.intent, e.l, e.m) : null;
+    case 'wheel': return u.side === 0 && B.sides[0].led !== false ? put(TURN.over, e.from, w, e.to) : null;
     case 'step': return T('step', e.s, e.l, w);
     case 'trap': return T('trap', e.s, e.l);
     case 'read': return put(READ[e.why], e.l);
@@ -280,7 +282,7 @@ export const ORDER = {
   recharge: { name: 'Again', full: 'Wheel and charge again', help: 'Pull the horse out, turn, and strike again.' },
   hold: { name: 'Hold', full: 'Hold', help: 'Set your feet. Stops charges, pushes and arrows.' },
   release: { name: 'Release', full: 'Release the hold', help: 'Let them fight freely again. Costs nothing.' },
-  loose: { name: 'Loose', full: 'Loose a great volley', help: 'Every bow at once. Best against horse and columns.' },
+  loose: { name: 'Shoot', full: 'Shoot a great volley', help: 'Every bow at once. Best against horse and columns.' },
   fall: { name: 'Fall back', full: 'Fall back', help: 'Give ground. Fire and arrows land where you were.' },
   reserve: { name: 'Reserve', full: 'Send the reserve', help: 'A fresh company goes to this lane now.' },
   rally: { name: 'Rally', full: 'Rally', help: 'Steadies a lane that is about to break. Turns back runaways.' },
@@ -292,37 +294,37 @@ export const ORDER = {
 // The Marshal's advice while a warning is up: what beats what, by the order that would do it. `met`: the lane is doing it already.
 // `none`: nothing you have there helps. battle/moves.js chooses which of them is true at this moment.
 export const ANSWER = {
-  charge: { hold: 'Hold. Set the shields before they come.', loose: 'Loose, and meet them with arrows.', charge: 'Charge first, while they dress their ranks.' },
-  recharge: { hold: 'Hold before they turn.', loose: 'Loose as they come round.' },
+  charge: { hold: 'Hold. Set the shields before they come.', loose: 'Shoot, and meet them with arrows.', charge: 'Charge first, while they dress their ranks.' },
+  recharge: { hold: 'Hold before they turn.', loose: 'Shoot as they come round.' },
   press: { hold: 'Hold. They will break on the shields.' },
   volley: { hold: 'Hold. Shields up.', charge: 'Charge, and be gone when the arrows fall.', ward: 'Raise a ward.', fall: 'Fall back. Let the arrows fall short.' },
-  fall: { charge: 'Charge them while their backs are turned.', loose: 'Loose at their backs.' },
-  reserve: { loose: 'Loose, and catch them on the road.', charge: 'Press now, before the fresh men arrive.' },
-  strike: { loose: 'Loose at the horsemen.', fall: 'Fall back. Give them no flank to find.' },
-  rally: { charge: 'Press now. No one listens under a push.' },
+  fall: { charge: '{Go} while their backs are turned.', loose: 'Shoot at their backs.' },
+  reserve: { loose: 'Shoot, and catch them on the road.', charge: '{Go} now, before the fresh men arrive.' },
+  strike: { loose: 'Shoot at the horsemen.', fall: 'Fall back. Give them no flank to find.' },
+  rally: { charge: '{Go} now. No one listens under a push.' },
   allout: { hold: 'Hold in the lane that looks weakest.' },
-  relief: { charge: 'Charge now, while they change places.' },
-  tired: { charge: 'Charge. Do not let them breathe.' },
-  still: { charge: 'Charge now, while they stand still.' },
-  skirmish: { charge: 'Charge the bowmen. Nobody covers them.', loose: 'Loose. They have no shields out there.' },
-  captain: { charge: 'Strike there. If he falls, their hearts fall.', loose: 'Loose at the banner. He is in reach.' },
-  mass: { charge: 'Charge where they are thin.' },
+  relief: { charge: '{Go} now, while they change places.' },
+  tired: { charge: '{Go}. Do not let them breathe.' },
+  still: { charge: '{Go} now, while they stand still.' },
+  skirmish: { charge: '{Go} there. Nobody covers their bowmen.', loose: 'Shoot. They have no shields out there.' },
+  captain: { charge: '{Go} there. If he falls, the rest lose heart.', loose: 'Shoot at the banner. He is in reach.' },
+  mass: { charge: '{Go} where they are thin.' },
   feint: { hold: 'Do not follow. Hold where you stand.' },
   drums: { rally: 'Rally them before their hearts sink.', courage: 'Kindle courage before their hearts sink.' },
   close: { fall: 'Fall back, out of the sack.' },
   crowd: { reserve: 'Send the reserve. One line will not stand it.' },
-  hunt: { reserve: 'Send the reserve to cover your bowmen.', loose: 'Loose at them, if nobody can come.' },
+  hunt: { reserve: 'Send the reserve to cover your bowmen.', loose: 'Shoot at them, if nobody can come.' },
   pitch: { fall: 'Fall back from under it.' },
   sally: { charge: 'Charge into the open gate.' },
-  ladders: { loose: 'Loose at the ladders.', reserve: 'Send the reserve up to throw them down.' },
-  ram: { loose: 'Loose at the men who carry it.', firestorm: 'Burn it before it reaches the gate.', reserve: 'Send the reserve down to the gate.' },
+  ladders: { loose: 'Shoot at the ladders.', reserve: 'Send the reserve up to throw them down.' },
+  ram: { loose: 'Shoot at the men who carry it.', firestorm: 'Burn it before it reaches the gate.', reserve: 'Send the reserve down to the gate.' },
   firestorm: { fall: 'Fall back from under it.', ward: 'Raise a ward over them.' },
-  drake: { fall: 'Fall back from under it.', loose: 'Loose at it when it comes low.', ward: 'Raise a ward over them.' },
+  drake: { fall: 'Fall back from under it.', loose: 'Shoot at it when it comes low.', ward: 'Raise a ward over them.' },
   surge: { hold: 'Hold. They break up on a set line.' },
   pall: { fall: 'Fall back out of the cold.', courage: 'Kindle courage before it falls.', rally: 'Rally. Let them hear a voice.' },
   breach: { hold: 'Hold. Close the gap with shields.', fall: 'Fall back to the yard and stand there.' },
-  yard: { charge: 'Charge in behind them, now.', loose: 'Loose at their backs.' },
-  gap: { charge: 'Charge through the gate before it closes.', loose: 'Loose into the gap.' },
+  yard: { charge: 'Charge in behind them, now.', loose: 'Shoot at their backs.' },
+  gap: { charge: 'Charge through the gate before it closes.', loose: 'Shoot into the gap.' },
   met: 'They are set. Let them come.', none: 'Nothing there can stop it. Win somewhere else.',
 };
 

@@ -3,7 +3,7 @@
 // been here; the face is settled when the card arrives (ctx.v). After the lines of dashes: Liora's cart, and three second winds.
 import { decision, wall } from '../events.js';
 import { sizeFactor } from '../ledger.js';
-import { chose, emberSpent, flag, home, hostIn, lastDraw, owns, revealed, seen, winter, who } from '../data/storylib.js';
+import { chose, emberSpent, flag, home, hostIn, lastDraw, owns, revealed, seen, winter, who, status } from '../data/storylib.js';
 
 // ---------------------------------------------------------------------------------------- faces
 // Before the last two seasons everything here goes quiet. The estates speak while the old season is still being put away.
@@ -679,7 +679,7 @@ faced({
     } }],
 ]);
 faced({
-  id: 'bank_after', kind: 'chain', scene: 'harbour',
+  id: 'bank_after', kind: 'chain', scene: 'harbour', when: S => !!status(S, 'merrow'),
   options: [{ id: 'bear', advocate: 'chancellor' }, { id: 'stop', advocate: 'marshal' }, { id: 'sly', advocate: 'whisperer' }],
 }, 'bank_afters', [
   ['sallow', (S, c) => c.v === 'sallow', {
@@ -763,7 +763,7 @@ faced({
     a: {
       pay: { label: 'Send the money', hint: 'Every season, for two years.', line: 'It\'s oxen. Tell the lords that we are paying for oxen.',
         outcome: `The receipt is in the treasurer's writing, with the date, and the weight. At the bottom, small, there's another line in hers. "I'd hoped that you wouldn't."` },
-      no: { label: 'Write back "No"', hint: 'She has never asked anybody twice.', line: 'She\'ll respect it. I don\'t say that it will help.',
+      no: { label: 'Write back "No"', hint: 'She will not argue about it.', line: 'She\'ll respect it. I don\'t say that it will help.',
         outcome: `The answer comes inside a week. "Thank you. He has stopped reading over my shoulder. He has gone to count my spears."` },
       reply: { label: 'Send her an ox', hint: 'One. With a ribbon on it.', line: 'Send a thin one. She\'ll see the joke, and the treasurer won\'t.', effects: [{ rel: 10, house: 'ctx' }, { gold: -10 }, { lords: -2 }],
         outcome: `It comes home at the end of the month, fatter than it went, with the ribbon washed. "He won't eat it," she writes. "He follows it about. I'm now feeding both of them. The treasurer has gone to lie down."` },
@@ -828,7 +828,7 @@ faced({
 // ---------------------------------------------------------------------------------------- the river
 const raids = S => again(S, 'raids');
 faced({
-  id: 'reavers', kind: 'house', fired: 'engine', once: false, cooldown: 3, scene: 'harbour',
+  id: 'reavers', kind: 'house', fired: 'engine', once: false, cooldown: 3, scene: 'harbour', when: (S, c) => !c || !c.p || S.prov[c.p].owner === 'player',
   options: [
     { id: 'let' },
     { id: 'fight', advocate: 'marshal', effects: [{ do: 'roll', odds: 0.6, win: 'landing_won', lose: 'landing_lost' }] },

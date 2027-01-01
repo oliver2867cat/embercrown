@@ -77,7 +77,7 @@ export function restWhy(S, h) {
   add('They have not forgotten the war they lost to you', sore(S, h) ? EYE.soreRel : 0);
   const taken = heldIds(S).filter(p => PROVINCES[p].owner === h);
   add(taken.length ? 'You hold ' + PROVINCES[taken[0]].name + (taken.length > 1 ? ' and more that was theirs' : '') : '', taken.length ? REST.land : 0);
-  add(S.honor >= 50 ? 'Your word is good' : 'Your word is doubted', REST.trust * (S.honor - 50) * P.trust / 50);
+  add(S.honor >= 50 ? 'They trust your word' : 'They don\'t trust your word', REST.trust * (S.honor - 50) * P.trust / 50);
   add('They have heard what you do to people', -REST.dread * S.dread * (1 - P.fear / 100));
   if (h === 'sarn') add(S.estates.keepers >= 50 ? 'Your Keepers speak well of you' : 'Your Keepers speak ill of you', (S.estates.keepers - 50) * REST.sarnKeepers);
   if (h === 'hollin') {

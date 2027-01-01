@@ -2,7 +2,9 @@
 
 *The crown is kindling.*
 
-You inherit a small, cold kingdom and the last fires in the North. Sit in judgement, build and tax, swear oaths and live with them, and command your own battles. One season at a time, whenever you have five minutes.
+You inherit a small, cold kingdom and the last fires in the North. Sit in judgement, build and tax, swear oaths and live with them, and command your own battles. Your council will tell you what it expects to happen. It isn't always right.
+
+One season at a time, whenever you have five minutes.
 
 **Play it here:** https://oliver2867cat.github.io/embercrown/
 

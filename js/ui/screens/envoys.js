@@ -126,7 +126,7 @@ const DO = {
     const I = ask('houseInfo', null, S, h), x = I && chosen(I).x;
     if (!x || x.e.off) return;
     const go = () => { const was = U.sheets; U.sheets = []; const r = dispatch(x.e.act); if (!r || !r.ok) { U.sheets = was; render(); } };
-    if (x.e.kind === 'war') { dialog({ title: 'Declare war on ' + I.name + '?', text: x.e.hint + ' There is no taking it back.', chips: x.e.chips, acts: [{ label: 'Declare war', kind: 'danger', run: go }, { label: 'Hold back' }] }); return; }
+    if (x.e.kind === 'war') { dialog({ title: 'Declare war on ' + I.name + '?', text: x.e.hint + ' You can\'t take it back.', chips: x.e.chips, acts: [{ label: 'Declare war', kind: 'danger', run: go }, { label: 'Hold back' }] }); return; }
     // a hand is not taken back either
     if (x.e.kind === 'marriage' && x.e.yes) { dialog({ title: x.e.label + '?', text: 'They would say yes, and it can only be given once.', chips: x.e.chips, acts: [{ label: x.e.label, run: go }, { label: 'Not yet' }] }); return; }
     go();

@@ -8,7 +8,8 @@ import { NOTE, TRAITS } from '../data/battle-lines.js';
 import { ECON, TAKEN } from '../data/buildings.js';
 import { PROVINCES, SEAT } from '../data/provinces.js';
 import { isMany } from '../data/houses.js';
-import { CHOICES, GRADES, WAR_NUM } from '../data/war.js';
+import { CHOICES, EMPTY, KNOWN, KNOWN_EMPTY, GRADES, WAR_NUM } from '../data/war.js';
+import { remark } from '../forecasts.js';
 import { finished } from '../battle.js';
 import { STEPS, armyLimits, caps, clerks, done, friendly, goldIncome, grainNeed, heldIds, ledger, lvl, manpowerRegen, mine, unrestTarget, upkeep } from '../ledger.js';
 import { TERRAIN } from '../data/buildings.js';
@@ -209,7 +210,6 @@ function summary(S) {
     units: r.units[us].map(u => ({ type: u.type, name: companyName(u.type), men: u.start, left: u.disband ? 0 : u.men, lost: !!u.disband, militia: u.src === null })), foe: { name: cap1(who), men: Math.round(r.losses[them].start), fell: Math.round(r.losses[them].start - r.losses[them].end) }, options: [],
   };
 }
-const EMPTY_HINT = { spare: 'Those who had a house here may have it again.', occupy: 'A company, and a fire in every chimney.', sack: 'Lead, bells, hinges. Nobody is left to mind.' };
 // What a town will do to the income: good only if it brings something from the first day. If it costs at first and brings later, or the other
 // way round, the sign is neither good nor bad, and says for itself how that comes about.
 export function moneyChip(N) {
@@ -226,11 +226,11 @@ export function aftermathInfo(S) {
   const sign = (n, word, icon) => (n ? [chip(word + ' ' + (n > 0 ? '+' : '-') + Math.abs(n), n > 0 && word !== 'Dread' ? 'good' : word === 'Dread' ? 'neutral' : 'bad', icon)] : []);
   const dead = A.from === 'grey', L = dead ? mistNote(S, p) : null;
   const options = only.map(k => {
-    const T = TAKEN[k], N = bringsIn(S, p, k), money = [moneyChip(N)];
-    if (dead) return { k, label: CHOICES[k].label, hint: EMPTY_HINT[k], off: null, warn: [], chips: [chip('About ' + Math.max(1, Math.round(10 * mistPeople(S, p, k))) + '00 people come back', 'neutral', 'people')].concat(k === 'sack' ? [chip('+' + INTO.strip + ' gold', 'good', 'gold'), chip('+' + INTO.strip + ' materials', 'good', 'mat')] : !L.left && Object.keys(L.b || {}).length ? [chip('One building still stands', 'good', 'build')] : [], money) };
+    const T = TAKEN[k], N = bringsIn(S, p, k), sure = c => Object.assign(c, { sure: true }), money = [sure(moneyChip(N))], says = (dead ? KNOWN_EMPTY : KNOWN)[k], expects = remark(S, { p }, says[0], says[1]);       // sure: the chancellor can count it beforehand
+    if (dead) return { k, label: EMPTY[k].label, hint: EMPTY[k].hint, off: null, warn: [], expects, chips: [chip('About ' + Math.max(1, Math.round(10 * mistPeople(S, p, k))) + '00 people come back', 'neutral', 'people')].concat(k === 'sack' ? [sure(chip('+' + INTO.strip + ' gold', 'good', 'gold')), sure(chip('+' + INTO.strip + ' materials', 'good', 'mat'))] : !L.left && Object.keys(L.b || {}).length ? [chip('One building still stands', 'good', 'build')] : [], money) };
     return {
-      k, label: CHOICES[k].label, hint: CHOICES[k].hint, off: null, warn: k === 'sack' ? [chip('Every other house ' + TAKEN.sack.others, 'warn', 'eye')] : k === 'spare' && A.from !== 'rebels' ? [chip('Without a company there, its lord may open the gates to ' + from, 'warn', 'lords')] : k === 'occupy' ? [chip('Unrest +' + TAKEN.occupy.alone + ' while no company stands there', 'warn', 'unrest')] : [],
-      chips: money.concat(k === 'sack' ? [chip('+' + gold + ' gold', 'good', 'gold'), chip('+' + Math.round(2 * pr.pop) + ' materials', 'good', 'mat'), chip('One in four dead or fled', 'bad', 'people')] : []).concat(sign(T.honor, 'Honour', 'honour'), sign(T.dread, 'Dread', 'dread'),
+      k, label: CHOICES[k].label, hint: CHOICES[k].hint, off: null, expects, warn: k === 'sack' ? [chip('Every other house ' + TAKEN.sack.others, 'warn', 'eye')] : k === 'spare' && A.from !== 'rebels' ? [sure(chip('Without a company there, its lord may open the gates to ' + from, 'warn', 'lords'))] : k === 'occupy' ? [sure(chip('Unrest +' + TAKEN.occupy.alone + ' while no company stands there', 'warn', 'unrest'))] : [],
+      chips: money.concat(k === 'sack' ? [sure(chip('+' + gold + ' gold', 'good', 'gold')), sure(chip('+' + Math.round(2 * pr.pop) + ' materials', 'good', 'mat')), chip('One in four dead or fled', 'bad', 'people')] : []).concat(sign(T.honor, 'Honour', 'honour'), sign(T.dread, 'Dread', 'dread'),
         [chip('Unrest ' + T.unrest, T.unrest > 30 ? 'bad' : 'neutral', 'unrest')], A.from === 'rebels' ? [] : [chip(cap1(from) + ' ' + T.rel, 'bad', A.from)]),
     };
   });

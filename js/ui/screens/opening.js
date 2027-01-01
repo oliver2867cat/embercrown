@@ -23,7 +23,7 @@ export const PAGES = [
       step('attack', 'When there is a battle, command it yourself or send your captains.') + step('hourglass', 'When you have done what you want, end the season. The next one brings news.') + '</ul><p class="how-note">Your reign lasts about nine years, and a year has four seasons. Nothing hurries you. Everything you do is saved at once.</p>' },
   { id: 'judges', scene: 'feast', title: 'Three groups judge you',
     body: () => '<p class="how-note first">Each has a number from 0 to 100: how much they like you. Below 25 they turn on you. At court they are called the estates.</p><div class="judges">' + judge('commons', 'Commons', 'The ordinary people. If they turn on you, there are riots.') + judge('lords', 'Lords', 'The nobles. If they turn on you, they keep back your taxes and plot.') +
-      judge('keepers', 'Keepers', 'They tend the fire. If they turn on you, it gives you less.') + '</div><div class="example">' + (settings.blind ? '<p>Every answer moves these numbers. You have chosen not to see it beforehand: you are told afterwards what changed.</p>'
+      judge('keepers', 'Keepers', 'They tend the fire. If they turn on you, it gives you less.') + '</div><div class="example">' + (!settings.exact ? '<p>Everything you decide moves these numbers. You find out afterwards how much. Before you choose, your council tells you what it expects.</p>'
         : '<p>Under every answer stands what it will do:</p><p class="chips">' + chip({ text: 'Commons +8', tone: 'good', icon: 'commons' }) + chip({ text: 'Lords -4', tone: 'bad', icon: 'lords' }) + '</p><p>This one would please the ordinary people, and annoy the nobles a little.</p>') + '</div>' },
 ];
 // Whoever skips gets the whole of it on one page
@@ -65,6 +65,6 @@ card({
   id: 'table', kind: 'cinema',
   render: () => '<section class="opening o-table">' + art('council', { cls: 'opening-art' }) + '<div class="opening-scroll"><div class="opening-in"><h1>The four at your table</h1><div class="prose"><p>They helped your father rule. Now they help you.</p></div><ul class="who">' +
     TABLE.map(t => '<li>' + speaker(t[0], { size: 44 }) + '<p><b>' + say(t[1]) + '</b><span>' + say(t[2]) + '</span></p></li>').join('') + '</ul><p class="how-note">' +
-    say('When one of them would choose an answer, their seal stands beside it. Tap the answer to read why. They do not always agree, and they are not always right.') + '</p></div></div>' + foot({ right: btn({ kind: 'primary', wide: true, label: 'Hear what they have to say', u: 'table.on' }) }) + '</section>',
+    say('Tap an answer, and they tell you what they think will come of it. A good adviser is right more often than a bad one, but nobody is always right. A seal beside an answer means that this adviser would choose it.') + '</p></div></div>' + foot({ right: btn({ kind: 'primary', wide: true, label: 'Hear what they have to say', u: 'table.on' }) }) + '</section>',
 });
 command('table.on', () => { U.table = true; set('tableSeen', true); audio.cue('open'); saveU(true); render(); });

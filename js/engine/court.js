@@ -20,10 +20,12 @@ import { HOUSE, leaderOf } from './data/houses.js';
 import { SEATS } from './data/ids.js';
 import { SEAT_TITLE, holder, deputy } from './data/people.js';
 import { urgings, counselled } from './council.js';
+import { expected, verdicts, proven } from './forecasts.js';
 import { watchOaths, OATHS } from './oaths.js';
 import { blest } from './ledger.js';
 import { borrow, lendFor } from './economy.js';
 import { hostIn, shutIn } from './data/storylib.js';
+import { percentWord } from './data/odds.js';
 
 export const ROOM = { beats: 2, quiet: 3, clue: 1, house: 1, few: 3, all: 4, omenEvery: 3, crisisEvery: 4 };
 const LIKELY = { house: 0.5, omen: 0.4, crisis: 0.16 };
@@ -166,7 +168,7 @@ effect('later', {
 });
 effect('chronicle', { valid: e => (typeof e.chronicle === 'string' && e.chronicle ? null : 'chronicle must be text'), describe: () => null, apply(S, e, ctx) { chron(S, words(S, ctx, e.chronicle), e.kind || 'event'); } });
 custom('begin_act', { valid: e => ([1, 2, 3].indexOf(e.n) >= 0 ? null : 'there are three acts'), describe: () => null, apply(S, e, ctx, ev) { S.flags.act = e.n; cue(ev, 'act', { n: e.n }); emit('act', S, { n: e.n }, ev); } });
-export const oddsWord = p => (p >= 0.95 ? 'Certain' : p >= 0.8 ? 'Very likely' : p >= 0.62 ? 'Likely' : p >= 0.4 ? 'Even odds' : p >= 0.2 ? 'Unlikely' : p >= 0.06 ? 'Long odds' : 'Hopeless');
+export const oddsWord = p => percentWord(p * 100);
 export const oddsChip = p => ({ text: oddsWord(p) + (p >= 0.95 ? '' : ' \u00B7 ' + Math.round(p * 100) + '%'), tone: 'neutral', icon: 'dice' });
 custom('roll', {
   valid: e => (typeof e.odds === 'number' && e.odds > 0 && e.odds < 1 ? known(e.win) || known(e.lose) : 'odds must lie between 0 and 1'),
@@ -248,26 +250,27 @@ const ESTATE = {
 const NAME = { gold: 'gold', grain: 'grain', mat: 'materials', ember: 'Ember' };
 // Tries a list of effects on a copy of the realm and says which lines it would cross: [{ text, tone }], worst first, three at most.
 // Only what is certain and shown; never what is hidden, and never what the dice will decide.
+const COUNTED = ['gold', 'dues', 'bread', 'grain', 'bank', 'siege'];            // dangers that can be reckoned up, and need nobody's opinion
 export function foresee(S, list, ctx) {
   const sure = live(S, list, ctx).filter(e => SIMPLE.indexOf(effectKey(e)) >= 0 && e.p !== 'random' && e.p !== 'border');
   if (!sure.length) return [];
-  const out = [], add = (w, text, tone) => out.push({ w, text, tone: tone || 'warn' });
+  const out = [], add = (w, text, tone, sure) => out.push({ w, text, tone: tone || 'warn', sure: !!sure });       // sure: so plain that it is said even to somebody who is not told what answers bring
   let T;
   try { T = JSON.parse(JSON.stringify(S)); T.dawn = null; T.outcome = {}; applyEffects(T, sure, ctx, []); } catch (e) { return []; }
   for (const h of Object.keys(S.houses || {})) {
     const a = S.houses[h].status, b = T.houses[h].status, kin = ['pact', 'ally', 'vassal'];
-    if (a !== b && b === 'war') add(0, 'This means war with ' + HOUSE[h].name + '.');
-    else if (a !== b && kin.indexOf(a) >= 0 && kin.indexOf(b) < 0) add(1, 'This ends your bond with ' + HOUSE[h].name + '.');
+    if (a !== b && b === 'war') add(0, 'This means war with ' + HOUSE[h].name + '.', 'warn', true);
+    else if (a !== b && kin.indexOf(a) >= 0 && kin.indexOf(b) < 0) add(1, 'This ends your bond with ' + HOUSE[h].name + '.', 'warn', true);
   }
   (S.oaths || []).forEach((o, i) => {
     const now = T.oaths[i] && T.oaths[i].status;
     if (o.status !== 'open' || now === 'open' || !OATHS[o.id]) return;
     const broken = now === 'broken', price = describeEffects(S, OATHS[o.id][now] || [], {}).map(c => c.text).join(', ');
-    add(broken ? 1 : 8, (broken ? 'This breaks an oath: ' : 'This keeps an oath: ') + OATHS[o.id].title + '.' + (price ? (broken ? ' It costs ' : ' It brings ') + price + '.' : ''), broken ? 'warn' : 'good');
+    add(broken ? 1 : 8, (broken ? 'This breaks an oath: ' : 'This keeps an oath: ') + OATHS[o.id].title + '.' + (price ? (broken ? ' It costs ' : ' It brings ') + price + '.' : ''), broken ? 'warn' : 'good', true);
   });
   const old = {};
   for (const x of dangers(S)) old[x.id] = x.fatal;
-  for (const x of dangers(T)) if (old[x.id] === undefined || (x.fatal && !old[x.id])) add(x.fatal ? 0 : 3, x.text);
+  for (const x of dangers(T)) if (old[x.id] === undefined || (x.fatal && !old[x.id])) add(x.fatal ? 0 : 3, x.text, 'warn', COUNTED.indexOf(x.id) >= 0);
   const breakAt = difficulty(S).breakAt;
   for (const k of Object.keys(ESTATE)) {
     const a = S.estates[k], b = T.estates[k], E = ESTATE[k];
@@ -275,12 +278,12 @@ export function foresee(S, list, ctx) {
     else if (b < 25 && a >= 25) add(2, E.the + ' would fall to ' + b + '. ' + E.low);
     else if (b >= 75 && a < 75 && !blest(S, k)) add(9, E.the + ' would reach ' + b + '. Their blessing begins.', 'good');
   }
-  for (const k of STORES) if (S.res[k] > 0 && T.res[k] <= 0) add(4, 'This leaves you no ' + NAME[k] + '.');
+  for (const k of STORES) if (S.res[k] > 0 && T.res[k] <= 0) add(4, 'This leaves you no ' + NAME[k] + '.', 'warn', true);
   const hot = Object.keys(S.prov).filter(p => S.prov[p].owner === 'player'), over = n => hot.filter(p => S.prov[p].unrest < n && T.prov[p].unrest >= n);
   const revolt = over(75), sour = over(50).filter(p => revolt.indexOf(p) < 0), place = l => (l.length > 1 ? cap1(['', '', 'two', 'three', 'four', 'five', 'six'][l.length] || 'many') + ' provinces' : PROVINCES[l[0]].name);
   if (revolt.length) add(3, place(revolt) + ' would be close to revolt.');
   if (sour.length) add(5, place(sour) + ' would be troubled.');
-  return out.sort((a, b) => a.w - b.w).slice(0, 3).map(x => ({ text: x.text, tone: x.tone }));
+  return out.sort((a, b) => a.w - b.w).slice(0, 3).map(x => ({ text: x.text, tone: x.tone, sure: x.sure }));
 }
 
 // a war changes who may still be standing in the hall: nobody asks an enemy for a loan
@@ -312,6 +315,7 @@ action('answer', {
     if (loan) borrow(S, loan.n, ev);
     S.court.splice(a.i, 1);
     S.chose[c.id] = o.id;
+    const council = verdicts(S, d, ctx, o.id, title, labels[o.id] || '');                                    // what they had expected, before anybody's loyalty moves
     counselled(S, d, ctx, o.id, labels);
     // the words are found while the realm is still as it was when the ruler spoke
     const text = words(S, ctx, o.outcome), said = o.said ? words(S, ctx, o.said) : '\u201C' + labels[o.id] + '\u201D';
@@ -319,7 +323,7 @@ action('answer', {
     const told = {}, chips = describeEffects(S, shown, ctx, told).concat(unseen.reduce((l, e) => l.concat(describeEffects(S, [e], ctx, told).map(x => Object.assign({ unseen: true }, x))), []));
     if (loan) chips.push(owing(S, loan.n));
     Object.assign(ctx, { card: c.id, choice: o.id, took: labels[o.id], title });
-    S.outcome = { id: c.id, k: o.id, title, scene: sceneOf(S, d, ctx), speaker: who.id, said, text, chips, more };
+    S.outcome = { id: c.id, k: o.id, title, scene: sceneOf(S, d, ctx), speaker: who.id, said, text, chips, more, council };
     const from = ev.length;
     applyEffects(S, shown.concat(unseen), ctx, ev);
     watchOaths(S, ev);
@@ -342,8 +346,9 @@ action('rename', { gates: ['any'], check: (S, a) => (cleanName(a.name, '') ? nul
 const sceneOf = (S, d, ctx) => pictureOf(S, (typeof d.scene === 'function' ? ask(d.scene, S, ctx, 'hall') : d.scene) || 'hall');
 function speakerOf(S, d, ctx) {
   const id = (typeof d.speaker === 'function' ? ask(() => d.speaker(S, ctx), S, ctx, 'none') : d.speaker) || 'none', p = SEATS.indexOf(id) >= 0 ? holder(S, id) : null;
-  const name = d.speakerName ? words(S, ctx, d.speakerName) : p ? p.name + ', ' + SEAT_TITLE[id] : SEATS.indexOf(id) >= 0 ? cap1(deputy(S, id)) :
-    HOUSE[id] ? cap1(leaderOf(S, id)) : { liora: 'Liora, your sister', ashwalker: 'The Ashwalker', herald: 'A herald' }[id] || '';
+  const own = d.speakerName ? words(S, ctx, d.speakerName) : '';
+  const name = own || (p ? p.name + ', ' + SEAT_TITLE[id] : SEATS.indexOf(id) >= 0 ? cap1(deputy(S, id)) :
+    HOUSE[id] ? cap1(leaderOf(S, id)) : { liora: 'Liora, your sister', ashwalker: 'The Ashwalker', herald: 'A herald' }[id] || '');
   return { id, name };
 }
 // Why this has come: the earlier answer behind it. Nothing for what follows in the same season (the ruler was there), and
@@ -357,16 +362,16 @@ const owing = (S, n) => describeEffects(S, [{ debt: n }], {})[0];
 export function matterInfo(S, i) {
   const c = S.court[i], d = c && DECISIONS[c.id];
   if (!d) return null;
-  const ctx = c.ctx, who = speakerOf(S, d, ctx), off = shut(S, d, ctx), urged = urgings(S, d, ctx);
+  const ctx = c.ctx, who = speakerOf(S, d, ctx), off = shut(S, d, ctx), urged = urgings(S, d, ctx), expects = expected(S, d, ctx);
   const done = already(d), left = {}, gone = settled(S, done, ctx, left), grave = done.length ? foresee(S, gone, ctx) : [], own = o => first(o.effects).filter(e => !done.some(x => twin(x) === twin(e)));
   const list = {
     i, id: c.id, kind: d.kind, title: words(S, ctx, d.title), scene: sceneOf(S, d, ctx), speaker: who.id, speakerName: who.name,
     text: words(S, ctx, d.text), urgent: !!c.urgent, cause: causeOf(S, d, ctx),
-    done: gone.length ? { chips: counted(describeEffects(S, gone, ctx)), warn: grave } : null, story: false,
+    done: gone.length ? { chips: counted(describeEffects(S, gone, ctx)), warn: grave } : null, came: proven(S, d), story: false,
     options: d.options.map(o => {
       const lend = off[o.id] ? lent(S, o, ctx) : null, B = lend ? withLoan(S, lend.n) : S, shown = settled(B, own(o), ctx, Object.assign({}, left));
       return { id: o.id, label: words(S, ctx, o.label), hint: o.hint ? words(S, ctx, o.hint) : '', chips: counted(describeEffects(S, off[o.id] && !lend ? own(o) : shown, ctx).concat(lend ? owing(S, lend.n) : [])),
-        warn: off[o.id] && !lend ? [] : foresee(B, gone.concat(shown), ctx).filter(w => !grave.some(g => g.text === w.text)), off: off[o.id] || null, lend, more: onItsWay(S, o, ctx), urged: urged[o.id] || [], story: false };
+        warn: off[o.id] && !lend ? [] : foresee(B, gone.concat(shown), ctx).filter(w => !grave.some(g => g.text === w.text)), off: off[o.id] || null, lend, more: onItsWay(S, o, ctx), urged: urged[o.id] || [], expects: expects[o.id] || [], story: false };
     }),
   };
   // Said only where it can be said of every answer that shows nothing: beside one that stays silent it would give that one away.

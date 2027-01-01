@@ -377,6 +377,13 @@ input:focus, textarea:focus { outline: none; box-shadow: var(--well), inset 0 0 
 .opt-said q { font-style: italic; }
 .opt-by { display: block; font: var(--type-small); color: var(--ink-3); margin-top: 2px; }
 .option.on .opt-by { color: var(--ink-2); }
+.opt-said.silent i { color: var(--ink-2); }
+/* what the council had expected, and who was right about it */
+.verdicts { list-style: none; margin: var(--space-16) 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.verdict { display: flex; align-items: flex-start; gap: 12px; padding: 12px 12px 12px 10px; border-radius: var(--radius-2); background: var(--stone-1); box-shadow: inset 2px 0 0 var(--line-3), inset 0 0 0 1px var(--line-1); font: var(--type-ui); line-height: 1.4; color: var(--ink-prose); }
+.verdict.right { box-shadow: inset 2px 0 0 var(--good), inset 0 0 0 1px var(--line-1); } .verdict.wrong { box-shadow: inset 2px 0 0 var(--bad), inset 0 0 0 1px var(--line-1); }
+.verdict > svg { flex: none; } .verdict > div { flex: 1; min-width: 0; }
+.verdict.wait { box-shadow: inset 2px 0 0 var(--frost), inset 0 0 0 1px var(--line-1); } .verdict-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; } .verdict-head b { font: var(--type-ui-strong); color: var(--ink-1); } .verdict-head span { flex: none; font: var(--type-small); color: var(--ink-3); } .verdict q { font-style: italic; color: var(--ink-2); } .verdict-why { margin-top: 4px; color: var(--ink-1); }
 .nudge .option { animation: ec-pulse 420ms ease-in-out; }
 .stagecard > .foot { z-index: 1; background: var(--stone-0); }
 

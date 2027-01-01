@@ -52,7 +52,7 @@ function commandersEnd(S, f, fate) {
   const who = f.led;
   if (f.kind === 'stand' || !who || who.id === 'guard' || ['wounded', 'captured', 'slain'].indexOf(fate) < 0) return null;
   const slot = /^c\d+$/.test(who.id), you = who.id === 'ruler', name = you ? 'You' : who.name, was = you ? ' were' : ' was', where = f.place || placeOf(f.at), chip = (text, icon) => ({ text, tone: 'bad', icon: icon || 'army' });
-  const seat = !you && !slot && who.id !== 'liora' ? ' A chair in the council can be filled on one leg.' : '';
+  const seat = !you && !slot && who.id !== 'liora' ? ' You don\'t need two good legs to sit in the council.' : '';
   const away = n => ({ chips: [chip((you ? 'You' : name) + ' cannot lead armies for ' + n + ' seasons')], apply() { S.hurt[who.id] = S.t + n; } });
   const lost = how => ({ chips: [chip('A new captain, who has it all to learn')], line: name + how + ' at ' + where + '. Somebody younger has the army now.', apply() { const c = S.captains[who.id]; S.captains[who.id] = { n: (c ? c.n : 0) + 1, t: S.t }; delete S.hurt[who.id]; } });
   if (fate === 'slain' && slot) return lost(' was killed');

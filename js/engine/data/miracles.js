@@ -1,12 +1,12 @@
 // What the Hearth can be asked for, and what it holds (systems.md 7). SPOILERS: `ash` is never shown before the reveal.
 //   why   how the ember log remembers it, when that is not the id (data/storylib.js tells these deeds aloud)
 export const MIRACLE = {
-  bless:    { name: 'Bless the Harvest', ember: 3, ash: 1, on: 'province', icon: 'grain', text: 'The fields of one province grow half as much again, and a little more, until the end of winter.' },
-  mend:     { name: 'Mend the Sick', ember: 3, ash: 1, on: 'province', icon: 'heart', text: 'The sick of one province get up, and so do the wounded of every company standing there.' },
-  kindle:   { name: 'Kindle the Forges', ember: 4, ash: 1, on: 'realm', icon: 'mat', why: 'forge', text: 'Nobody sleeps, and nobody minds. Everything being built is a season nearer done.' },
-  calm:     { name: 'Calm the Realm', ember: 4, ash: 1, on: 'realm', icon: 'commons', text: 'One quiet evening in every province at once.' },
-  farsight: { name: 'Farsight', ember: 2, ash: 1, on: 'house', icon: 'eye', text: 'For a year you see one house as it is: its host, and what it thinks of you.' },
-  ward:     { name: 'Ward the Border', ember: 6, ash: 2, on: 'realm', icon: 'ward', text: 'A line of warm air along the north. The mist goes back from your border. It stops no army.', again: 'The mist has met this before. It will not stay away as long.' },
+  bless:    { name: 'Bless the Harvest', ember: 3, ash: 1, on: 'province', icon: 'grain', text: 'The fields of one province give much more grain, more than half as much again, until the end of winter.' },
+  mend:     { name: 'Mend the Sick', ember: 3, ash: 1, on: 'province', icon: 'heart', text: 'The sick people of one province get well, and so do all your wounded soldiers who are there.' },
+  kindle:   { name: 'Kindle the Forges', ember: 4, ash: 1, on: 'realm', icon: 'mat', why: 'forge', text: 'Your builders work day and night, and don\'t get tired. Everything that is being built is finished a season earlier.' },
+  calm:     { name: 'Calm the Realm', ember: 4, ash: 1, on: 'realm', icon: 'commons', text: 'For one evening, nobody anywhere in your kingdom is angry with anybody.' },
+  farsight: { name: 'Farsight', ember: 2, ash: 1, on: 'house', icon: 'eye', text: 'For a year you see how strong another house really is, and what it really thinks of you.' },
+  ward:     { name: 'Ward the Border', ember: 6, ash: 2, on: 'realm', icon: 'ward', text: 'Warm air along your northern border drives the mist back. It doesn\'t stop an army.', again: 'The mist knows this already. It won\'t stay away as long as the last time.' },
 };
 export const MIRACLE_NUM = {
   blessGrain: 1.6, mendPop: 0.02, mendUnrest: 5, kindleMat: 25, calmUnrest: 15, calmCommons: 3, farsight: 4,

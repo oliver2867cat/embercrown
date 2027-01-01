@@ -335,7 +335,7 @@ command('bt', ([verb, ...args], el) => { if (S && S.battle && DO[verb]) DO[verb]
 function conquest() {
   const a = ask('aftermathInfo', null, S);
   return a && a.options ? { id: 'conquest', speaker: 'player', speakerName: a.sub || '', title: a.title, scene: a.scene || 'burning', text: a.text, urgent: true, seal: 'Seal this choice',
-    options: a.options.map(o => ({ id: o.k, label: o.label, hint: o.hint, chips: o.chips || [], off: o.off, warn: [].concat(o.warn || []).map(w => (typeof w === 'string' ? { text: w, tone: 'warn' } : w)) })) } : null;
+    options: a.options.map(o => ({ id: o.k, label: o.label, hint: o.hint, chips: o.chips || [], expects: o.expects || [], off: o.off, warn: [].concat(o.warn || []).map(w => (typeof w === 'string' ? { text: w, tone: 'warn' } : w)) })) } : null;
 }
 const mine = html => html.replace(/data-u="pick:/g, 'data-u="cq:pick:').replace(/data-u="seal"/g, 'data-u="cq:seal"');
 let picked = null;

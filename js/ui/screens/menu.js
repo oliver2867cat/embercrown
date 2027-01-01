@@ -31,7 +31,7 @@ sheet({
       toggle({ label: 'Calm', sub: 'Less motion.', on: calmNow(), u: 'set:motion:' + !calmNow() }),
     ])) + section('Play', rows([
       toggle({ label: 'Pause battles on warnings', on: settings.battlePause, u: 'set:battlePause:' + !settings.battlePause }),
-      toggle({ label: 'Show what answers do', sub: settings.blind ? 'Off: you decide first, and see afterwards what it did.' : 'On: every answer says beforehand what it will change.', on: !settings.blind, u: 'set:blind:' + !settings.blind }),
+      toggle({ label: 'Show results before you choose', sub: settings.exact ? 'On: every answer says exactly what it will change.' : 'Off: you find out afterwards. Your council tells you what it expects.', on: settings.exact, u: 'set:exact:' + !settings.exact }),
       toggle({ label: 'Lessons', sub: 'A short word on each new thing.', on: settings.lessons, u: 'set:lessons:' + !settings.lessons }),
       row({ title: 'Difficulty', sub: 'Set for the whole reign.', value: LEVEL[S.opts.difficulty] }),
     ])) + section('This reign', rows([

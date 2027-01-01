@@ -16,9 +16,9 @@ const first = () => { const l = S.court || []; return l.find(c => c.urgent) || l
 // must not end this one too.
 const OLD = ['osric', 'brannoch', 'ilse', 'thessaly'];             // the four who sat there on the first day
 const ACT = {
-  1: ['Act one', 'The Small Crown', 'Three towns, one fire, and a chair that is still warm.', 'snow'],
-  2: ['Act two', 'The Rising Flame', () => { const who = Object.keys(S.council || {}).map(k => S.council[k].who); return who.some(w => !w) ? 'A thaw. There is an empty chair at your table.' : who.some(w => OLD.indexOf(w) < 0) ? 'A thaw. There is a new face at your table.' : 'A thaw. The same four faces are at your table.'; }, 'council'],
-  3: ['Act three', 'The Reckoning', 'Everything you were lent has fallen due.', 'waste'],
+  1: ['Act one', 'The Small Crown', 'You have your father\'s crown, three small towns, and one magic fire.', 'snow'],
+  2: ['Act two', 'The Rising Flame', () => { const who = Object.keys(S.council || {}).map(k => S.council[k].who); return who.some(w => !w) ? 'It is spring again. One chair at your council table is empty.' : who.some(w => OLD.indexOf(w) < 0) ? 'It is spring again. There is somebody new at your council table.' : 'It is spring again. The same four people sit at your council table.'; }, 'council'],
+  3: ['Act three', 'The Reckoning', 'Everything that you borrowed has to be paid back now.', 'waste'],
 };
 const actNow = () => (S.flags && S.flags.act) || 1;
 let risen = 0;
@@ -100,13 +100,15 @@ command('report.on', ([to]) => {
 // ---------------------------------------------------------------------------------------------
 // The matter before the ruler, and what came of the answer.
 // What to do with a card at all is said on the card itself until a first answer has been sealed: in a bubble it would lie on the words.
-const firstWords = () => (Object.keys(settings.signs || {}).length || settings.lessons === false ? '' : 'Tap a dotted word to see what it means. ' + (settings.blind ? 'Tap an answer to choose it.' : 'Tap an answer to see what it would do.') + ' Nothing is final until you press the button below.');
+// And where the council first says what it expects, that it does.
+const firstWords = d => (settings.lessons === false ? '' : !Object.keys(settings.signs || {}).length ? 'Tap a dotted word to see what it means. ' + (settings.exact ? 'Tap an answer to see what it would do.' : 'Tap an answer to choose it.') + ' Nothing is final until you press the button below.'
+  : !settings.heard && d.options.some(o => (o.expects || []).length) ? 'Tap an answer to hear what your council expects to come of it.' : '');
 card({
   id: 'decision', kind: 'flow', key: () => { const m = S.court[matter()] || {}; return m.id + ':' + JSON.stringify(m.ctx || 0); },
   render() {
     const i = matter(), d = ask('courtInfo', [], S).filter(x => x.i === i)[0], left = waits() - 1;
     if (!d) return stageCard({ title: 'A matter waits', scene: 'hall', text: 'The page is blank. The clerks are looking for the right one.', foot: foot({ right: btn({ label: 'Back to the realm', u: 'later', wide: true }) }) });
-    return decisionCard(d, { pick: U.pick && U.pick.id === d.id ? U.pick.k : null, count: left > 0 ? left + ' more after this' : '', charge: S.opts.sigil, look: lookOf('d' + d.id + S.t, d.scene), name: S.opts.name, tip: firstWords() });
+    return decisionCard(d, { pick: U.pick && U.pick.id === d.id ? U.pick.k : null, count: left > 0 ? left + ' more after this' : '', charge: S.opts.sigil, look: lookOf('d' + d.id + S.t, d.scene), name: S.opts.name, tip: firstWords(d) });
   },
 });
 card({

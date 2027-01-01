@@ -9,7 +9,7 @@ export function kindOf(c) {
   if (i === 'exchange') return 'exchange';
   if (/^The rebels go home/.test(t)) return 'home';
   if (/^No Ember comes in/.test(t)) return 'dry';
-  if (/^No Ember comes of it/.test(t)) return 'full';
+  if (/^Your store of Ember/.test(t)) return 'full';
   if (/^The Hearth of .* goes out/.test(t)) return 'cold';
   if (/ Ember a season/.test(t)) return 'glow';
   if (/ room for Ember/.test(t)) return 'bowl';
@@ -116,7 +116,11 @@ export function met(list) {
   for (const k of new Set((list || []).map(keyOf).filter(Boolean))) out[k] = Math.min(ENOUGH, (out[k] || 0) + 1);
   return out;
 }
-// settings.blind: somebody who would rather be surprised sees only what has to be paid on the spot, and what would be promised.
-const PRICE = ['gold', 'grain', 'mat', 'ember', 'manpower'];
+// Before an answer is sealed the player sees what is certain: what has to be paid on the spot, what would be promised, a war, a peace, a
+// battle, a chance, and what the card itself has offered (sure: in the card's data). The rest is found out, and the council says what it
+// expects (js/engine/forecasts.js). settings.exact: somebody who would rather see every result beforehand.
+const PRICE = ['gold', 'grain', 'mat', 'ember', 'manpower', 'income', 'glow'];
 export const hidden = () => veiled;
-export const shown = list => (veiled ? (list || []).filter(c => kindOf(c) === 'oath' || (PRICE.indexOf(kindOf(c)) >= 0 && !up(c))) : list || []);
+const CERTAIN = ['oath', 'kept', 'broken', 'war', 'peace', 'pact', 'ally', 'vassal', 'battle', 'dice', 'bound', 'debt', 'company', 'home', 'gone', 'lifted', 'cold', 'dry', 'seed', 'exchange'];
+export const certain = c => !!c.sure || CERTAIN.indexOf(kindOf(c)) >= 0 || (PRICE.indexOf(kindOf(c)) >= 0 && !up(c));
+export const shown = list => (veiled ? (list || []).filter(certain) : list || []);

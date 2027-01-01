@@ -41,7 +41,7 @@ export function freshU(seed, seen) {
   return { v: 1, reign: seed || null, at: Date.now(), tab: 'map', seg: { court: 'docket', realm: 'overview' }, scroll: {}, map: null, sheets: [], card: null, pick: null,
     seenAct: seen ? seen.act : 0, seenRank: seen ? seen.rank : 0, seen: {}, lastReport: null, slide: 0, battle: { lane: 1, speed: 1 }, draft: null, title: false };
 }
-const DEFAULTS = { sound: false, bed: false, text: 'standard', contrast: false, motion: null, battlePause: null, lessons: true, lessonsDone: false, tips: {}, signs: {}, words: {}, blind: false, openingSeen: false, tableSeen: false };
+const DEFAULTS = { sound: false, bed: false, text: 'standard', contrast: false, motion: null, battlePause: null, lessons: true, lessonsDone: false, tips: {}, signs: {}, words: {}, exact: false, heard: false, openingSeen: false, tableSeen: false };
 let uTimer = 0;
 export function saveU(now) {
   if (!U) return;
@@ -60,7 +60,7 @@ function applySettings() {
   put('contrast', settings.contrast && 'high');
   put('motion', settings.motion === true ? 'calm' : settings.motion === false ? 'full' : '');
   audio.set({ sfx: !!settings.sound, ambience: !!(settings.sound && settings.bed) });
-  useSigns(settings.signs, settings.blind);
+  useSigns(settings.signs, !settings.exact);
   useWords(settings.words);
 }
 
@@ -456,7 +456,7 @@ Object.assign(verbs, {
     if (!d || !k) return;
     const at = $('card').querySelector('.option.on'), turn = (d.id.length * 7) % 13 - 6;
     const r = dispatch(how === 'borrow' ? { type: 'answer', i, k, borrow: true } : { type: 'answer', i, k }, { first: () => { audio.cue('seal'); return at ? fx.stamp(at, seal('crown', { size: 64, charge: S.opts.sigil }), turn) : null; } });
-    if (r && r.ok) { const o = d.options.find(x => x.id === k); set('signs', met(o && o.chips)); set('words', read(d.text)); U.card = null; U.pick = null; saveU(true); }
+    if (r && r.ok) { const o = d.options.find(x => x.id === k); set('signs', met(o && o.chips)); set('words', read(d.text)); if (o && (o.expects || []).length) set('heard', true); U.card = null; U.pick = null; saveU(true); }
   },
   set: ([name, value]) => {
     const words = { true: true, false: false };

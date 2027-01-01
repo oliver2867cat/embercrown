@@ -1,16 +1,16 @@
 // The quiet pages on either side of the fight: drawing up the line, and counting who came back.
 import { esc, say, icon, unitGlyph, btn, foot, segments, chips, cinema, plural, num } from '../dom.js';
 import { formLine } from '../../engine/battle.js';
+import { ofVictory, percentWord } from '../../engine/data/odds.js';
 import { beatsHtml } from './beats.js';
 import { battleInfo, FORM, TYPES, WHERE, plain, about, learned, lineup, seen, mySide, called } from './link.js';
 
 const LANES = ['Left', 'Centre', 'Right'], WALLS = ['', 'a palisade', 'stone walls', 'high walls'], GRADE = ['green', 'trained', 'veteran', 'elite'];
-export const oddsWord = p => { const v = Math.round(p); return v >= 95 ? 'Certain' : v >= 80 ? 'Very likely' : v >= 62 ? 'Likely' : v >= 40 ? 'Even odds' : v >= 20 ? 'Unlikely' : v >= 6 ? 'Long odds' : 'Hopeless'; };
 // o: a number from 0 to 1, as the campaign counted it, or { percent, word, sure } from battleOdds: it moves while they are still counting
 export function oddsLine(o) {
   if (o && o.early) return '<div class="bs-odds counting"><p><b>How will it go?</b><span>The Marshal is counting</span></p><span class="bs-scale"><i style="width:0"></i></span></div>';
-  const q = typeof o === 'number' ? { percent: o * 100, sure: true } : o, v = Math.round(q.percent), w = q.word || oddsWord(v), num = isFinite(v);
-  const say = q.word && !/^(Certain|Very likely|Likely|Even odds|Unlikely|Long odds|Hopeless)$/.test(q.word) ? q.word : w === 'Certain' ? 'Certain victory' : /likely$/i.test(w) ? w + ' victory' : w;
+  const q = typeof o === 'number' ? { percent: o * 100, sure: true } : o, v = Math.round(q.percent), w = q.word || percentWord(v), num = isFinite(v);
+  const say = ofVictory(w);
   return '<div class="bs-odds' + (q.sure ? '' : ' counting') + '"><p><b>' + esc(say + (num ? ' \u00b7 ' + v + '%' : '')) + '</b><span>' + (q.sure ? 'If your captains fight it' : 'The Marshal is counting') + '</span></p>' + (isFinite(v) ? '<span class="bs-scale" role="img" aria-label="' + esc(say) + '"><i style="width:' + v + '%"></i></span>' : '') + '</div>';
 }
 const upper = t => t.charAt(0).toUpperCase() + t.slice(1);
@@ -46,7 +46,7 @@ export function setupBody(B, info, lift, odds) {
     (plainly ? '' : '<section class="bs-block bs-forms"><div>' + segments({ label: 'Plan of battle', u: 'bt:form', on: D.form, items: Object.keys(FORM).map(id => ({ id, label: FORM[id].name })) }) + '</div><p class="bs-note">' + esc(D.form && FORM[D.form] ? formLine(D.form, D.units.map(u => u.type)) : 'Your own order of battle.') + '</p></section>') +
     (know.fought < 3 && B.set.kind !== 'stand' ? '<section class="bs-block"><h2>What beats what</h2>' + beatsHtml() + (graded ? GRADES : '') + '</section>' : graded && know.fought < 8 ? GRADES : '') +
     (B.set.kind === 'stand' ? '<p class="bs-lore">Hold until first light, and the night is won. You don\u2019t have to beat them all.</p>' : '') +
-    (know.powers && know.fought < 6 ? '<p class="bs-lore">You carry ' + B.sides[0].ember + ' Ember. Fire, a ward and courage can be called while it lasts. What you burn here will not warm a hearth.</p>' : '') +
+    (know.powers && know.fought < 6 ? '<p class="bs-lore">You carry ' + B.sides[0].ember + ' Ember. Fire, a ward and courage can be called while it lasts. What you burn here is gone.</p>' : '') +
     (lore.length && !plainly ? '<div class="bs-lore">' + lore.map(t => '<p>' + esc(t) + '</p>').join('') + '</div>' : '');
 }
 // One line that comes before everything: a rider in, and the field not yet in sight
@@ -98,7 +98,7 @@ export function afterHtml(B, R, due) {
   const body = '<div class="ba">' + (turns.length ? '<ol class="ba-turns">' + turns.map(t => '<li><span>' + clock(t.t || 0) + '</span><p>' + (t.lane === null || t.lane === undefined || /left|centre|right/i.test(t.text) ? '' : '<b>' + LANES[t.lane] + '.</b> ') + esc(t.text) + '</p></li>').join('') + '</ol>' : '') +
     '<section class="ba-table"><h2>Your army<span>' + (M.start - M.end > 0 ? num(M.start - M.end) + ' of ' + num(M.start) + ' dead or hurt' : 'nobody lost') + '</span></h2>' + head + all.map(line).join('') + (broken ? '<p class="ba-note">' + (broken === 1 ? 'One company is gone for good.' : broken + ' companies are gone for good.') + '</p>' : '') + learntLine(all) + (due ? '<p class="ba-note due">' + say(due) + '</p>' : '') +
     (ours.length > all.length ? '<details><summary>Show all ' + ours.length + ' companies</summary>' + ours.map(each).join('') + '</details>' : '') + '</section>' +
-    '<section class="ba-foe"><h2>' + esc(w.name) + '</h2><p>' + (gone <= 0 ? 'They lost nobody that mattered.' : 'About ' + about10(gone) + ' of ' + about10(L.start) + (grey ? ' were stopped.' : ' fell or fled.')) +
+    '<section class="ba-foe"><h2>' + esc(w.name) + '</h2><p>' + (gone <= 0 ? 'They hardly lost anybody.' : 'About ' + about10(gone) + ' of ' + about10(L.start) + (grey ? ' were stopped.' : ' fell or fled.')) +
     (fate[C[foe]] && w.foe !== 'grey' ? ' ' + esc(upper(w.leader || 'Their captain')) + ' ' + fate[C[foe]] + (C[foe] === 'captured' ? ' alive' : '') + '.' : '') + '</p></section>' + chips(list.concat(w.spoils)) + '</div>';
   return cinema({ cls: 'bt-after ' + (won ? 'won' : 'lost'), scene: sceneOf(B, w, won, me === 'att'), title: R.title || (won ? 'Victory' : 'Defeat'), text: R.why ? R.why : meaning, body: (R.why ? '<p class="ba-means">' + esc(meaning) + '</p>' : '') + body, foot: foot({ right: btn({ kind: 'primary', label: 'Continue', a: { type: 'battle.done' } }) }) });
 }

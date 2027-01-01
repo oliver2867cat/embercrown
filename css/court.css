@@ -55,6 +55,8 @@
 .chair-word { font-style: italic; }
 .bearing { display: flex; align-items: center; gap: 9px; font: var(--type-small); color: var(--ink-1); min-height: 20px; }
 .bearing .pips i.on { background: var(--frost); box-shadow: var(--shadow-1); }
+.bearing.judging .pips i.on { background: var(--ember-300); }
+.judging-line .judging { font: var(--type-ui); } .better { margin-top: 12px; } .advised .miss-why { color: var(--ink-1); }
 .portrait, .oath-page { margin: 0 calc(-1 * var(--gutter)); background: radial-gradient(closest-side at 50% 40%, var(--ember-900), transparent 82%); }
 .portrait { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 10px var(--gutter) 4px; text-align: center; }
 .portrait-seal { filter: drop-shadow(0 6px 9px var(--void)); }

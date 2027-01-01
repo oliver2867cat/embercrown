@@ -40,7 +40,7 @@ function estates() {
   const list = ask('estateInfo', [], S), on = list.filter(e => e.id === U.realm.estate)[0];
   if (!list.length) return '';
   const loud = on ? [] : list.filter(e => e.line);
-  return '<section class="section estates"><h2 class="section-title">The three who hold you up</h2><div class="three" data-lesson="estates">' + list.map(e => presence(e, e === on)).join('') + '</div>' + (on ? council(on) : loud.map(e => '<p class="estate-say ' + (e.band === 'boon' ? 'good' : 'warn') + '">' + mark(e.id) + '<span>' + esc(e.band === 'boon' ? e.name + ': ' + low1(e.line) : e.line) + '</span></p>').join('')) + '</section>';
+  return '<section class="section estates"><h2 class="section-title">The three groups you need on your side</h2><div class="three" data-lesson="estates">' + list.map(e => presence(e, e === on)).join('') + '</div>' + (on ? council(on) : loud.map(e => '<p class="estate-say ' + (e.band === 'boon' ? 'good' : 'warn') + '">' + mark(e.id) + '<span>' + esc(e.band === 'boon' ? e.name + ': ' + low1(e.line) : e.line) + '</span></p>').join('')) + '</section>';
 }
 function names() {
   const N = ask('nameInfo', null, S), price = ask('miraclesInfo', {}, S).price;
@@ -125,7 +125,7 @@ dialogDef('law', arg => {
   const [k, v] = arg.split('.'), L = lawOf(k), o = L && L.options[v];
   if (!o) return null;
   const c = change(L, o);
-  return { title: enact(L, o) + '?', text: o.text + '\nA new law must stand for two seasons. There is no taking it back before then.', chips: c.chips, acts: [{ label: enact(L, o), kind: 'danger', a: { type: 'law', k, v: Number(v) } }, { label: 'Leave the law as it is' }] };
+  return { title: enact(L, o) + '?', text: o.text + '\nA new law must stand for two seasons. You can\'t take it back before then.', chips: c.chips, acts: [{ label: enact(L, o), kind: 'danger', a: { type: 'law', k, v: Number(v) } }, { label: 'Leave the law as it is' }] };
 });
 
 // ---------------------------------------------------------------------------------------------

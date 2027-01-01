@@ -8,6 +8,7 @@ import { icon, sigil, estate, seal, unitGlyph } from './icons.js';
 import { calm, grow } from './fx.js';
 import { big, explain, hidden, shown } from './signs.js';
 import { marked } from './words.js';
+import { ofVictory } from '../engine/data/odds.js';
 
 export { icon, sigil, estate, seal, unitGlyph };
 
@@ -104,7 +105,7 @@ export function effectRows(list, more) {
   // Several with one reason stand together, and the reason is given once, under the last of them
   const groups = [], kin = c => c.why && groups.filter(g => g[0].why === c.why && !g[0].unseen === !c.unseen)[0];
   for (const c of rows) { const g = kin(c); if (g) g.push(c); else groups.push([c]); }
-  const row = (c, i, g) => { const why = i < g.length - 1 ? '' : (c.why && c.unseen ? 'Unforeseen. ' : '') + explain(c); return '<span class="' + cx('effect', TONES[c.tone] && c.tone, why && 'told') + '">' + mark(c.icon, 18) + '<span class="effect-text">' + say(c.text) + (why ? '<span class="effect-why">' + say(why) + '</span>' : '') + '</span>' +
+  const row = (c, i, g) => { const why = i < g.length - 1 ? '' : (c.why && c.unseen && !hidden() ? 'Unforeseen. ' : '') + explain(c); return '<span class="' + cx('effect', TONES[c.tone] && c.tone, why && 'told') + '">' + mark(c.icon, 18) + '<span class="effect-text">' + say(c.text) + (why ? '<span class="effect-why">' + say(why) + '</span>' : '') + '</span>' +
     (c.unseen && !c.why ? '<span class="unseen">unforeseen</span>' : '') + '</span>'; };
   return groups.map(g => g.map(row).join('')).join('') +
     (more ? '<span class="effect more">' + icon('hourglass', { size: 18 }) + '<span class="effect-text">More will come of this.</span></span>' : '');
@@ -185,10 +186,11 @@ export const field = o => '<div class="field"><label for="' + esc(o.id) + '">' +
 // Pictures. Each lies over a dark gradient in the same tones, so a picture that is late or missing is only darker.
 export const SCENE_FOCUS = { title: 0.30, hall: 0.46, council: 0.34, hearth: 0.42, village: 0.48, farm: 0.44, burning: 0.40, field: 0.42,
   snow: 0.37, shrine: 0.44, harbour: 0.31, feast: 0.45, crypt: 0.44, waste: 0.44, ruin: 0.44, drake: 0.28, dawn: 0.40,
-  ashes: 0.45, kitchen: 0.44, window: 0.40, wall: 0.42, march: 0.5 };
-const SCENE_FALLBACK = { farm: 'village', crypt: 'hall', drake: 'field', kitchen: 'village', window: 'hall', wall: 'field' };
-const SCENE_MOTES = { title: 'sparks', hearth: 'sparks', burning: 'sparks', feast: 'sparks', council: 'sparks', kitchen: 'sparks', waste: 'ash', ashes: 'ash', ruin: 'ash' };
-const SCENE_WARM = { hearth: 1, burning: 1, council: 1, feast: 1, kitchen: 1, hall: 1 };
+  ashes: 0.45, kitchen: 0.44, window: 0.40, wall: 0.42, march: 0.5,
+  market: 0.44, green: 0.44, bridge: 0.44, cell: 0.42, marsh: 0.44, forest: 0.42, inn: 0.44, camp: 0.44, bedroom: 0.42, mine: 0.44 };
+const SCENE_FALLBACK = { farm: 'village', crypt: 'hall', drake: 'field', kitchen: 'village', window: 'hall', wall: 'field', market: 'village', green: 'farm', bridge: 'field', cell: 'crypt', marsh: 'waste', forest: 'field', inn: 'kitchen', camp: 'field', bedroom: 'window', mine: 'crypt' };
+const SCENE_MOTES = { title: 'sparks', hearth: 'sparks', burning: 'sparks', feast: 'sparks', council: 'sparks', kitchen: 'sparks', inn: 'sparks', camp: 'sparks', waste: 'ash', ashes: 'ash', ruin: 'ash' };
+const SCENE_WARM = { hearth: 1, burning: 1, council: 1, feast: 1, kitchen: 1, hall: 1, inn: 1, bedroom: 1 };
 const url = key => new URL('../../img/scene-' + key + '.webp', import.meta.url).href;
 const known = Object.create(null);          // scene -> 'ready' | the scene that stands in for it | 'none'
 
@@ -197,7 +199,7 @@ export const hero = o => '<div class="' + cx('hero', o.cls) + '">' + art(o.scene
 // How a battle would go: { percent, word, sure, early }. The number is always there, at the ends too: a word alone was read as a figure of speech.
 export function oddsBar(o) {
   if (!o || o.early) return '<div class="odds wait' + (o ? ' weighing' : '') + '"><p><b>The captains are weighing it</b></p><span class="odds-bar"><i></i></span></div>';
-  const v = o.percent, w = (o.word === 'Even odds' || o.word === 'Long odds' || o.word === 'Hopeless' ? o.word : o.word + ' victory') + ' \u00B7 ' + v + '%';
+  const v = o.percent, w = ofVictory(o.word) + ' \u00B7 ' + v + '%';
   return '<div class="odds ' + (v >= 62 ? 'fair' : v >= 20 ? 'risky' : 'poor') + (o.sure === false ? ' weighing' : '') + '"><p><b>' + w + '</b><span>' + (o.sure === false ? 'they are still counting' : 'if the captains fight it') + '</span></p><span class="odds-bar" role="img" aria-label="' + w + '"><i style="width:' + Math.max(2, v) + '%"></i></span></div>';
 }
 // A thing (a building, a work, a miracle) struck in metal.  state: done | cur | open | locked | plain
@@ -254,16 +256,23 @@ export function causeLine(c) {
 const LEND = l => 'The bank would lend you ' + l.n + ', at ' + l.rate + '% a season.';
 // An answer that changes no number says so, beside those that do; and when none does, one line says it for all of them.
 const STORY = { text: 'Only the story', tone: 'neutral', icon: 'chronicle', why: 'No number moves. But people remember what you say.' }, FREE = 'Nothing here costs anything. It is about what you say.';
+// What somebody at the table says of an answer, once it is open: what they expect to come of it, how good a judge they are, and whether
+// they would take it. What they say for taking it stands there only where they have nothing to say about what comes of it.
+const SAYS_NOTHING = name => name + ' is angry with you, and says nothing.';
+export const counselLine = x => '<span class="' + cx('opt-said', x.silent && 'silent') + '">' + speaker(x.seat, { size: 28 }) + '<span>' + (x.silent ? '<i>' + say(SAYS_NOTHING(x.name)) + '</i>' : '<q>' + say(x.text) + '</q><span class="opt-by">' + [x.name, x.judge, x.wants && 'would choose this'].filter(Boolean).map(say).join(' \u00B7 ') + '</span>') + '</span></span>';
+function counsel(op) {
+  const urged = op.urged || [], list = op.expects || [], for_ = seat => urged.some(u => u.seat === seat);
+  return list.map(x => counselLine(Object.assign({}, x, { wants: for_(x.seat) }))).concat(urged.filter(u => !list.some(x => x.seat === u.seat)).map(u => counselLine({ seat: u.seat, name: u.name, text: u.text, wants: true }))).join('');
+}
 function option(op, pick, many) {
-  const on = op.id === pick, urged = op.urged || [], list = op.story && !hidden() ? [STORY] : shown(op.chips), more = op.more && !hidden(), warn = hidden() ? [] : op.warn || [];
+  const on = op.id === pick, urged = op.urged || [], list = op.story && !hidden() ? [STORY] : shown(op.chips), more = op.more && !hidden(), warn = (op.warn || []).filter(w => !hidden() || w.sure);
   return '<button type="button" class="' + cx('option', on && 'on', op.off && !op.lend && 'off', op.lend && 'lend', pick && !on && 'aside') + '" role="radio" aria-checked="' + on + '" data-u="pick:' + esc(op.id) + '">' +
     '<span class="opt-head"><span class="opt-label">' + say(op.label) + '</span><span class="opt-seals">' + urged.map(u => speaker(u.seat, { size: 28, title: u.name })).join('') + '</span></span>' +
     (op.off ? '<span class="opt-reason">' + icon(op.lend ? 'gold' : 'lock', { size: 16 }) + '<span>' + say(op.off) + (op.lend ? ' ' + LEND(op.lend) : '') + '</span></span>' : '') + (op.hint ? '<span class="opt-hint">' + say(op.hint) + '</span>' : '') +
     chips(brief(list), { rows: many ? 1 : 2, more, of: 'effect' }) +
-    '<span class="opt-open">' + effectRows(list, more) + (hidden() ? '<span class="effect more">' + icon('spy', { size: 18 }) + '<span class="effect-text">' + (list.length ? 'What else it brings, you will see.' : 'What it brings, you will see.') + '</span></span>' : '') +
+    '<span class="opt-open">' + effectRows(list, more) +
     warn.map(w => '<span class="' + cx('opt-warn', w.tone) + '">' + icon(w.tone === 'good' ? 'info' : 'warning', { size: 18 }) + '<span>' + say(w.text) + '</span></span>').join('') +
-    urged.map(u => '<span class="opt-said">' + speaker(u.seat, { size: 28 }) + '<span><q>' + say(u.text) + '</q><span class="opt-by">' + esc(u.name) + '</span></span></span>').join('') +
-    '</span></button>';
+    counsel(op) + '</span></button>';
 }
 function decisionFoot(d, pick) {
   const op = d.options.find(x => x.id === pick);
@@ -279,7 +288,7 @@ export function decisionCard(d, o) {
     cls: cx('decision', 'n' + d.options.length, opt.pick && 'picked'), title: d.title, scene: d.scene, look: opt.look, count: opt.count, asks: opt.asks || 'explain', name: opt.name, tip: opt.tip, who: d.speakerName,
     mark: speaker(d.speaker, { size: 44, charge: opt.charge }), ribbon: causeLine(d.cause), text: d.text, foot: decisionFoot(d, opt.pick),
     // what had happened before the question came: the same whatever is answered, so it stands with the news and not with the answers
-    after: done ? '<div class="changed already"><h2 class="section-title">This has already happened</h2>' + effectRows(done.chips) + done.warn.map(w => '<span class="' + cx('opt-warn', w.tone) + '">' + icon(w.tone === 'good' ? 'info' : 'warning', { size: 18 }) + '<span>' + say(w.text) + '</span></span>').join('') + '</div>' : '',
+    after: verdicts(d.came) + (done ? '<div class="changed already"><h2 class="section-title">This has already happened</h2>' + effectRows(done.chips) + done.warn.map(w => '<span class="' + cx('opt-warn', w.tone) + '">' + icon(w.tone === 'good' ? 'info' : 'warning', { size: 18 }) + '<span>' + say(w.text) + '</span></span>').join('') + '</div>' : ''),
     answers: (d.story && !hidden() ? '<p class="free">' + FREE + '</p>' : '') + '<div class="answers" role="radiogroup" aria-label="Your answer">' + d.options.map(op => option(op, opt.pick, many)).join('') + '</div>',
   });
 }
@@ -303,13 +312,17 @@ export function choose(card, d, pick) {
   });
   return true;
 }
+// What the council had expected of the answer that was given, and what those who were wrong about it had missed
+const verdict = x => '<li class="' + cx('verdict', x.wait ? 'wait' : x.right ? 'right' : 'wrong') + '">' + speaker(x.seat, { size: 36 }) + '<div><p class="verdict-head"><b>' + (x.wait ? 'You will see if ' + say(x.name) + ' is right' : say(x.name) + ' was ' + (x.right ? 'right' : 'wrong')) + '</b>' + (x.when ? '<span>' + esc(x.when) + '</span>' : '') + '</p><p><q>' + say(x.said) + '</q></p>' +
+  (x.why ? '<p class="verdict-why">' + say(x.why) + '</p>' : '') + '</div></li>';
+const verdicts = list => (list && list.length ? '<ul class="verdicts">' + list.map(verdict).join('') + '</ul>' : '');
 // o: S.outcome. opt: { charge, next: { label, a, u } }
 export function outcomeCard(o, opt) {
   const list = o.chips || [];
   return stageCard({
     cls: 'outcome', name: opt.name, title: o.title, scene: o.scene, look: opt.look, who: o.said, mark: speaker(o.speaker, { size: 44, charge: opt.charge }),
     aside: '<span class="card-stamp">' + seal('crown', { size: 44, charge: opt.charge }) + '</span>', text: o.text,
-    after: list.length || o.more ? '<div class="changed">' + (list.length ? '<h2 class="section-title">What changed</h2>' : '') + effectRows(list, o.more) + '</div>' : '',
+    after: verdicts(o.council) + (list.length || o.more ? '<div class="changed">' + (list.length ? '<h2 class="section-title">What changed</h2>' : '') + effectRows(list, o.more) + '</div>' : ''),
     foot: foot({ right: btn(Object.assign({ kind: 'primary', label: 'Back to the realm', a: { type: 'outcome.ok' } }, opt.next)) }),
   });
 }

@@ -41,7 +41,7 @@ sheet({
     for (const o of d ? (d.done ? [d.done] : []).concat(d.options) : []) for (const c of shown(o.chips)) { const k = kindOf(c), key = k + (/[\-\u2212]\s?\d/.test(c.text) ? '-' : '+'); if (k && means(c) && !had[key]) { had[key] = true; signs.push(c); } }
     return (words.length ? section('On this card', '<div class="meanings">' + words.map(w => '<div><b>' + say(w.title) + '</b><p>' + say(w.text) + '</p></div>').join('') + '</div>') : '') +
       (signs.length ? section('Its signs', '<div class="meanings">' + signs.map(c => '<div>' + chip(c) + '<p>' + say((['income', 'company'].indexOf(kindOf(c)) >= 0 && c.why) || means(c)) + '</p></div>').join('') + '</div>') : '') +
-      (settings.blind ? '<p class="small">You have chosen not to see beforehand what an answer brings. The menu can change that.</p>' : '') +
+      (settings.exact ? '' : '<p class="small">What an answer costs, you see before you choose. What comes of it, you find out.</p>') +
       section('More', rows([row({ title: 'How answers work', u: 'sheet:help:choices', go: true }), row({ title: 'Read the opening again', sub: 'Who you are, and what this is about.', u: 'opening:read', go: true })]));
   },
   foot: () => foot({ right: btn({ label: U.sheets.length > 1 ? 'Back' : 'Close', wide: true, u: 'back' }) }),

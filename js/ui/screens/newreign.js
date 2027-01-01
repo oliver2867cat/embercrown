@@ -36,7 +36,7 @@ const BODY = {
     '<div class="field"><span class="field-label">Your sigil</span><div class="charges" role="radiogroup" aria-label="Your sigil">' + PLAYER_CHARGES.map(c =>
       '<button type="button" role="radio" class="charge' + (d.sigil === c ? ' on' : '') + '" aria-checked="' + (d.sigil === c) + '" data-u="draft:sigil:' + c + '">' + sigil('player', { size: 64, charge: c }) + '<span>' + c.charAt(0).toUpperCase() + c.slice(1) + '</span></button>').join('') + '</div></div>',
   3: d => '<div class="choices" role="radiogroup" aria-label="How hard should it be?">' + LEVELS.map(l => radio({ title: l[1], sub: l[2], on: d.difficulty === l[0], u: 'draft:difficulty:' + l[0] })).join('') + '</div>' +
-    '<div>' + toggle({ label: 'Show what answers do', sub: settings.blind ? 'Off: you decide first, and see afterwards what it did.' : 'On: every answer says beforehand what it will change.', on: !settings.blind, u: 'draft:blind' }) +
+    '<div>' + toggle({ label: 'Show results before you choose', sub: settings.exact ? 'On: every answer says exactly what it will change.' : 'Off: you find out afterwards. Your council tells you what it expects.', on: settings.exact, u: 'draft:exact' }) +
     toggle({ label: 'Lessons', sub: 'A short word on each new thing as it comes up.', on: d.lessons, u: 'draft:lessons' }) + '</div><p class="small">How hard it is stays as it is for the whole reign. The rest can be changed in the menu.</p>',
 };
 
@@ -78,7 +78,7 @@ command('newreign', () => {
 });
 command('draft', ([what, value]) => {
   const d = U.draft;
-  if (what === 'suggest') { const list = NAMES[d.style], i = list.indexOf(d.name); d.name = list[(i + 1) % list.length]; d.short = false; } else if (what === 'lessons') d.lessons = !d.lessons; else if (what === 'blind') set('blind', !settings.blind);
+  if (what === 'suggest') { const list = NAMES[d.style], i = list.indexOf(d.name); d.name = list[(i + 1) % list.length]; d.short = false; } else if (what === 'lessons') d.lessons = !d.lessons; else if (what === 'exact') set('exact', !settings.exact);
   else if (what === 'back') { if (d.step === 1) { d.open = false; U.title = true; } else d.step--; d.short = false; } else if (what === 'next') {
     const need = d.step === 1 ? 'name' : d.step === 2 ? 'house' : null;
     if (need && !d[need].trim()) { d.short = true; audio.cue('deny'); render(); const f = document.getElementById(need); if (f) f.focus(); return; }

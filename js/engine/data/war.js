@@ -63,7 +63,24 @@ export const ARMY_NAMES = ['the Crown\'s Own', 'the Harrow Watch', 'the Beacon C
 export const CAPTAINS = ['Captain Edda Marsh', 'Captain Robb Tarrow', 'Captain Hild Carrow', 'Captain Joss Fenner', 'Captain Wynn Sorrel', 'Captain Alda Pike', 'Captain Tobin Reeve', 'Captain Greta Holm', 'Captain Perrin Lowe'];
 export const GRADES = ['green', 'trained', 'veteran', 'elite'];
 export const CHOICES = {
-  spare: { label: 'Leave its lords their halls', hint: 'They keep their share for good, and their old friends.' },
-  occupy: { label: 'It is crown land now', hint: 'All of it yours in a year. Until then it wants a company there.' },
-  sack: { label: 'Three days', hint: 'Your army takes what it can carry.' },
+  spare: { label: 'Let its lords stay', hint: 'They keep part of the taxes for good.' },
+  occupy: { label: 'Rule it yourself', hint: 'In a year all of its taxes are yours. Until then it needs soldiers.' },
+  sack: { label: 'Let your army plunder it', hint: 'Three days. They take what they can carry. Many people will die.' },
+};
+// the same where the mist has been and nobody is left
+export const EMPTY = {
+  spare: { label: 'Give it back to its people', hint: 'Whoever had a house here may come home.' },
+  occupy: { label: 'Settle it yourself', hint: 'First soldiers, and then a fire in every house.' },
+  sack: { label: 'Strip the empty houses', hint: 'Lead, bells, hinges. Nobody is left to mind.' },
+};
+// what everybody at the table knows about each of them: [who says it, what they say]
+export const KNOWN = {
+  spare: ['whisperer', 'People will call you fair. But its lords still have friends on the other side.'],
+  occupy: ['marshal', 'They will hate us for a year. Leave soldiers there, or they will revolt.'],
+  sack: ['whisperer', 'Every town will hear of it, {grace}, and every other house.'],
+};
+export const KNOWN_EMPTY = {
+  spare: ['warden', 'More of them will come home if it is their own house.'],
+  occupy: ['marshal', 'Soldiers will go anywhere. Families take longer.'],
+  sack: ['chancellor', 'It pays once. After that nobody will want to live there.'],
 };

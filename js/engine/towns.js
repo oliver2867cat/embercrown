@@ -1,6 +1,6 @@
 // Towns won and lost: what the map brings to court. The cards are in events/places.js, their lines in data/places.js.
 //
-//   town_lost     a province of yours has gone. One a season is told at court; Harrowdale and Lastlight always are.
+//   town_lost     a province of yours has gone. One a season is told at court, and three in a reign; Harrowdale and Lastlight always are.
 //   town_home     one that was lost is yours again (not if you burned it to get it)
 //   town_spared, town_held, town_sacked   the bill for a conquest, about three seasons after it. Each face once a reign.
 //   town_given    a province that you gave up before the mist came (events/sieges.js)
@@ -17,6 +17,7 @@ import { shutIn } from './data/storylib.js';
 
 const BILL = { spare: 'town_spared', occupy: 'town_held', sack: 'town_sacked' };
 const CORE = ['harrowdale', 'lastlight'], RUIN = ['solmere', 'eskhold', 'palefen'];
+const TELL = 3;                                      // so many lost towns are mourned at court; after that the news of the season tells it
 const WAIT = 3, REST = 2;                            // seasons until the bill comes, and between one bill and the next
 const isHouse = (S, h) => !!(S.houses && S.houses[h]);
 const book = S => S.towns || (S.towns = { lost: {}, bills: [], faces: {}, told: -9, next: 0 });
@@ -37,8 +38,8 @@ on('conquest', (S, c, ev) => {
   if (c.from === 'player') {
     T.lost[c.p] = c.to;
     T.bills = T.bills.filter(b => b.p !== c.p);
-    if (toldElsewhere(S, c) || shutIn(S) || (T.told === S.t && CORE.indexOf(c.p) < 0)) return;
-    T.told = S.t;
+    if (toldElsewhere(S, c) || shutIn(S) || (CORE.indexOf(c.p) < 0 && (T.told === S.t || (T.cards || 0) >= TELL))) return;
+    T.told = S.t; T.cards = (T.cards || 0) + 1;
     raise(S, 'town_lost', { p: c.p, h: h(c.to), from: c.to, how: c.how }, true, ev);
   } else if (c.to !== 'player') {
     if (T.lost[c.p]) T.lost[c.p] = c.to;

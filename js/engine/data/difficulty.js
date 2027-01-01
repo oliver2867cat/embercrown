@@ -8,8 +8,8 @@
 //   needs, heart   readiness asks for so many times the bread and the soldiers, and for hearts that are so much warmer (north/host.js)
 export const DIFFICULTY = {
   story:    { name: 'Story', text: 'Kinder winters, richer fields, and one second chance.', gold: 200, grain: 60, debt: 300, rate: 0.035, tax: 1.15, bread: 2, hunger: 0.5, famineAt: 5, forgive: true, rival: 0.85, greyK: 0.42, swell: 0.4, hallMost: 7, host: 0.8, hostDelay: 2, breakAt: 8, score: 0.8 },
-  standard: { name: 'Standard', text: 'The reign as it was meant to be.', gold: 180, grain: 40, debt: 400, rate: 0.06, tax: 1, bread: 2.2, hunger: 1, famineAt: 5, forgive: false, rival: 1, greyK: 0.50, swell: 1, host: 1, hostDelay: 0, breakAt: 15, score: 1 },
-  iron:     { name: 'Iron', text: 'Less of everything, and more of them.', gold: 160, grain: 35, debt: 480, rate: 0.07, tax: 1, bread: 3, hunger: 1.25, famineAt: 4, forgive: false, rival: 1.15, greyK: 0.56, swell: 1.15, host: 1.15, hostDelay: -1, breakAt: 18, score: 1.25, needs: 1.6, heart: 15 },
+  standard: { name: 'Standard', text: 'The way the game is meant to be played.', gold: 180, grain: 40, debt: 400, rate: 0.06, tax: 1, bread: 2.2, hunger: 1, famineAt: 5, forgive: false, rival: 1, greyK: 0.50, swell: 1, host: 1, hostDelay: 0, breakAt: 15, score: 1 },
+  iron:     { name: 'Iron', text: 'You have less of everything, and your enemies have more.', gold: 160, grain: 35, debt: 480, rate: 0.07, tax: 1, bread: 3, hunger: 1.25, famineAt: 4, forgive: false, rival: 1.15, greyK: 0.56, swell: 1.15, host: 1.15, hostDelay: -1, breakAt: 18, score: 1.25, needs: 1.6, heart: 15 },
 };
 export const difficulty = S => DIFFICULTY[S && S.opts && S.opts.difficulty] || DIFFICULTY.standard;
 // the first day, whatever the difficulty

@@ -12,394 +12,447 @@ const sworn = (S, h) => ['ally', 'vassal'].indexOf(status(S, h)) >= 0;
 
 // A deserter, caught going the wrong way. What he does with the shoes is the first sign that any of them can be given anything back.
 decision({
-  id: 'wrong_way', kind: 'story', title: 'The wrong way', scene: 'snow', speaker: 'marshal', order: 4, long: true,
+  id: 'wrong_way', kind: 'story', title: 'He went after his dead wife', scene: 'snow', speaker: 'marshal', order: 4, long: true,
   trigger: S => last(S) && S.t <= 31,
-  text: `{marshal} has caught a deserter. He went over the wall in the small hours, with a bundle, and he was going the wrong way. He was going north. He is the best shot in the March. His wife had the red sleep, the winter before last, and got up on the tenth night, and walked. In the bundle there is a coat, and a pair of shoes. "She feels the cold," says the archer. "I was only going to catch her up."`,
+  text: `{marshal}, your marshal, has caught a deserter, the best archer you have. In the night he climbed over the wall with a bundle. But he wasn't running away from the cold ones. He was walking toward them.\nHis wife died of the red sleep two winters ago. On the tenth night she got up and walked north, and now she is out there with the others. In the bundle are a coat and a pair of shoes. "Her feet must be cold," says the archer. "I only wanted to bring her these."`,
   options: [
-    { id: 'go', label: 'Let him go', hint: 'One bow less. He might be one more of them.',
-      effects: [{ honor: 3 }, { do: 'ready', k: 'host', n: -4 }], hidden: [{ flag: 'one_shoe' }],
-      outcome: `He is back on the Thursday. He had found her. She wouldn't stop for him, but he had got one of them on her, he says, walking along beside. He goes up to his post. He has the other shoe inside his coat.` },
-    { id: 'post', label: 'He is needed here', hint: 'He can hit a walnut at eighty yards.',
+    { id: 'go', label: 'Let him go to her', hint: 'You lose your best archer. He may become one of them.',
+      effects: [{ honor: 3 }, { do: 'ready', k: 'host', n: -3, why: "Half the wall has somebody out there. They all saw you let him go." }], hidden: [{ flag: 'one_shoe' }],
+      outcome: `On Thursday he is back. He found her. She wouldn't stop for him, he says, but he walked along beside her, and he got one of the shoes onto her foot. Then he goes back up to his post. He has the other shoe inside his coat.`,
+      council: { marshal: ["He'll find her, {grace}. I don't know if he'll come back to us.", "He won't come back, {grace}. Nobody ever has.", "She hadn't stopped for him. So he went back to the wall, because that is where she'll be coming."] } },
+    { id: 'post', label: 'Send him back to the wall', hint: 'He can hit a walnut at eighty yards. You need him.',
       effects: [{ do: 'ready', k: 'host', n: 5 }], hidden: [],
-      advocate: 'marshal', advice: { marshal: 'I can\'t hang every man with a wife, {grace}. I\'d have nobody left.' },
-      outcome: `"Yes, {grace}," he says. He goes up, and all that month he doesn't miss. He has hung the shoes on the north side of the wall, by their laces, as low down as he can reach.` },
-    { id: 'hang', label: 'Hang him', hint: 'It is the law, and they are all watching.',
-      effects: [{ dread: 6 }, { lords: 4 }, { do: 'ready', k: 'host', n: -5 }], hidden: [],
-      outcome: `Nobody says a word about it. That night three more go over the wall, and all three of them go north. One of them has stopped to pick up the shoes.` },
+      advocate: 'marshal', advice: { marshal: "I can't hang every man who misses his wife, {grace}. I'd have nobody left." },
+      outcome: `"Yes, {grace}," he says, and goes back up. All that month he doesn't miss once. He has hung the shoes on the north side of the wall by their laces, as low down as he can reach.`,
+      council: { whisperer: ["He'll do his duty. And every night he'll look for her.", "Tomorrow night he'll be over that wall again, {grace}.", "He didn't have to go and look for her any more. She is on her way here."] } },
+    { id: 'hang', label: 'Hang him as a deserter', hint: "It's the law, and the whole army is watching you.",
+      effects: [{ dread: 6 }, { lords: 4,
+      why: "The law is the law, they say. None of them has anybody out there." }, { do: 'ready', k: 'host', n: -5 }], hidden: [],
+      outcome: `Nobody says a word about it. That night three more men climb over the wall, and all three of them go north. One of them has stopped to pick up the shoes.`,
+      council: { marshal: ["They'll all see it, {grace}. It won't stop the ones who miss somebody.", "It will be a lesson to them, {grace}. Nobody will climb over that wall again.", "They weren't afraid of the rope. There was somebody out there whom they missed."] } },
   ],
 });
 decision({
-  id: 'where_to_stand', kind: 'story', title: 'Salt and pepper', scene: 'council', speaker: 'marshal', order: 3, urgent: true,
+  id: 'where_to_stand', kind: 'story', title: 'The first fort in their way', scene: 'council', speaker: 'marshal', order: 3, urgent: true,
   trigger: S => S.t >= 29 && !!chose(S, 'act_three') && owns(S, 'lastlight'),
-  text: `{marshal} has put the salt on Lastlight and the pepper on Cinderfell, with a bread knife between for the road. "They'll come down it. It's the way home." There are two hundred people at Lastlight. The old sergeant has sent to ask what you want done. He isn't complaining, he says. He would just like to know by Thursday, so he can tell the cook.`,
+  text: `The cold ones are coming down the old road. They'll reach Lastlight first, your fort in the north. There are two hundred people in it. They could hold it for a few days, says {marshal}, your marshal, but not many of them would come home.\nThe old sergeant up there has sent you a message. He isn't complaining, he writes. He'd only like to know by Thursday what you have decided, so that he can tell the cook.`,
   options: [
-    { id: 'lastlight', label: 'Hold Lastlight', hint: 'They would be buying you time. They know that.',
+    { id: 'lastlight', label: 'Tell them to hold the fort', hint: 'They may all die to buy you time. They know that.',
       effects: [{ fort: 1, p: 'lastlight', if: S => S.prov.lastlight.fort < 3 }, { mat: -20 }, { do: 'ready', k: 'walls', n: 4 }], hidden: [{ flag: 'stand', v: 'lastlight' }],
-      advocate: 'marshal', advice: { marshal: 'Every one that stops up there is one the children don\'t see.' },
-      outcome: `You send him a thousand arrows and the good salt pork. The answer is back in two days. "Cook says, what about onions?" You send the onions. You put a note in with them, and it takes you longer than the arrows did.` },
-    { id: 'cinderfell', label: 'Bring them all home', hint: 'It has been held for three hundred years.',
-      effects: [{ pop: 1, p: 'seat' }, { commons: 4 }, { lords: -5 }], hidden: [{ flag: 'stand', v: 'cinderfell' }],
-      outcome: `They come in at dusk, in step, with the beacon basket on a cart. The old sergeant has locked up behind him. He gives you the key. He stands there for a little while afterwards with his hand still out.` },
-    { id: 'burn', label: 'Burn the valley between', hint: 'Harrowdale. The barns, the bridges. It would buy a season.',
-      req: S => (owns(S, 'harrowdale') ? null : 'Harrowdale is not yours to burn.'),
+      advocate: 'marshal', advice: { marshal: "Every one they stop up there is one that our children don't have to see." },
+      outcome: `You send them a thousand arrows and the good salt pork. Two days later the sergeant answers: "Cook says, what about onions?" You send the onions. You put a letter in with them. It takes you longer than anything you have ever written.`,
+      council: { whisperer: ["They'll stay, {grace}, every one of them. They know what it could cost.", "Half of them will have run away before the cold ones get there.", "Every name was still in the book, two hundred and six. Not one of them had left.", 'two_hundred'] } },
+    { id: 'cinderfell', label: 'Bring them all home', hint: 'You give up a fort that has never fallen in three hundred years.',
+      effects: [{ do: 'ready', k: 'host', n: 4, why: "Nobody else has watched the cold ones from so close." }, { commons: 4,
+      why: "Two hundred families have somebody back at the table." }, { lords: -5,
+      why: "That fort has never fallen, and you have locked it up and left." }], hidden: [{ flag: 'stand', v: 'cinderfell' }],
+      outcome: `They arrive at dusk, marching in step, with the signal basket on a cart. The old sergeant has locked the gate behind him, and he gives you the key. Afterwards he stands there for a while, with his hand still held out.`,
+      council: { chancellor: ["Two hundred families will be happy. Your lords will say that you have given the north away.", "Everybody will be relieved, {grace}. Nobody wanted that fort any more.", "For three hundred years it had stood between them and the cold. Now there was nothing."] } },
+    { id: 'burn', label: 'Burn the valley in their way', hint: 'Harrowdale, with every barn and bridge. It buys you one season.',
+      req: S => (owns(S, 'harrowdale') ? null : "Harrowdale isn't yours to burn."),
       effects: [{ raze: 'farm', p: 'harrowdale' }, { do: 'host_delay', n: 1 }, { commons: -7 }], hidden: [{ flag: 'stand', v: 'burned' }],
-      outcome: `They do it themselves, mostly. They'd rather. You ride through on the second day, to see that nobody has been left behind. At one of the houses, before she lit it, somebody had swept the floor.` },
+      outcome: `Most of the farmers light the fires themselves. They don't want anybody else to do it. On the second day you ride through, to see that nobody has been left behind. In one of the houses somebody had swept the floor before she set fire to it.`,
+      council: { marshal: ["It will hold them up for a season. And there won't be anything left of that valley.", "The farmers will fight us for every barn, {grace}.", "They had seen what was coming down the road. They only wanted to do it themselves."] } },
   ],
 });
 decision({
-  id: 'send_the_small', kind: 'story', title: 'Four thousand and twelve', scene: 'village', speaker: S => (home(S) ? 'liora' : 'warden'), order: 6,
+  id: 'send_the_small', kind: 'story', title: 'Four thousand and twelve children', scene: 'village', speaker: S => (home(S) ? 'liora' : 'warden'), order: 6,
   trigger: S => S.t >= 30 && !!chose(S, 'act_three'),
-  text: S => (home(S) ? `Liora` : `{warden}`) + ` has counted them. There are four thousand and twelve people in Cinderfell under the age of ten, and most of them have been got to stand in lines. "They can't be here for it," says ` + (home(S) ? `Liora` : `{warden}`) + `. "So where?" A very small one has taken hold of the back of your belt, and won't say whose he is.`,
+  text: S => (home(S) ? `Your sister Liora` : `{warden}, who tends the magic fire,`) + ` has counted them. There are four thousand and twelve children in the town who are younger than ten, and most of them are standing in your yard, more or less in lines.\n"They can't be here when it happens," says ` + (home(S) ? `Liora` : `{warden}`) + `. "So where do we send them?" A very small boy has got hold of the back of your belt. He won't tell anybody whose he is.`,
   options: [
-    { id: 'maud', label: 'Downriver, with Cutter Maud', hint: 'Reavers. They are good with boats.',
-      req: S => (!status(S, 'fens') ? 'There is nobody left on that river.' : status(S, 'fens') === 'war' ? 'Cutter Maud is at war with you.' : sworn(S, 'fens') || status(S, 'fens') === 'pact' || rel(S, 'fens') >= 10 ? null : 'She would do it for a friend. You aren\'t one.'),
+    { id: 'maud', label: 'Down the river with Cutter Maud', hint: 'She is a robber queen. Nobody is better with boats.',
+      req: S => (!status(S, 'fens') ? 'There is nobody left on that river.' : status(S, 'fens') === 'war' ? 'Cutter Maud is at war with you.' : sworn(S, 'fens') || status(S, 'fens') === 'pact' || rel(S, 'fens') >= 10 ? null : "She'd do it for a friend. You aren't one."),
       effects: [{ gold: -40, scale: true }, { do: 'ready', k: 'folk', n: 6 }], hidden: [{ flag: 'children', v: 'maud' }],
-      outcome: `Cutter Maud signs for them, with a cross. Four thousand and twelve. Nobody has ever got her to sign for anything. "Stolen most things," she says, looking at the paper. "Never been given any." She counts them twice, going aboard.` },
-    { id: 'hollin', label: 'Into the deep wood', hint: 'It is a long way, on small feet.',
-      req: S => (flag(S, 'warm_house') && status(S, 'hollin') && status(S, 'hollin') !== 'war' ? null : 'You don\'t know what is in there. The Thane never told you.'),
+      outcome: `Cutter Maud has to sign for them. She has never signed for anything in her life, and she makes a cross. "I've stolen most things," she says. "Nobody ever gave me any." She counts them twice as they climb into her boats. Four thousand and twelve.`,
+      council: { whisperer: ["She'll get them through, {grace}. She'll even be proud of it.", "She'll want more money for them by Sunday, {grace}. She's a robber.", "In her whole life nobody had trusted her with anything before."] } },
+    { id: 'hollin', label: 'Into the deep forest', hint: 'The forest people can keep them warm. It is a very long walk.',
+      req: S => (flag(S, 'warm_house') && status(S, 'hollin') && status(S, 'hollin') !== 'war' ? null : "You don't know what is in there. The Thane has never told you."),
       effects: [{ rel: 6, house: 'hollin' }, { do: 'ready', k: 'folk', n: 6 }], hidden: [{ flag: 'children', v: 'hollin' }],
-      outcome: `They go in a line, each holding on to the coat in front. It gets dark before they reach the trees. The Thane has hung a lantern on every one, from the edge of the wood to the door. It is twelve miles.` },
-    { id: 'crypt', label: 'Under the keep', hint: 'It is deep, and warm. There is only the one stair.',
+      outcome: `They walk in one long line, and each of them holds on to the coat in front. It gets dark before they reach the trees. But the Thane has hung a lantern on every tree, from the edge of the forest to his own door. It's twelve miles.`,
+      council: { marshal: ["They'll be safe there, {grace}. It's a long way for short legs.", "Half of them will get lost in the dark, {grace}.", "For twelve miles there was a lantern on every tree."] } },
+    { id: 'crypt', label: 'Hide them under the castle', hint: "It's deep and warm down there. There is only one way out.",
       effects: [{ commons: 3 }, { do: 'ready', k: 'folk', n: 2 }], hidden: [{ flag: 'children', v: 'crypt' }],
-      outcome: `They sleep in rows between the tombs, with their heads on one another. It is the warmest place in the March. You go down at midnight to look, and stay until morning, standing with your back to the fire, so as to be in between.` },
-    { id: 'home', label: 'With their mothers', hint: 'They would hear all of it.',
+      outcome: `They sleep in rows between the tombs, close to the magic fire. It's the warmest place in the kingdom. At midnight you go down to look at them, and you stay until morning. You stand the whole time between the children and the fire.`,
+      council: { warden: ["They'll be warm, child. But if anything comes down those stairs, they're trapped.", "There's no safer place in the kingdom, child.", "The fire is down there too, and you didn't dare to leave them alone with it."] } },
+    { id: 'home', label: 'Leave them with their mothers', hint: 'Nobody is torn apart. But they will hear all of it.',
       effects: [{ commons: 6 }, { do: 'ready', k: 'host', n: -3 }], hidden: [{ flag: 'children', v: 'home' }],
-      outcome: `There is one house in every street now with a chair against the door, and a number chalked on it, so that they can be found. As you go past, a very small voice inside is telling the others the rules.` },
+      outcome: `Now there is one house in every street with a chair wedged against the door and a number chalked on it, so that the children can be found. As you walk past one of them, a very small voice inside is explaining the rules to the others.`,
+      council: { marshal: ["Their mothers will be glad. My soldiers will keep looking over their shoulders.", "My soldiers will fight like bears, {grace}, with their children right behind them.", "All night they had one ear on the street behind them."] } },
   ],
 });
 
 // ------------------------------------------------------------------- what was sworn on the first day
 decision({
-  id: 'due_shield', kind: 'story', title: 'The slate', scene: 'village', speaker: 'chancellor', order: 5,
+  id: 'due_shield', kind: 'story', title: 'Who gets the last bread?', scene: 'village', speaker: 'chancellor', order: 5,
   trigger: S => S.t >= 29 && !!chose(S, 'act_three') && open(S, 'vow_shield'),
-  text: S => `{chancellor} has done the sums three times. ` + ((S.res && S.res.grain) >= 120 ? `The barns are full, and it isn't enough. If they stay at the gate until the thaw, there` : `There`) + ` is bread for the wall, or bread for the town. If the wall eats, three hundred people in Tallow Row won't see the thaw. If the town eats, the wall will be weaker on the night. There is an orderly queue at the granary. Somebody in it is holding up a slate. No one will starve.`,
+  text: S => `On the day you were crowned, you swore that nobody would go hungry. ` + ((S.res && S.res.grain) >= 120 ? `The barns are full, but not for a siege. ` : `Now there isn't enough bread. `) + `{chancellor}, your chancellor, has counted three times. You can feed the soldiers on the wall, or you can feed the town.\nIf the soldiers eat, three hundred people in Tallow Row, the poorest street, won't live until spring. They are standing in line at your barn, very quietly. Somebody has written your promise on a slate, and is holding it up.`,
   options: [
-    { id: 'town', label: 'The town eats', hint: 'You swore it in front of all of them.',
+    { id: 'town', label: 'Feed the town', hint: 'You keep your promise. Your soldiers fight hungry.',
       effects: [{ keepOath: 'vow_shield' }, { do: 'ready', k: 'host', n: -5 }], hidden: [{ flag: 'slate_kept' }],
-      outcome: `The wall finds out from the smell of other people's bread. You go round the posts that night, and in the last one six men are sharing an egg. They cut it into seven.` },
-    { id: 'wall', label: 'The wall eats', hint: 'They are the ones who will be standing there.',
+      outcome: `The soldiers find out when they smell other people's bread. That night you walk along the wall. In the last guardroom six men are sharing one egg. When they see you, they cut it into seven.`,
+      council: { marshal: ["They'll live, {grace}. And my men will stand on that wall with empty stomachs.", "My men won't stand for it, {grace}. Half of them will throw down their spears.", "Most of them had a mother or a sister in that line."] } },
+    { id: 'wall', label: 'Feed the soldiers', hint: 'You break your promise. Three hundred people will starve.',
       effects: [{ breakOath: 'vow_shield' }, { do: 'ready', k: 'host', n: 6 }], hidden: [],
-      outcome: `The carts turn round at the granary door, in front of everybody. The slate stays where it is. It rains all that week, and every morning it has been written in again.` },
-    { id: 'horses', label: 'Both. Eat the horses.', hint: 'There are three hundred and eleven. One of them is yours.',
-      effects: [{ keepOath: 'vow_shield' }, { loseMen: 0.08 }, { lords: -6 }], hidden: [{ flag: 'slate_kept' }, { flag: 'ate_horses' }],
-      outcome: `You take yours down first, so that nobody can say it. He has one white foot. He thinks that it is about an apple.` },
+      outcome: `The bread carts turn around in front of everybody. The people go home. They leave the slate behind, leaning against the barn door. It rains all that week, and every morning somebody has written the words on it again.`,
+      council: { chancellor: ["The soldiers will have their strength. In Tallow Row they'll remember what you promised.", "People will understand it, {grace}. Without soldiers there won't be a town.", "They did understand it. They also had your promise in writing."] } },
+    { id: 'horses', label: 'Kill the horses and feed them all', hint: 'Three hundred and eleven horses. One of them is yours.',
+      effects: [{ keepOath: 'vow_shield' }, { loseMen: 0.08, why: "Some of the riders went home when their horses were gone." }, { lords: -6,
+      why: "Some of them had been there when those horses were born." }], hidden: [{ flag: 'slate_kept' }, { flag: 'ate_horses' }],
+      outcome: `You take your own horse down first, so that nobody can say you didn't. He has one white foot. He thinks that you have come to give him an apple.`,
+      council: { chancellor: ["Everybody will eat. Your lords will never forgive you for their horses.", "Your lords will understand it, {grace}. They have given up so much already.", "They had given up land and money. Nobody had ever asked for their horses."] } },
   ],
 });
 // the land you were born to, and have lost
 const gone = S => [['lastlight', 'Lastlight'], ['harrowdale', 'Harrowdale']].filter(x => !owns(S, x[0])).map(x => x[1]), whole = S => !gone(S).length;
 decision({
-  id: 'due_restorer', kind: 'story', title: 'A thumb on the map', scene: 'council', speaker: 'marshal', order: 5, long: true,
+  id: 'due_restorer', kind: 'story', title: 'Four villages on the wrong side', scene: 'council', speaker: 'marshal', order: 5, long: true,
   trigger: S => S.t >= 29 && !!chose(S, 'act_three') && open(S, 'vow_restorer'),
-  text: S => (gone(S).length ? `You swore, the day you were crowned, that the March would be whole again. You don't hold ` + gone(S).join(' or ') + ` any more. ` : `You swore, the day you were crowned, that the March would be whole again, every acre of it. `) + `{marshal} has drawn a line on the map, and it is a good line, with walls along it, and enough people to stand on them. There are four villages on the wrong side. {marshal} has put a thumb over the names, and hopes that you haven't noticed.`,
+  text: S => `On the day you were crowned, you swore to win back your father's lost towns, and never to give up another one. ` + (gone(S).length ? `Since then you have lost ` + gone(S).join(' and ') + `. ` : ``) + `Now {marshal}, your marshal, has drawn a line on the map. It's a good line, with walls along it, and enough soldiers to hold them. Four villages are on the wrong side of it.\n{marshal} has put a thumb over their names, and hopes that you haven't noticed.`,
   options: [
-    { id: 'hold', label: S => (whole(S) ? 'Hold every acre' : 'Hold what is left'), hint: S => (whole(S) ? 'You said it on your first day. Nobody made you.' : 'And have the rest back, or you have broken your word.'),
+    { id: 'hold', label: S => (whole(S) ? 'Protect every village' : 'Give up nothing more'), hint: S => (whole(S) ? 'You keep your promise. Your army is spread too thin.' : 'Your army is spread thin. Win back the rest, or your promise is broken.'),
       effects: [{ keepOath: 'vow_restorer', if: whole }, { do: 'ready', k: 'walls', n: -5 }], hidden: [],
-      outcome: `You ride out to tell them yourself. In the last of the four they have already carried their furniture out to the road. They listen to you. Then they pick it all up again, without saying anything, and begin to carry it in.` },
-    { id: 'line', label: 'Pull back to the line', hint: 'Everybody would be behind a wall.',
-      effects: [{ breakOath: 'vow_restorer' }, { do: 'ready', k: 'walls', n: 7 }, { unrest: 5, p: 'all' }], hidden: [],
-      outcome: `They come in over three days, with the cows. One old woman stops when she gets to the line itself, which is only a ditch. "Is that it?" she says. Then she steps over.` },
-    { id: 'ask', label: 'Go and ask them', hint: 'It would be their necks.',
+      outcome: `You ride out to tell them yourself. In the last of the four villages people have already carried all their furniture out to the road. They listen to you. Then, without a word, they pick it up again and begin to carry it back in.`,
+      council: { marshal: ["They'll be grateful, {grace}. And our line will be as thin as paper.", "Four villages more or less won't make any difference, {grace}.", "A village has two ends, and one soldier can only stand at one of them."] } },
+    { id: 'line', label: 'Give up the four villages', hint: 'You break your promise. Everybody lives behind a wall.',
+      effects: [{ breakOath: 'vow_restorer' }, { do: 'ready', k: 'walls', n: 7 }, { unrest: 5, p: 'all',
+      why: "Everybody wonders now on which side of the next line they'll be." }], hidden: [],
+      outcome: `It takes them three days to come in, with all their cows. One old woman stops when she gets to the line, which is only a ditch. "Is that all it is?" she says. Then she steps over it.`,
+      council: { marshal: ["It's a good line, and they'll come. But now everybody will ask where the next one goes.", "They'll never come, {grace}. Farmers don't leave their land.", "Their carts had been standing ready behind the barns for weeks."] } },
+    { id: 'ask', label: 'Let the villages decide', hint: "It's their lives. Some of your soldiers would go with them.",
       effects: [{ keepOath: 'vow_restorer', if: whole }, { loseMen: 0.04 }, { do: 'ready', k: 'folk', n: 5 }], hidden: [{ flag: 'asked_villages' }],
-      outcome: `Three of the villages say that they will come in. The fourth says no, thank you, it has talked it over, and would you mind leaving some arrows. You leave them all the arrows on the cart. Then you leave the cart.` },
+      outcome: `Three of the villages come in. The fourth has talked it over, and says no, thank you. They'd be glad of some arrows, if you can spare any. You leave them every arrow on the cart. Then you leave them the cart.`,
+      council: { whisperer: ["Most of them will come in. There is always one village that won't.", "They'll all stay, {grace}. And then we'll have to go out and get them.", "People dig in their heels if you order them to leave. You had asked them."] } },
   ],
 });
 decision({
-  id: 'due_keeper', kind: 'story', title: 'The first promise', scene: 'hearth', speaker: 'warden', order: 5,
+  id: 'due_keeper', kind: 'story', title: 'The fire is burning low', scene: 'hearth', speaker: 'warden', order: 5,
   trigger: S => S.t >= 29 && !!chose(S, 'act_three') && open(S, 'vow_keeper'),
-  text: `You swore that it would not go out under you. It is low tonight, and {warden} wants to know what you would like done about it. Built up, it would warm every hand on the wall. It would have that from somebody. Banked, it would go back to sleep. The shovel and the rake are both leaning on the wall.`,
+  text: `On the day you were crowned, you swore that the magic fire would never go out. Tonight it's burning very low. {warden}, who tends it, wants to know what to do.\nIf you build it up, it will warm every soldier on your wall, and somewhere people will freeze for it. If you let it go to sleep, nobody will. The shovel and the rake are leaning against the wall, side by side.`,
   options: [
-    { id: 'build', label: 'Build it up', hint: 'You gave your word. Somebody else would pay for it.',
+    { id: 'build', label: 'Build it up', hint: 'You keep your promise. Somebody else pays for it.',
       effects: [{ keepOath: 'vow_keeper' }, { ember: 4 }, { do: 'ready', k: 'walls', n: 4 }], hidden: [{ ash: 8 }],
-      outcome: `It has never burned so well. All that night people come to the top of the stair to look at it. They stand there with their hands in their sleeves. Nobody holds them out.` },
-    { id: 'bank', label: 'Bank it', hint: 'It was the first promise that you made.',
+      outcome: `It has never burned so well. All night people come to the top of the stairs to look at it. They know by now what it lives on. They stand there with their hands in their sleeves, and nobody holds them out to the warmth.` },
+    { id: 'bank', label: 'Let it go to sleep', hint: 'You break the first promise that you ever made.',
       effects: [{ breakOath: 'vow_keeper' }, { grey: -4 }], hidden: [{ flag: 'banked_it' }],
-      outcome: `You say it aloud first, what you swore, and that you are breaking it. There is nobody there to hear but {warden}. It takes an hour. Halfway through, another pair of hands takes hold of the rake, above yours.` },
-    { id: 'second', label: 'Lay another beside it', hint: 'Wood. You did swear about a fire.',
+      outcome: `First you say it aloud: what you swore, and that you are breaking it. Only {warden} is there to hear. It takes an hour to cover the fire with ash. Halfway through, {warden} takes hold of the rake too, just above your hands.` },
+    { id: 'second', label: 'Light a normal fire beside it', hint: 'With wood. You only swore that "the fire" would burn.',
       effects: [{ keepOath: 'vow_keeper' }, { mat: -20 }, { honor: -3 }, { keepers: -5 }], hidden: [{ flag: 'second_fire' }],
-      outcome: `It is an ordinary fire, in an iron basket, six feet from the other one. It smokes. A child asks which of them is the real one. {warden} tells her to go and sit by the one that spits.` },
+      outcome: `It's an ordinary wood fire in an iron basket, six feet from the other one, and it smokes. A child asks which of them is the real one. {warden} tells her to go and sit by the one that spits.` },
   ],
 });
 decision({
-  id: 'she_calls', kind: 'story', title: 'Underlined', scene: 'drake', speaker: 'dravane', order: 7,
+  id: 'she_calls', kind: 'story', title: 'Your wife needs help', scene: 'drake', speaker: 'dravane', order: 7,
   trigger: S => S.t >= 29 && !!chose(S, 'act_three') && open(S, 'two_crowns') && sworn(S, 'dravane'),
-  text: `A letter from Seraphine. It is three lines long, and she has signed it "your wife", for the first time. The Grey is at her own north gate. She can hold it by herself for a month, perhaps. You swore that her enemies would be yours. She would like you to understand that she is asking. She has underlined it.`,
+  text: `A letter has come from Queen Seraphine. It's three lines long, and for the first time she has signed it "your wife". The cold ones have reached her castle too. She can hold it alone for about a month.\nWhen you married her, you swore that her enemies would be your enemies. She isn't used to asking for anything. So she has written that she is asking, and she has underlined it.`,
   options: [
-    { id: 'send', label: 'Send her half the host', hint: 'You would be half a host short, here.',
-      effects: [{ keepOath: 'two_crowns' }, { loseMen: 0.25 }, { rel: 20, house: 'dravane' }], hidden: [{ flag: 'seraphine', v: 'helped' }],
-      outcome: `They go in the morning, singing something rude about dragons. A week later a carter tells you that there is a light on the tower at Drakespire. It isn't a signal, he says. It is only to say that they have got there.` },
-    { id: 'come', label: 'Tell her to come here', hint: 'Her family has lived in that house for four hundred years.',
+    { id: 'send', label: `Send her every fourth soldier`, hint: `You keep your word. Your own wall will have gaps in it.`,
+      effects: [{ keepOath: 'two_crowns' }, { loseMen: 0.25 }, { rel: 20, house: 'dravane',
+      why: "She had asked, and they left the next morning." }], hidden: [{ flag: 'seraphine', v: 'helped' }],
+      outcome: `They leave in the morning, singing something rude about dragons. A week later a carter tells you that there's a light on the tower of Drakespire, her castle. It isn't a signal, he says. It only means that they have got there.`,
+      council: { marshal: ["She'll never forget it. And we'll have gaps in our wall, {grace}.", "They won't even get through, {grace}. We'll lose them, and we'll lose her.", "She had kept the road open for them herself, with the dragon."] } },
+    { id: 'come', label: 'Tell her to come to you', hint: 'Her family has lived in that castle for four hundred years.',
       effects: [{ keepOath: 'two_crowns' }, { pop: 2, p: 'seat' }, { grain: -12 }, { do: 'ready', k: 'host', n: 4 }], hidden: [{ flag: 'seraphine', v: 'came' }],
-      outcome: `She comes over at first light, very low. He is carrying a net, the kind they use for hay, and it is full of children. She gets down last. Her hands have frozen to the rein, and she lets you undo them.` },
-    { id: 'no', label: 'Say that you can\'t', hint: 'It is true. She will understand, which is worse.',
+      outcome: `She comes at first light, flying very low. The dragon is carrying a hay net, and it's full of children. The rest of her people are on the road behind her. She gets down last. Her hands have frozen to the reins, and she lets you undo them.`,
+      council: { marshal: ["She'll come, {grace}. She'll save her people before she saves her castle.", "She'll never leave it, {grace}. Her family has been there for four hundred years.", "It was only a castle. What she wanted to save most fitted into a hay net."] } },
+    { id: 'no', label: "Tell her that you can't", hint: "It's true, and it breaks your word. She'll understand.",
       effects: [{ breakOath: 'two_crowns' }, { power: -4, house: 'dravane' }, { do: 'ready', k: 'host', n: 4 }], hidden: [{ flag: 'seraphine', v: 'failed' }],
-      outcome: `She doesn't write again. At the end of the month the snow that comes down over Cinderfell is grey, and a little warm. People go out into it, and hold up their hands.` },
+      outcome: `She doesn't write again. At the end of the month grey snow falls on your town, and it's a little warm. People go outside and hold up their hands. It isn't snow. It's ash, and the wind is coming from Drakespire, her castle.`,
+      council: { marshal: ["She'll understand it, {grace}. That won't save her castle.", "She'll manage, {grace}. She always has, and she has the dragon.", "She had told you how long she could hold it. She is never wrong about numbers."] } },
   ],
 });
 
 // ------------------------------------------------------------------- offers
 decision({
-  id: 'due_debt', kind: 'story', title: 'Crossed out', scene: 'hall', speaker: 'merrow', order: 12,
+  id: 'due_debt', kind: 'story', title: 'The bank wants your magic fire', scene: 'hall', speaker: 'merrow', order: 12,
   trigger: S => S.t >= 29 && !!chose(S, 'act_three') && S.debt && S.debt.owed >= 100 && !flag(S, 'bank_broke') && !!status(S, 'merrow') && status(S, 'merrow') !== 'war',
-  text: S => `Lady Ysolde has come herself, in a plain coach, with the ledger on her knee. ` + (chose(S, 'patron_knife') && S.traitor && S.traitor.seat === 'chancellor' ? `She doesn't mention the man in the pantry, and nor do you. ` : ``) + `She has already crossed out your debt. The ink is wet. "I don't want money for it," she says. "I've been reading your grain returns. I want to own that fire, on the day when everybody is cold."`,
+  text: S => `Lady Ysolde of Merrow owns the bank, and you owe her {debt} gold. She has come in person. ` + (chose(S, 'patron_knife') && S.traitor && S.traitor.seat === 'chancellor' ? `Neither of you mentions the man whom she sent to kill you. ` : ``) + `She opens her book and crosses out your whole debt, while you watch.\n"I don't want money for it," she says. "I've been counting your wood and your grain. One day soon everybody in this land will be cold. On that day I want to own your fire."`,
   options: [
-    { id: 'sign', label: 'Sign it over', hint: 'You would owe nobody anything. It would be hers, afterwards.',
-      effects: [{ debt: -9999 }, { rel: 12, house: 'merrow' }, { lords: -4 }], hidden: [{ flag: 'hearth_pledged' }],
-      outcome: `She blots it herself. At the door she stops, and asks you what it costs to run. You tell her, all of it. She stands there with one glove half on. She doesn't give you back the paper.` },
-    { id: 'why', label: S => (told(S) ? 'Ask her why' : 'Tell her what it burns'), hint: S => (flag(S, 'crowns_told') ? 'She was in the room. She knows what it is.' : told(S) ? 'She will have heard. Everybody has.' : 'She has never been surprised in her life.'),
-      effects: [{ honor: 4 }, { rel: 6, house: 'merrow' }], hidden: [{ flag: 'ysolde_knows' }],
+    { id: 'sign', label: 'Give her the fire', hint: 'Your debt is gone. After this winter the fire belongs to the bank.',
+      effects: [{ debt: -9999 }, { rel: 12, house: 'merrow',
+      why: "You are the only one this year who has paid her." }, { lords: -4,
+      why: "It was the one thing in this castle that had never been for sale." }], hidden: [{ flag: 'hearth_pledged' }],
+      outcome: `She dries the ink herself. At the door she stops, and asks what it costs to keep it burning. You tell her how many people, every winter. She stands there for a long time, with one glove half on. She doesn't give the paper back.`,
+      council: { chancellor: ["We'll be free of the debt. But she'll never give that paper back, {grace}.", S => (told(S) ? "When she thinks of what that fire costs, {grace}, she'll tear the paper up." : "If she hears what that fire does, {grace}, she'll tear the paper up."), "She has never in her life given back anything that she had paid for."] } },
+    { id: 'why', label: S => (told(S) ? 'Ask her why she wants it' : 'Tell her what it does'), hint: S => (flag(S, 'crowns_told') ? 'She was there when you told them. She knows that it kills people.' : told(S) ? 'Everybody knows by now that it kills people. So does she.' : 'It kills people. She has never been surprised in her life.'),
+      effects: [{ honor: 4 }, { rel: 6, house: 'merrow', if: S => !told(S),
+      why: "Nobody else has ever told her the truth without wanting something for it." }, { rel: 6, house: 'merrow', if: told,
+      why: "Nobody else has ever asked her what she wants a thing for." }], hidden: [{ flag: 'ysolde_knows' }],
       outcome: S => (told(S)
-        ? `"Because somebody will," says Lady Ysolde. "And I'd charge so much that nobody could ever afford to light it." You can't tell whether she means it. You don't think that she can. She writes the debt back in, in pencil.`
-        : `She asks if she may sit down. "My girls have cold hands," she says, after a time. "They always have. I thought it was the sea." She writes the debt back in, in pencil. "In case you are ever in a position," says Lady Ysolde.`) },
-    { id: 'collect', label: 'Come and collect it', hint: 'She has no army. She has everyone else\'s.',
-      effects: [{ rel: -12, house: 'merrow' }, { lords: 6 }], hidden: [],
-      outcome: `"In this?" says Lady Ysolde, and looks at the snow. She shuts the ledger. "I believe I would sooner be owed," she says. "One likes to have a reason to see people again." She goes home by the river, with the window down.` },
+        ? `"Because somebody will own it," says Lady Ysolde. "And I'd ask such a price that nobody could ever afford to light it." You can't tell if she means it. You don't think that she can tell either. She writes your debt back into the book, in pencil.`
+        : `She asks if she may sit down. "My girls have always had cold hands," she says after a while. "I thought that it was the sea." Then she writes your debt back into the book. She writes it in pencil, so that it can be rubbed out again one day.`),
+      council: { whisperer: [S => (told(S) ? "She'll tell you the truth, {grace}. I think that it will surprise her too." : "She'll believe you, {grace}. I think that it will hurt her."), S => (told(S) ? "She'll say that it's for the money, {grace}. It always is." : "She'll only ask how much it costs, {grace}."),
+        S => (told(S) ? "She knows what that fire does. She couldn't sell it like a barrel of fish." : "She has three daughters, and all three of them have always been cold.")] } },
+    { id: 'collect', label: 'Tell her to come and take it', hint: 'She has no army. She would have to pay for one.',
+      effects: [{ rel: -12, house: 'merrow' }, { lords: 6,
+      why: "Nobody has ever said that to the bank before." }], hidden: [],
+      outcome: `"In this weather?" says Lady Ysolde, and looks out at the snow. She shuts her book. "No. I'd rather you went on owing me," she says. "It's nice to have a reason to see people again." She goes home with the window of her coach open.`,
+      council: { chancellor: ["She won't come, {grace}. A war would cost her more than we owe.", "She'll hire every sword in the south, {grace}, and be back in a month.", "She had looked at the snow, and at the price of swords, and added it up."] } },
   ],
 });
 decision({
-  id: 'malachars_light', kind: 'story', title: S => (flag(S, 'malachar_held') ? 'He has written the list' : 'He has brought the list'), scene: 'hearth', speaker: 'sarn', speakerName: 'The Luminary', order: 8,
+  id: 'malachars_light', kind: 'story', title: 'A third of your people', scene: 'hearth', speaker: 'sarn', speakerName: 'The Luminary', order: 8,
   trigger: S => S.t >= 30 && !!chose(S, 'act_three') && !!status(S, 'sarn') && (status(S, 'sarn') !== 'war' || !!flag(S, 'malachar_held')),
   text: S => (flag(S, 'malachar_held')
-    ? `Malachar has asked to see you, from his cell. One great burning would do it, he says, from every Hearth at once. `
-    : `The Luminary has come at night, on foot, and sent his people home. One great burning would do it, he says, from every Hearth at once. `) +
-    `They would be gone by midnight. About a third of your own people wouldn't see the spring. He says it gently. ` + (flag(S, 'malachar_held') ? `They've let him have ink, and he has made the list. ` : `He has brought the list. `) + `"I'm on it," says Malachar. "I wouldn't ask you otherwise."`,
+    ? `The Luminary of Sarn has asked to see you in his cell. `
+    : `The Luminary of Sarn, the holy man, has come to you at night, on foot and alone. `) +
+    `He knows how to stop the cold ones. You light every magic fire in the land at once, and by midnight they would all be gone. But the fires have to take the warmth from somebody. A third of your own people would be dead by morning.\n` + (flag(S, 'malachar_held') ? `He has asked for ink, and written the list.` : `He has brought the list.`) + ` "I'm on it too," he says. "I wouldn't ask you otherwise."`,
   options: [
-    { id: 'yes', label: 'Do it', hint: 'It would work. A third of your own go too.',
+    { id: 'yes', label: 'Do it', hint: 'It would work. A third of your people would die for it.',
       effects: [{ do: 'ready', k: 'host', n: 15 }, { ember: 6 }, { honor: -10 }], hidden: [{ flag: 'chose_fire' }, { flag: 'malachar', v: 'yes' }, { ash: 20 }], agenda: null,
-      outcome: `He shuts his eyes. He had hoped, he says, that you would be better at this than he was. Then he moves the lamp nearer, and you start at A. It takes until morning. You know a good many of them.` },
-    { id: 'how', label: 'Ask how he chose', hint: 'Some of the names have a mark by them.',
-      effects: [{ honor: 4 }, { rel: -6, house: 'sarn' }], hidden: [{ flag: 'malachar', v: 'how' }],
-      outcome: `"By who would be missed the least," he says. "One has to have a rule." You turn the pages. Nobody on them is married. He has put himself at the end, and next to it, in pencil, a question mark. You give it back.` },
-    { id: 'no', label: 'No', hint: 'There is nothing else to say about it.',
-      effects: [{ honor: 6 }, { lords: -3 }], hidden: [{ flag: 'malachar', v: 'stays' }],
-      outcome: `"Oh, good," says Malachar, and begins to cry. He looks like an old man with bad feet. After a while he wipes his face on the list, and asks you if there is anything that wants carrying.` },
+      outcome: `He shuts his eyes. He had hoped that you would be a better ruler than he was, he says. When the cold ones reach your wall, the fires will be lit. Until then the two of you go through the names, beginning with A. You know a lot of them.` },
+    { id: 'how', label: 'Ask how he chose the names', hint: "You don't have to say yes or no to him yet.",
+      effects: [{ honor: 4 }, { rel: -6, house: 'sarn', why: "He had hoped that you wouldn't ask." }], hidden: [{ flag: 'malachar', v: 'how' }],
+      outcome: `"The ones who would be missed the least," he says. "There has to be a rule." You turn the pages. Nobody on them is married. His own name is the last one, and he has put a question mark beside it. You give him the list back.` },
+    { id: 'no', label: 'Say no', hint: 'You will have to face the cold ones without it.',
+      effects: [{ honor: 6 }, { lords: -3,
+      why: "They have heard that it could all have been over by midnight." }], hidden: [{ flag: 'malachar', v: 'stays' }],
+      outcome: `"Oh, good," he says, and begins to cry. He looks like any old man with bad feet. After a while he dries his face with the list, and asks if there is anything that he could carry for you.` },
   ],
 });
 
 // ------------------------------------------------------------------- what there is left
 decision({
-  id: 'seed_corn', kind: 'story', title: 'Red string', scene: 'village', speaker: 'chancellor', order: 20,
+  id: 'seed_corn', kind: 'story', title: 'The last two hundred sacks', scene: 'village', speaker: 'chancellor', order: 20,
   trigger: S => S.t >= 29 && !!chose(S, 'act_three') && !open(S, 'vow_shield') && !chose(S, 'due_shield'),
-  text: `There are two hundred sacks left at the back of the tithe barn, each with a bit of red string round its neck. It is the seed corn. If you eat it there will be bread until the thaw, and nothing to put in the ground after it. {chancellor} has brought one up to show you. People keep finding reasons to go past the door.`,
+  text: `At the very back of the barn there are two hundred sacks of barley, tied with red string. That is the seed for next year. If you eat it now, there will be bread until spring, and then nothing to plant.\n{chancellor}, your chancellor, has brought one of the sacks up to show you. Your people are hungry. All day long they find reasons to walk past the door of that barn.`,
   options: [
-    { id: 'eat', label: 'Eat it', hint: 'There has to be somebody left to plant it.',
+    { id: 'eat', label: 'Let them eat it', hint: "Without bread now, nobody will be left to plant it.",
       effects: [{ grain: 40 }, { commons: 5 }, { do: 'seed' }], hidden: [{ flag: 'seed', v: 'eaten' }],
-      outcome: `It makes good bread. Everybody says so. For weeks afterwards you see the string about the place. It is round parcels, and in little girls' hair.` },
-    { id: 'leave', label: 'Leave the string on', hint: 'They would be hungrier, on the wall.',
+      outcome: `It makes good bread. Everybody says so. For weeks afterwards you see the red string all over the town. It's tied around parcels, and in little girls' hair.`,
+      council: { chancellor: ["They'll love you for it. And in spring we'll have nothing to put into the ground.", "Somebody will sell us new seed in spring, {grace}. Somebody always does.", "Everybody in the north had eaten theirs as well."] } },
+    { id: 'leave', label: 'Nobody touches it', hint: 'You all go hungry now, so that there is a next year.',
       effects: [{ commons: -4 }, { do: 'ready', k: 'folk', n: 8 }], hidden: [{ flag: 'seed', v: 'kept' }],
-      outcome: `By the evening it is all over the town that you wouldn't touch it, and they grumble. Then you hear two men on the south stair having an argument, about what they are going to put in the lower field in the spring.` },
-    { id: 'south', label: 'Send it south', hint: 'Where there will be people to plant it.',
+      outcome: `By evening the whole town knows, and people grumble. Then you hear two soldiers shouting at each other on the south stairs. They are arguing about what they are going to plant in the lower field next spring.`,
+      council: { chancellor: ["They'll be angry with you, {grace}. And then they'll start to talk about spring.", "They'll have that door down by Sunday, {grace}.", "People who argue about next year's field don't eat the seed."] } },
+    { id: 'south', label: 'Send it south', hint: 'If you all die here, somebody else can still plant it.',
       effects: [{ honor: 6 }, { rel: 8, house: 'all' }, { do: 'seed' }], hidden: [{ flag: 'seed', v: 'south' }],
-      outcome: `It goes down the river in a boat by itself, with a letter to say what sort it is, and how deep. {chancellor} wrote the letter. "It's a very forgiving sort of barley," says {chancellor}, to the window.` },
+      outcome: `It goes down the river in a boat, with a letter that says how deep it has to be planted. {chancellor} wrote the letter. "It's a very forgiving kind of barley," says {chancellor}, and goes on looking out of the window after the boat is gone.`,
+      council: { whisperer: ["They'll plant it, {grace}. Perhaps we won't be there to see it.", "Nobody down there will take the trouble, {grace}. They have barley of their own.", "{chancellor} had written eleven pages about it. Nobody dared to do it wrong."] } },
   ],
 });
 decision({
-  id: 'grey_beards', kind: 'story', title: 'Flour', scene: 'hall', speaker: 'marshal', order: 22,
+  id: 'grey_beards', kind: 'story', title: 'Too old, or too young', scene: 'hall', speaker: 'marshal', order: 22,
   trigger: S => S.t >= 30 && !!chose(S, 'act_three'),
-  text: `There are seven hundred people in the yard who aren't on any list. The ones in front are past sixty, and have brought what they had: boar spears, a scythe, a bass drum. Behind them are forty girls of fourteen or so, who have cut off their hair and think that nobody will notice. {marshal} would like to know who is going to tell them.`,
+  text: `Seven hundred people are standing in your yard, and none of them is a soldier. They want to fight. The ones in front are past sixty. They have brought what they had at home: boar spears, a scythe, a big drum.\nBehind them stand forty girls of about fourteen. They have cut off their hair, and think that nobody will notice. {marshal}, your marshal, wants to know who is going to tell them all to go home.`,
   options: [
-    { id: 'all', label: 'Take every one of them', hint: 'There is a lot of wall.',
-      effects: [{ unit: 'spears', n: 2 }, { honor: -4 }], hidden: [{ flag: 'girls', v: 'helmets' }],
-      outcome: `They need a smaller sort of helmet. The smith does forty of them, overnight, and won't let anybody watch. He has put something soft in the bottom of each one.` },
-    { id: 'grey', label: 'Only the grey ones', hint: 'It seems a fair rule.',
+    { id: 'all', label: 'Take every one of them', hint: `It's a long wall. You need everybody who can stand.`,
+      effects: [{ unit: 'spears', n: 2, why: "Nobody else could lift a spear. The others carry water and stones." }, { honor: -4, why: "Forty of them are children." }], hidden: [{ flag: 'girls', v: 'helmets' }],
+      outcome: `The girls need smaller helmets. The blacksmith makes forty of them in one night, and won't let anybody watch. He has lined every one of them with something soft.`,
+      council: { marshal: ["I'll have two more companies, {grace}. I don't know how I'll look at the second one.", "The girls will run home as soon as they have held a real spear.", "They had been practising behind the stables all week, with broomsticks."] } },
+    { id: 'grey', label: 'Take only the old ones', hint: 'It seems like a fair rule.',
       effects: [{ unit: 'spears' }, { commons: 4 }], hidden: [{ flag: 'girls', v: 'flour' }],
-      outcome: `By the morning all forty of the girls have flour on their heads. {marshal} walks down the line with the roll, and stops in front of the first one, and licks the pencil. "Name, grandfather?" says {marshal}.` },
-    { id: 'dig', label: 'Send them all to dig', hint: 'A ditch doesn\'t mind how old you are.',
+      outcome: `By morning all forty girls have put flour in their hair, to look old. {marshal} walks down the line with the list, stops in front of the first one, and licks the pencil. "Name, grandfather?" says {marshal}, and writes it down.`,
+      council: { marshal: ["The old ones can still hold a spear. And those girls won't go home because we say so.", "The girls will cry for a while, {grace}, and then they'll go home.", "They had cut off their hair for it. They weren't going to go home because of a list."] } },
+    { id: 'dig', label: 'Let them all dig a ditch', hint: "A ditch doesn't care how old you are.",
       effects: [{ do: 'ready', k: 'walls', n: 6 }, { commons: -2 }], hidden: [{ flag: 'girls', v: 'ditch' }],
-      outcome: `It goes right round the town. They do it in three weeks, to the drum. When it is finished they are too tired to go home, and they sit all along the edge of it with their feet in, looking north.` },
+      outcome: `They dig it all the way around the town in three weeks, to the beat of the drum. When it's finished they are too tired to go home. All seven hundred sit down along the edge with their feet in the ditch, looking north.`,
+      council: { marshal: ["It will be a good ditch. They would rather have had a spear, {grace}.", "They'll be gone in a week, {grace}. Nobody likes to dig.", "Somebody had brought a drum."] } },
   ],
 });
 decision({
-  id: 'in_case', kind: 'story', title: 'In case', scene: 'council', speaker: 'petitioner', speakerName: 'A young lord with a short straw', order: 24,
+  id: 'in_case', kind: 'story', title: 'Who rules if you die?', scene: 'council', speaker: 'petitioner', speakerName: 'The young lord who lost', order: 24,
   trigger: S => S.t >= 31 && !!chose(S, 'act_three'),
-  text: `The lords have sent one of themselves to ask it. He drew the short straw, and he has still got it in his hand. They would like a name, written down. "Purely in case, {grace}." He has brought paper, and wax, and he has been keeping the ink inside his shirt, so that it wouldn't freeze. Some of it has leaked. He is about twenty.`,
+  text: `Your lords want to know who should rule after you, if you die on that wall. Nobody dared to ask you. So they drew straws, and the one who lost is standing in front of you. He is about twenty, and he still has the short straw in his hand.\n"Only in case, {grace}," he says. He has brought paper and wax. He has carried the ink inside his shirt, so that it wouldn't freeze. Some of it has leaked.`,
   options: [
-    { id: 'liora', label: 'Write down Liora', hint: 'You could tell her. Or you could leave it out.', req: S => (home(S) ? null : 'She is not here to be asked.'),
-      effects: [{ commons: 4 }, { lords: 2 }], hidden: [{ flag: 'heir', v: 'liora' }, { inc: 'bond' }],
-      outcome: `She comes in while it is still wet, and reads it upside down. "No," says Liora. She picks up the pen, and you think that she is going to cross it out. She corrects the spelling of her second name.` },
-    { id: 'blank', label: 'Leave it blank', hint: 'They would have to agree about something.',
-      effects: [{ honor: 3 }, { lords: -3 }], hidden: [{ flag: 'heir', v: 'blank' }],
-      outcome: `You sign at the bottom, and seal it, with nothing in the middle. He holds it up to the light. "What shall I tell them?" he says. Tell them to talk to one another, you say. He looks as if he'd hoped for something easier.` },
-    { id: 'straw', label: 'Take the straw', hint: 'Refuse them. You are planning to come back.',
-      effects: [{ lords: 3 }, { do: 'ready', k: 'host', n: 3 }], hidden: [{ flag: 'heir', v: 'none' }],
-      outcome: `You take the straw off him, and give him back his paper. He had been told that you would be frightening. "Yes, {grace}," he says, and grins, and goes down the stair three at a time.` },
+    { id: 'liora', label: "Write down your sister's name", hint: 'You could tell her. Or she could find out by herself.', req: S => (home(S) ? null : "She isn't here to be asked."),
+      effects: [{ commons: 4,
+      why: "They had been afraid that it would be one of the lords." }, { lords: 2,
+      why: "Each of them had been afraid that it would be one of the others." }], hidden: [{ flag: 'heir', v: 'liora' }, { inc: 'bond' }],
+      outcome: `Liora comes in while the ink is still wet, and reads it upside down. "No," she says. She picks up the pen, and you think that she is going to cross herself out. She corrects the spelling of her middle name.`,
+      council: { whisperer: ["Everybody will be glad that it's her. Except for her, {grace}.", "Your lords won't accept her, {grace}. She's too young, and much too loud.", "They had drawn straws because they were afraid of each other. Nobody was afraid that she would be unfair."] } },
+    { id: 'blank', label: 'Leave it empty', hint: 'They would have to agree on somebody by themselves.',
+      effects: [{ honor: 3 }, { lords: -3,
+      why: "Each of them had hoped to read his own name." }], hidden: [{ flag: 'heir', v: 'blank' }],
+      outcome: `You sign the paper and seal it, with no name in it. He holds it up to the light. "What shall I tell them?" he asks. "Tell them to talk to one another," you say. He looks as if he had hoped for something easier.`,
+      council: { chancellor: ["It will make them nervous. And they'll have to talk to each other at last.", "They'll be fighting over the crown before the wax is hard, {grace}.", "Nobody had time to fight about a chair. They had a wall to build."] } },
+    { id: 'straw', label: 'Take the straw away from him', hint: 'You are planning to come back.',
+      effects: [{ lords: 3,
+      why: "If you aren't afraid, they don't want to look afraid either." }, { do: 'ready', k: 'host', n: 3 }], hidden: [{ flag: 'heir', v: 'none' }],
+      outcome: `You take his straw, and give him back his empty paper. "I'm coming back," you say. They had told him that you would be terrifying. "Yes, {grace}," he says, and grins, and runs down the stairs three at a time.`,
+      council: { marshal: ["The soldiers will like it. It sounds like somebody who is coming back.", "Your lords will be worried to death, {grace}.", "He ran out of here with a grin, and everybody saw it."] } },
   ],
 });
 // ------------------------------------------------------------------- what is coming, close to
 decision({
-  id: 'own_eyes', kind: 'story', title: 'Her good shawl', scene: 'waste', speaker: 'none', order: 4, urgent: true, long: true,
+  id: 'own_eyes', kind: 'story', title: 'His grandmother is down there', scene: 'waste', speaker: 'none', order: 4, urgent: true, long: true,
   trigger: S => !!chose(S, 'act_three') && (S.t >= 32 || hostIn(S) <= 3) && !!chose(S, 'letter_text') && S.t > seen(S, 'act_three') + 1,
-  text: `You ride out at first light, to see it for yourself. From the last ridge you can see the whole valley, and it is moving. There isn't a sound. There is a man with a hod of bricks. There are four bearers, in step, with nothing on their shoulders. There is a whole wedding. They aren't marching. They are walking home. Beside you a young rider has got down, and is pulling off his boots. "My nan's down there," he says. "She's got her good shawl on."`,
+  text: `You ride out at first light, to see the cold ones for yourself. From the last hill you look down into a valley, and the whole valley is moving, without a sound. There's a man with a load of bricks. There are four men in step, as if they were carrying a coffin. There's a whole wedding. They aren't marching. They are walking home.\nBeside you a young rider has jumped down from his horse, and is pulling off his boots. "My nan is down there," he says. "She's got her good shawl on."`,
   options: [
-    { id: 'hold', label: 'Get hold of him', hint: 'He is stronger than he looks.',
+    { id: 'hold', label: 'Hold on to him', hint: 'If he goes down there, he will be one of them by tonight.',
       effects: [{ do: 'ready', k: 'folk', n: 4 }], hidden: [],
-      outcome: `You have to sit on him, in the end. All the way home he tells you about her: the shawl, and the geese, and what she said to the bailiff. You let him go on. You know what it is for.` },
-    { id: 'close', label: 'Ride closer', hint: 'It would help to know how close is too close.',
+      outcome: `In the end you have to sit on him. All the way home he tells you about her: the shawl, and the geese, and what she once said to the tax man. You let him talk. As long as he is talking, the cold can't have him.` },
+    { id: 'close', label: 'Ride closer', hint: 'Somebody has to find out how close is too close.',
       effects: [{ do: 'ready', k: 'host', n: 6 }], hidden: [],
-      outcome: `At a hundred yards one of them turns round. Then the next one does. It goes back along the valley, face after face, a mile of them, all with the same mild expression. Your horse decides.` },
-    { id: 'call', label: 'Call out a name', hint: 'You hadn\'t decided which.',
+      outcome: `At a hundred yards one of them turns his head and looks at you. Then the next one does. It runs back along the valley, face after face, a mile of them, all with the same gentle look. Your horse decides to leave.` },
+    { id: 'call', label: 'Call out to your mother', hint: "She is somewhere down there. She doesn't know you are here.",
       effects: [{ honor: 2 }], hidden: [{ flag: 'called_her' }],
-      outcome: `What comes out is what you called her when you were nine. It is very small, in all that. A long way off, at the edge of them, one has stopped walking.` },
+      outcome: `What comes out is what you called her when you were nine. It sounds very small in that valley. A long way off, at the edge of all the others, one of them has stopped walking.` },
   ],
 });
 // a feast in that hall at which nothing whatever happens
 decision({
-  id: 'cooks_thursday', kind: 'story', title: 'Thursday off', scene: 'kitchen', speaker: 'petitioner', speakerName: 'Cook', order: 8, long: true,
+  id: 'cooks_thursday', kind: 'story', title: 'Cook is getting married', scene: 'kitchen', speaker: 'petitioner', speakerName: 'Cook', order: 8, long: true,
   trigger: S => !!chose(S, 'act_three') && S.t >= 31 && (S.t >= 33 || hostIn(S) <= 3),
-  text: `Cook would like Thursday off. She is getting married. You hadn't known that there was anybody. It turns out to be the man who brings the eggs. He has been bringing them for twenty-six years. "He's slow," says Cook. "He got round to it on Monday." They would like to have the hall for it, if you could stand it. Nobody has had the tables out in there since the Feast. "It's only a wedding, {grace}," says Cook.`,
+  text: `Cook would like to have Thursday off, because she is getting married. You didn't know that there was anybody. It's the man who brings the eggs. He has been bringing them for twenty-six years. "He's slow," says Cook. "He asked me on Monday."\nThey would like to have the wedding in your great hall. Nobody has eaten in there since the night of the Feast, when your enemies came for you. "It's only a wedding, {grace}," says Cook.`,
   options: [
-    { id: 'hall', label: 'Give them the hall', hint: 'You would have to be in there with the doors shut.',
+    { id: 'hall', label: 'Give them the great hall', hint: 'You would have to sit in there again, with the doors shut.',
       effects: [{ commons: 5 }, { do: 'ready', k: 'folk', n: 6 }], hidden: [],
-      outcome: `You stand with your back to the wall, where you can see all of the doors. Nothing happens. People dance to it. It goes on not happening until two in the morning, when Cook comes over, and takes you by the hand, and makes you.` },
-    { id: 'dinner', label: 'Cook the dinner yourself', hint: 'She can\'t very well do it. It is her wedding.',
-      effects: [{ commons: 4 }, { gold: -15 }, { do: 'ready', k: 'folk', n: 4 }], hidden: [],
-      outcome: `It takes you two days. The goose is black on one side and raw on the other, and they get the pie out with a chisel. Cook eats every bit of it, looking straight at you. "I've had worse," she says. She hasn't.` },
-    { id: 'arm', label: 'Give her away', hint: 'There isn\'t anybody else to do it.',
-      effects: [{ commons: 3 }, { honor: 2 }, { do: 'ready', k: 'folk', n: 4 }], hidden: [],
-      outcome: `You walk her up the hall on your arm. She has flour in her hair, and has refused to have it got out. "Slower," says Cook. "I've waited twenty-six years for this. I'm not going to trot."` },
+      outcome: `All evening you stand with your back to the wall, where you can see every door. Nothing happens. People are dancing. At two in the morning there is still nothing happening, and Cook comes over, takes you by the hand, and makes you dance too.` },
+    { id: 'dinner', label: 'Cook the dinner yourself', hint: "She can't do it. It's her own wedding.",
+      effects: [{ commons: 4,
+      why: "By evening the whole town had heard about that goose." }, { gold: -15 }, { do: 'ready', k: 'folk', n: 4 }], hidden: [],
+      outcome: `It takes you two days. The goose is black on one side and raw on the other, and they need a chisel to get the pie out. Cook eats every bit of it, and looks you straight in the eye. "I've had worse," she says. She hasn't.` },
+    { id: 'arm', label: 'Walk her down the aisle', hint: 'She has nobody else. She has fed you since you were born.',
+      effects: [{ commons: 3,
+      why: "She has fed half the town at one time or another, and they all came to see it." }, { honor: 2 }, { do: 'ready', k: 'folk', n: 4 }], hidden: [],
+      outcome: `You walk her through the hall on your arm. She has flour in her hair, and has refused to have it brushed out. "Slower," says Cook. "I've waited twenty-six years for this. I'm not going to run."` },
   ],
 });
 decision({
-  id: 'two_hundred', kind: 'story', title: 'What they had for supper', scene: 'snow', speaker: 'petitioner', speakerName: 'A boy from Lastlight', order: 0, urgent: true, fired: 'engine', long: true,
+  id: 'two_hundred', kind: 'story', title: 'The last page from Lastlight', scene: 'snow', speaker: 'petitioner', speakerName: 'A boy from Lastlight', order: 0, urgent: true, fired: 'engine', long: true,
   // raised by the north itself: the day after Lastlight has met them (north/last.js), or when it falls before its time (north/falls.js)
   text: S => {
     const f = (S.grey && S.grey.day && S.grey.day.first) || {};
-    return (f.fought ? `You are halfway home from Lastlight when a boy on a mule catches you up. You left before it was finished, he says. He has brought you the watch book. ` : `A boy has brought the watch book down from Lastlight. He rode a mule to death to do it, and he is sorry about the mule. `) +
-      `The last page is all names, two hundred and six, and after each one is what they had for supper. ` + (f.fought ? `The bottom one is yours. You had the soup. ` : ``) +
-      (f.held ? `Somebody has been down it again since, with a ruler. There are fifty-five lines. Under that, in the sergeant's writing: "They came. The rest of us are having breakfast."` : `Under that, in the sergeant's writing: "They came. We held it till the bread was out of the oven."`);
+    return (f.fought ? `You fought at Lastlight, your fort in the north, and you had to leave before it was over. Halfway home a boy on a mule catches up with you. He has brought you the book that the guards write in. ` : `The cold ones have reached Lastlight, your fort in the north. A boy has brought you the book that the guards write in. He rode a mule to death to do it, and he is sorry about the mule. `) +
+      `\nOn the last page are the names of everybody who was in the fort, two hundred and six, and what each of them had for supper. ` + (f.fought ? `Yours is at the bottom. You had the soup. ` : ``) +
+      (f.held ? `Fifty-five names have been crossed out, with a ruler. Under them the old sergeant has written: "They came. We stood close together, all night. The rest of us are having breakfast."` : `Under them the old sergeant has written: "They came. We held it until the bread was out of the oven." Only the boy got away.`);
   },
   options: [
-    { id: 'read', label: 'Read the names out', hint: 'All of them. It will take an hour.',
+    { id: 'read', label: 'Read all the names aloud', hint: 'To the whole town. It will take an hour.',
       effects: [{ commons: 4 }, { do: 'ready', k: 'folk', n: 7 }], hidden: [],
-      outcome: `You do it from the steps, with the suppers. People start to laugh, because of a man called Stott, who had four helpings. Nobody tells them not to. By the end of the page they are saying each name back to you.` },
-    { id: 'bread', label: 'Ask about the bread', hint: 'The boy looks as if he would know.',
+      outcome: `You read them from the castle steps, with the suppers. People begin to laugh, because of a man called Stott, who had four helpings. Nobody tells them not to. By the end of the page they are saying every name back to you.` },
+    { id: 'bread', label: 'Ask him about the bread', hint: 'The boy looks as if he knew something about it.',
       effects: [{ do: 'ready', k: 'host', n: 7 }], hidden: [],
-      outcome: `It is in the other saddlebag. He had thought that somebody ought to have it. There are fourteen loaves, and in the middle they are still warm. It goes round the whole garrison, a crumb each, and they stand up to eat it.` },
-    { id: 'line', label: 'Rule a line. Go on', hint: 'It is your turn to keep it.',
+      outcome: `It's in his other saddlebag. He thought that somebody should have it. There are fourteen loaves, and in the middle they are still warm. Every soldier on your wall gets a crumb of it, and they stand up to eat it.` },
+    { id: 'line', label: 'Go on writing in the book', hint: "It's your turn to keep watch now.",
       effects: [{ honor: 3 }, { do: 'ready', k: 'walls', n: 7 }], hidden: [],
-      outcome: `You put the date, and the weather. There isn't anything else to put yet. You leave it on the north wall, with a stone on it, and a pencil on a string. By the evening somebody has written, underneath, "Soup."` },
+      outcome: `You draw a line, and write down the date and the weather. There isn't anything else to write yet. You leave the book on the north wall, under a stone, with a pencil on a string. By evening somebody has written underneath: "Soup."` },
   ],
 });
 // north_gate and what_she_knew (six lords, or seven) are in harcourt.js, with the man who thought of it.
 
 // ------------------------------------------------------------------- the south road
 const CAME = [
-  ['varkald', S => (flag(S, 'ulric_dead') ? `Runa Varkald, with his striped tent, and his chair. She has it put up next to hers. Nobody sits in it.`
-    : flag(S, 'ulric_jailed') ? `Runa Varkald, with a striped tent. "He can come up for it," she says. The Baron is already on your cellar stairs.`
-    : flag(S, 'ulric_vassal') ? `Baron Ulric, singing, with a chain over his shoulder. He has had another one made. "For your gate," he says. "It wants one."`
-    : `Baron Ulric, with his striped tent, and his wife beside him, reading out the map.`)],
-  ['dravane', S => (flag(S, 'seraphine') === 'came' || flag(S, 'seraphine') === 'failed' ? null : flag(S, 'dragon_used') || flag(S, 'dragon_burned') ? `A shadow goes over the road, and every dog lies down. So do some of the people.` : `A shadow goes over the road, and every dog lies down. Then they all get up again, and wag their tails.`)],
-  ['hollin', () => `The Hollinfolk, at noon, out of the trees, without a sound. Each of them has a load of split oak.`],
-  ['lanternford', () => `The City Bands of Lanternford. It had gone to a vote, eleven to nine. The nine have come as well.`],
-  ['stonekin', () => `Forty Stonekin. They look at your wall for some time. "We'll stand on the good bit," says Elder Dagny.`],
-  ['fens', () => `Cutter Maud, up the river, in thirty boats with other people's names on them.`],
-  ['merrow', () => `Five hundred crossbows from Merrow, with a bill. It is marked paid.`],
+  ['varkald', S => (flag(S, 'ulric_dead') ? `The Baron's widow, Runa, with his striped tent and his chair. She puts it up next to hers, and nobody sits in it.`
+    : flag(S, 'ulric_jailed') ? `The Baron's wife, Runa, with a striped tent. "He can come up for it," she says. He is already on the stairs from your cellar.`
+    : flag(S, 'ulric_vassal') ? `Baron Ulric, singing, with a new chain over his shoulder. "For your gate," he says. "It needs one."`
+    : `Baron Ulric, your neighbour, with his striped tent, and with his wife, who is reading the map.`)],
+  ['dravane', S => (flag(S, 'seraphine') === 'came' || flag(S, 'seraphine') === 'failed' ? null : flag(S, 'dragon_used') || flag(S, 'dragon_burned') ? `The Queen's dragon. Every dog on the road lies down, and so do some of the people.` : `The Queen's dragon. Every dog on the road lies down. Then they all get up again and wag their tails.`)],
+  ['hollin', () => `The forest people of Hollin, without a sound. Each of them is carrying firewood.`],
+  ['lanternford', () => `The soldiers of Lanternford. They had voted on it, eleven to nine. The nine have come too.`],
+  ['stonekin', () => `Forty of the Stonekin, the miners. They look at your wall for some time. "We'll stand on the good part," says Elder Dagny.`],
+  ['fens', () => `Cutter Maud and her robbers, in thirty boats with other people's names on them.`],
+  ['merrow', () => `Five hundred crossbows from the bank, with a bill. It is marked "paid".`],
   ['sarn', () => `Two thousand pilgrims from Sarn, in the wrong shoes. They have brought candles, and don't light them.`],
 ];
 const comes = (S, h) => sworn(S, h) || (status(S, h) === 'pact' && rel(S, h) >= 40);
 // those who swore first, then those who think best of you: three get here in time, as north/host.js has it
 const order = S => CAME.filter(c => comes(S, c[0])).sort((a, b) => sworn(S, b[0]) - sworn(S, a[0]) || rel(S, b[0]) - rel(S, a[0])).filter(c => c[1](S));
 const came = S => order(S).slice(0, 3).map(c => c[1](S));
-const late = S => { const l = order(S).slice(3).map(c => HOUSE[c[0]].short); return l.length ? `There are riders in from ` + (l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' : '') + l[l.length - 1] + `. The rest of them are two days behind, and running.` : ``; };
+const late = S => { const l = order(S).slice(3).map(c => HOUSE[c[0]].short); return l.length ? `The soldiers from ` + (l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' : '') + l[l.length - 1] + ` are two days behind, and running.` : ``; };
 const absent = S => {
-  if (flag(S, 'south_lied_to')) return `From the rest of the south there is one rider, with a card. They wish you good hunting.`;
+  if (flag(S, 'south_lied_to')) return `You told the rest of the south that it was only a border raid. They have sent a card, and wish you good hunting.`;
   const l = ['varkald', 'dravane', 'merrow', 'sarn', 'lanternford'].filter(x => status(S, x) && !comes(S, x)), fond = l.filter(x => rel(S, x) >= 40 && status(S, x) !== 'war')[0], h = l[0];
-  if (fond) return `From ` + HOUSE[fond].short + ` there is a letter, and it's a kind one. Nobody there had ever sworn to come. You had never asked them.`;
-  return h ? `Nobody comes from ` + HOUSE[h].short + `. You hadn't thought that they would. You look, though.` : ``;
+  if (fond) return `From ` + HOUSE[fond].short + ` there is only a letter, and it's a kind one. They had never sworn to come. You had never asked them.`;
+  return h ? `Nobody comes from ` + HOUSE[h].short + `. You hadn't expected it. You look, though.` : ``;
 };
 const some = S => came(S).length > 0;
 const LATE = [{ later: 'she_comes_back', in: 0 }, { later: 'one_more', in: 0 }];
 decision({
-  id: 'who_comes', kind: 'story', title: 'The south road', scene: 'field', speaker: 'none', order: 2, urgent: true, fired: 'engine', long: true,
+  id: 'who_comes', kind: 'story', title: 'Who comes to help you', scene: 'field', speaker: 'none', order: 2, urgent: true, fired: 'engine', long: true,
   text: S => {
     const l = came(S), more = late(S) || (l.length < 3 && absent(S));
-    if (!l.length) return `You stand on the south gate from first light, to see who comes.\nBy noon there is nobody. There isn't a mark on the road. By dusk there is still nobody, and {marshal} says that you should eat something.\nThen a boy comes up it, by himself, with a stick. He is from Reedwick. He had heard that there was a wall.`;
-    return `You stand on the south gate from first light, to see who comes.\n` + l.join('\n') + (more ? `\n` + more : ``);
+    if (!l.length) return `From first light you stand on the south gate, to see who comes to help you.\nBy noon nobody has come. By dusk there is still nobody, and {marshal}, your marshal, tells you to eat something.\nThen a boy comes up the road, all alone, with a stick. He is from the village of Reedwick. He had heard that you needed people for the wall.`;
+    return `From first light you stand on the south gate, to see who comes to help you.\n` + l.join('\n') + (more ? `\n` + more : ``);
   },
   options: [
-    { id: 'feed', label: S => (some(S) ? 'Feed them' : 'Feed him'), hint: 'Before anybody says anything.',
+    { id: 'feed', label: S => (some(S) ? 'Feed them' : 'Feed him'), hint: 'Before anybody makes a speech.',
       effects: [{ grain: -8 }, { do: 'ready', k: 'folk', n: 5 }], hidden: LATE,
-      outcome: S => (some(S) ? `There aren't enough plates. They eat in turns, in the hall, and on the stairs, and in the end on the graves, and nobody at any of the tables is sitting with the people they came with.`
-        : `He eats for four. Everybody finds a reason to come through the kitchen. By the end of the evening he has a coat, two hats, and somebody's father's sword.`) },
-    { id: 'wall', label: S => (some(S) ? 'Show them the wall' : 'Show him the wall'), hint: 'They ought to see it by daylight.',
+      outcome: S => (some(S) ? `There aren't enough plates. They eat in turns, in the hall, on the stairs, and in the end on the gravestones. By midnight nobody is sitting with the people they came with.`
+        : `He eats enough for four. Everybody finds a reason to come through the kitchen. By the end of the evening he has a coat, two hats and somebody's father's sword.`) },
+    { id: 'wall', label: S => (some(S) ? 'Show them the wall' : 'Show him the wall'), hint: 'They should see it by daylight.',
       effects: [{ do: 'ready', k: 'walls', n: 5 }], hidden: LATE,
-      outcome: S => (some(S) ? `They don't say much. One after another they put down their packs, and go and stand at the thin places. You hadn't told anybody where those were.`
-        : `He walks the whole length of it with his stick. "It's long," says the boy. You get him a box to stand on.`) },
-    { id: 'tell', label: S => (told(S) || !some(S) ? 'Shake every hand' : 'Tell them what it is'), hint: S => (told(S) || !some(S) ? 'It will take you all night.' : 'They could still turn round and go home.'),
+      outcome: S => (some(S) ? `They don't say much. One after another they put down their packs, and go and stand at the weak places. You hadn't told anybody where those were.`
+        : `He walks along the whole length of it with his stick. "It's long," says the boy. You find him a box to stand on.`) },
+    { id: 'tell', label: S => (told(S) || !some(S) ? 'Shake every hand' : 'Tell them the truth first'), hint: S => (!some(S) ? 'There is only one. He came.' : told(S) ? 'It will take you all night.' : 'What the fires do, and who is coming. They could still go home.'),
       effects: [{ honor: 4 }, { do: 'ready', k: 'allies', n: 3 }], hidden: [{ flag: 'crowns_told', if: S => some(S) }].concat(LATE),
-      outcome: S => (!some(S) ? `It takes a second. He has a good grip. Then you turn round, and they have all come down off the wall and made a line, and you do the whole garrison. It takes all night.`
-        : told(S) ? `It takes all night. The ones with gloves on take them off for it. By the end you can't feel your own hand, and you have been told about a great many children.`
-          : `You tell them on the road, before they have got their packs off. It is very quiet. A horse shakes its head. "Well," says a woman at the back, after a while, "we've walked here now."`) },
+      outcome: S => (!some(S) ? `It takes one second. He has a good grip. Then you turn around. Your soldiers have come down off the wall and made a line, and every one of them wants to shake your hand too. It takes all night.`
+        : told(S) ? `It takes all night. The ones who have gloves take them off for it. By the end you can't feel your own hand, and you have heard about a great many children.`
+          : `You tell them on the road, before they have put down their packs. Nobody says anything. A horse shakes its head. "Well," says a woman at the back after a while, "we've walked here now."`) },
   ],
 });
 // ------------------------------------------------------------------- after the last cart
 decision({
-  id: 'she_comes_back', kind: 'chain', title: 'It was your move', scene: 'wall', speaker: 'liora', order: 0, urgent: true, long: true, cause: false,
+  id: 'she_comes_back', kind: 'chain', title: 'Your sister comes back', scene: 'wall', speaker: 'liora', order: 0, urgent: true, long: true, cause: false,
   when: S => !!(S.liora && S.liora.role === 'rebel'),
-  text: S => (some(S) ? `Behind the last of them is Liora` : `It is nearly dark when Liora comes up the same road`) + `, with two dozen villages, in hats. She walks straight past you, and has a good look at the wall, and kicks it. "Who built that?" says Liora. It is the first thing that she has said to you since she went. She has something in her fist. She puts it down on the parapet, between the two of you, and folds her arms. It is one walnut. "It was your move," she says.`,
+  text: S => `Your sister Liora left you because you wouldn't stop using the fire, and two dozen villages went with her. ` + (some(S) ? `Now, behind everybody else, ` : `Now that it's almost dark, `) + `she is coming up the road with all of them, in knitted hats.\nShe walks straight past you, looks at the castle wall, and kicks it. "Who built that?" says Liora. They are the first words she has said to you since she left. Then she puts one walnut down between you and folds her arms. You used to play for walnuts. "It's your move," she says.`,
   options: [
-    { id: 'take', label: 'Take it', hint: 'Whoever takes the last one pays.',
-      effects: [{ liora: 'court' }, { commons: 6 }, { do: 'ready', k: 'folk', n: 8 }], hidden: [{ flag: 'liora_back' }, { inc: 'bond' }, { flag: 'owes_her' }],
-      outcome: `"Right," says Liora. "That's you paying. You know what I want." She doesn't mean tonight. She means afterwards, if there is one. Then she goes to see about supper. She has brought her own blankets. She has brought nine hundred other people's.` },
-    { id: 'sorry', label: 'Say that you were wrong', hint: 'You have had a long time to practise.',
+    { id: 'take', label: 'Take the walnut', hint: 'In your old game, whoever takes the last one has to pay.',
+      effects: [{ liora: 'court' }, { commons: 6,
+      why: "Two dozen villages came back with her, and brought their blankets." }, { do: 'ready', k: 'folk', n: 8 }], hidden: [{ flag: 'liora_back' }, { inc: 'bond' }, { flag: 'owes_her' }],
+      outcome: `"Right," says Liora. "So you pay. You know what I want." She wants the fire to stop. She doesn't mean tonight. She means afterwards, if there is an afterwards. Then she goes to see about supper. She has brought nine hundred blankets.` },
+    { id: 'sorry', label: 'Tell her that you were wrong', hint: 'You have had a long time to practise it.',
       effects: [{ liora: 'court' }, { honor: 4 }, { do: 'ready', k: 'folk', n: 6 }], hidden: [{ flag: 'liora_back' }, { inc: 'bond' }],
-      outcome: `You get as far as the second word. "I know," says Liora. "I could hear you thinking it from Harrowdale." She does up the top button of your coat, roughly. "You look terrible," she says. "Have you been sitting up by yourself?"` },
-    { id: 'wall', label: 'Ask what\'s wrong with it', hint: 'The wall. It is what she asked about.',
+      outcome: `You get as far as the second word. "I know," says Liora. "I could hear you thinking it from Harrowdale." She does up the top button of your coat, not very gently. "You look terrible," she says. "Have you been sitting up alone?"` },
+    { id: 'wall', label: "Ask what's wrong with the wall", hint: 'It is what she asked you about. It is a start.',
       effects: [{ liora: 'court' }, { do: 'ready', k: 'walls', n: 10 }], hidden: [{ flag: 'liora_back' }],
-      outcome: `Everything, says Liora. She has people who could put it right by the morning, if yours would get out of the way. She is up there until dark, with her sleeves rolled, shouting. She doesn't say good night. She has left you the hat.` },
+      outcome: `"Everything," says Liora. She has people who could fix it by morning, if yours would get out of the way. She is up there until dark with her sleeves rolled up, shouting. She doesn't say good night. But she has left you her hat.` },
   ],
 });
 // the one that nobody wanted. Everybody who wronged you, or whom you wronged, had somewhere else to be tonight
 const HE = { osric: 1, brannoch: 1, miller: 1 };
 const LAST = {
-  osric: `It is Osric. He has walked here from Heron's Quay. He has brought his own spear, and he is holding it upside down.`,
-  brannoch: `It is Sir Brannoch, in another man's coat. He has stopped where the sentry would be certain to see him.`,
-  ilse: `It is Ilse. She has a lantern with her, and she has forgotten to light it. She isn't humming.`,
-  miller: `It is the miller of Quernside. You had his mill burned, in your first war. He has brought a flail, and his cat.`,
-  keeper: `It is the Keeper who used to come for your thirty, at first snow. She has cut off all her hair.`,
+  osric: `It's Osric, who betrayed you and your father, and whom you sent away. He has brought a spear, and he is holding it upside down.`,
+  brannoch: `It's Sir Brannoch, who betrayed you and your father, and whom you sent away. He has stopped where the guards are sure to see him.`,
+  ilse: `It's Ilse, who betrayed you and your father, and whom you sent away. She has a lantern with her, and has forgotten to light it.`,
+  miller: `It's the miller of Quernside. In your first war you had his mill burned down. He has brought a club, and his cat.`,
+  keeper: `It's the priest from Sarn who used to come for your sick, on the healing day. She has cut off all her hair.`,
 };
 const he = (S, c) => (HE[c.k] ? ['he', 'him', 'He'] : ['she', 'her', 'She']);
 decision({
-  id: 'one_more', kind: 'chain', title: 'One more', scene: 'field', speaker: 'none', order: 1, urgent: true, cause: false,
+  id: 'one_more', kind: 'chain', title: 'The one nobody wants', scene: 'field', speaker: 'none', order: 1, urgent: true, cause: false,
   when: S => !flag(S, 'liora_back') && !(S.liora && S.liora.role === 'rebel'),
   setup: S => ({ k: lastOne(S) }),
-  text: (S, c) => (some(S) ? `By dark they are all in, and the gate is being shut. There is one more, a long way behind the rest, alone. ` : `It is dark, and the gate is being shut. There is somebody on the road after all, alone. `) + `${LAST[c.k] || LAST.keeper} People stop talking. ${he(S, c)[2]} gets as far as the gate, and stands there, and doesn't ask.`,
+  text: (S, c) => (some(S) ? `By dark everybody is inside, and your guards are shutting the gate. But there is one more person on the road, a long way behind the others, alone. ` : `It's dark, and your guards are shutting the gate. But there is somebody on the road after all, alone. `) + `${LAST[c.k] || LAST.keeper}\nEverybody stops talking. ${he(S, c)[2]} comes as far as the gate, and stands there, and doesn't ask to be let in.`,
   options: [
-    { id: 'in', label: (S, c) => `Let ${he(S, c)[1]} in`, hint: 'They would have to sit with somebody.',
-      effects: [{ honor: 3 }, { lords: -2 }, { do: 'ready', k: 'folk', n: 4 }], hidden: [],
-      outcome: (S, c) => `Nobody will. There is one person on that bench, and the whole yard is standing. Then a small girl comes along it, on her bottom, the whole length, and asks if ${he(S, c)[0]} is going to eat the other end of that bread.` },
-    { id: 'not', label: 'Not that one', hint: 'You would have to see that face all night.',
-      effects: [{ dread: 3 }, { lords: 3 }], hidden: [{ flag: 'turned_away', v: 'yes' }],
-      outcome: (S, c) => `${he(S, c)[2]} nods. ${he(S, c)[2]} goes back down the road as far as the first milestone, and sits down on it, facing north. In the morning ${he(S, c)[0]} is still there, with snow on ${he(S, c)[1]}.` + (c.k === 'osric' ? ` He has got the spear the right way up.` : ``) },
-    { id: 'go', label: 'Go down to the gate', hint: 'You would have to think of something to say.',
-      effects: [{ honor: 5 }, { lords: -4 }], hidden: [{ flag: 'met_the_last' }],
+    { id: 'in', label: (S, c) => `Let ${he(S, c)[1]} in`, hint: (S, c) => `Somebody would have to sit next to ${he(S, c)[1]}.`,
+      effects: [{ honor: 3 }, { lords: -2,
+      why: "They had wanted to shut that gate themselves." }, { do: 'ready', k: 'folk', n: 4 }], hidden: [],
+      outcome: (S, c) => `Nobody will. ${he(S, c)[2]} sits alone on a long bench, and the whole yard stands. Then a small girl slides along the bench, all the way to ${he(S, c)[1]}, and asks if ${he(S, c)[0]} is going to eat the other half of that bread.` },
+    { id: 'not', label: (S, c) => `Send ${he(S, c)[1]} away`, hint: 'You would have to look at that face all night.',
+      effects: [{ dread: 3 }, { lords: 3, why: "They had been ready to do it for you." }], hidden: [{ flag: 'turned_away', v: 'yes' }],
+      outcome: (S, c) => `${he(S, c)[2]} nods. ${he(S, c)[2]} goes back down the road as far as the first milestone, and sits down on it, facing north. In the morning ${he(S, c)[0]} is still there, keeping watch for you, with snow on ${HE[c.k] ? 'his' : 'her'} shoulders.` + (c.k === 'osric' ? ` He has worked out which way up the spear goes.` : ``) },
+    { id: 'go', label: (S, c) => `Go down to meet ${he(S, c)[1]}`, hint: 'You would have to think of something to say.',
+      effects: [{ honor: 5 }, { lords: -4,
+      why: "You walked out through the gate, at night, for somebody whom nobody wants." }], hidden: [{ flag: 'met_the_last' }],
       outcome: (S, c) => ({
-        osric: `You can't think of anything, and nor can he. In the end you turn the spear round for him, so that the point is at the top. "Thank you, {grace}," says Osric. "I did wonder." You show him where to stand.`,
-        brannoch: `You can't think of anything. "Is that corner still weak?" says Sir Brannoch. It is. "It always was," he says, and goes and stands in it. You have his own coat brought out. He holds it for a while before he puts it on.`,
-        ilse: `You can't think of anything. You take the lantern, and light it, and give it back. "There is a stair behind the buttery that nobody watches," says Ilse. It is the one thing that she had never put in. She goes and watches it.`,
-        miller: `"Are you the one who signs things?" he says. You are. There is no paper. You write "One mill" on the back of his hand, and sign it. He has come to fight either way, he says. But he likes to have it in writing.`,
-      }[c.k] || `"I used to tell them that it was holy," she says. "I held their hands, in the cart." ` + ({ send: `You used to wave them off, you tell her.`, ring: `You used to ring the bells for it, you tell her.` }[chose(S, 'jubilee')] || `You had thought it was holy as well, you tell her.`) + ` Neither of you can do much about the other one. You go in together.`) },
+        osric: `You can't think of anything to say, and neither can he. In the end you turn the spear around for him, so that the point is at the top. "Thank you, {grace}," says Osric. "I did wonder." You show him where to stand.`,
+        brannoch: `You can't think of anything to say. "Is that corner still weak?" asks Sir Brannoch. It is. "It always was," he says, and goes and stands in it. You have his old coat brought out to him. He holds it for a while before he puts it on.`,
+        ilse: `You can't think of anything to say. So you light her lantern, and give it back. "There's a stair behind the kitchen that nobody watches," says Ilse. It's the one thing that she had never told the other side. She goes and watches it.`,
+        miller: `"Are you the one who signs things?" he asks. You are. There's no paper, so you write "One mill" on the back of his hand, and sign it. He would have fought for you anyway, he says. But he likes to have things in writing.`,
+      }[c.k] || `"I used to tell them that it was holy," she says. "I held their hands on the way." ` + ({ send: `"I sent them with you," you say.`, ring: `"I had the bells rung for it," you say.` }[chose(S, 'jubilee')] || `"I thought that it was holy too," you say.`) + ` Neither of you can do much for the other. You go in together.`) },
   ],
 });
 
 // ------------------------------------------------------------------- the last evening
-wall({ who: 'The archer', when: S => chose(S, 'wrong_way') === 'go', text: 'The archer has a woman\'s shoe inside his coat. He is keeping a look-out for the other one.' });
-wall({ who: 'The shoes', when: S => chose(S, 'wrong_way') === 'post', text: 'A pair of shoes is hanging on the north side of the wall, by the laces. The archer above them doesn\'t miss.' });
-wall({ who: 'Cook\'s husband', when: S => !!chose(S, 'cooks_thursday'), text: 'Cook\'s husband is on the south stair with a basket. He has brought eggs. Nobody has had the heart to say.' });
-wall({ who: 'The key', when: S => flag(S, 'stand') === 'cinderfell', text: 'There is a key in your pocket, to a gate a day\'s walk north. You keep putting your hand on it.' });
-wall({ who: 'The valley', when: S => flag(S, 'stand') === 'burned', text: 'You can still smell Harrowdale from up here. One of the women from there has brought her broom.' });
-wall({ who: 'The children', when: S => flag(S, 'children') === 'crypt', text: 'When the wind drops you can hear them, under the floor. Four thousand and twelve of them, singing something.' });
-wall({ who: 'The last boat', when: S => flag(S, 'children') === 'maud', text: 'There is one boat left at the water gate, with somebody asleep in it. She was told to wait for you.' });
-wall({ who: 'The lanterns', when: S => flag(S, 'children') === 'hollin', text: 'A carter has seen lanterns, all along the edge of the wood. The Thane has left them lit.' });
-wall({ who: 'The slate', when: S => !!flag(S, 'slate_kept'), text: 'The slate has been carried up here, and propped where they can all see it. No one will starve.' });
-wall({ who: 'The cart', when: S => !!flag(S, 'asked_villages'), text: 'Nine people have come in from the fourth village, after all. They have brought back your cart.' });
-wall({ who: 'The grandfathers', when: S => flag(S, 'girls') === 'flour', text: 'Forty very short grandfathers are holding the east stair. It has come on to snow, and the flour is running.' });
-wall({ who: 'The helmets', when: S => flag(S, 'girls') === 'helmets', text: 'There are forty small helmets along the east stair. The smith has come up to stand behind them, with his hammer.' });
-wall({ who: 'The old man', when: S => flag(S, 'malachar') === 'stays', text: 'An old man with bad feet is carrying water up the south stair. He hasn\'t told anyone his name.' });
-wall({ who: 'Red string', when: S => flag(S, 'seed') === 'kept', text: 'A good many of them have a bit of red string in a buttonhole. You don\'t know who began it.' });
-wall({ who: 'The light at Drakespire', when: S => flag(S, 'seraphine') === 'helped', text: 'A carter says that there is still a light on the tower at Drakespire. He went round that way, to see.' });
-wall({ who: 'The one on the milestone', when: S => !!flag(S, 'turned_away'), text: S => `There is one more of yours, out on the first milestone, facing north. You said not that one.` });
+wall({ who: 'The archer', when: S => chose(S, 'wrong_way') === 'go', text: 'Your best archer has one of his dead wife\'s shoes inside his coat. He is looking out for the other one.' });
+wall({ who: 'The archer\'s shoes', when: S => chose(S, 'wrong_way') === 'post', text: 'Your best archer doesn\'t miss. Below him on the wall hang the shoes that he wanted to bring to his dead wife.' });
+wall({ who: 'Cook\'s husband', when: S => !!chose(S, 'cooks_thursday'), text: 'Cook\'s new husband is on the south stairs with a basket of eggs. He has never missed a day.' });
+wall({ who: 'The sergeant\'s key', when: S => flag(S, 'stand') === 'cinderfell', text: 'In your pocket is the key to Lastlight, the fort that you gave up. You keep putting your hand on it.' });
+wall({ who: 'The valley you burned', when: S => flag(S, 'stand') === 'burned', text: 'You can still smell Harrowdale from up here. The woman who swept her floor before she burned it has brought her broom.' });
+wall({ who: 'The children', when: S => flag(S, 'children') === 'crypt', text: 'When the wind drops, you can hear four thousand and twelve children under the castle. They are singing something.' });
+wall({ who: 'The last boat', when: S => flag(S, 'children') === 'maud', text: 'Cutter Maud took the children down the river. She has left one boat behind, in case you need it yourself.' });
+wall({ who: 'The lanterns', when: S => flag(S, 'children') === 'hollin', text: 'The children are safe in the forest. A carter says that the Thane has left the lanterns burning, all twelve miles.' });
+wall({ who: 'Your promise', when: S => !!flag(S, 'slate_kept'), text: 'The soldiers have carried the slate with your first promise up here. It stands where everybody can read it.' });
+wall({ who: 'The fourth village', when: S => !!flag(S, 'asked_villages'), text: 'Nine people have come in from the fourth village after all, the one that said no. They have brought back your cart.' });
+wall({ who: 'The forty girls', when: S => flag(S, 'girls') === 'flour', text: 'Forty very short grandfathers are guarding the east stairs. It has begun to snow, and the flour is running down their faces.' });
+wall({ who: 'The forty girls', when: S => flag(S, 'girls') === 'helmets', text: 'Forty girls in small helmets are guarding the east stairs. The blacksmith is standing behind them with his hammer.' });
+wall({ who: 'The Luminary', when: S => flag(S, 'malachar') === 'stays', text: 'The Luminary is carrying water up the south stairs, on his bad feet. He hasn\'t told anybody who he is.' });
+wall({ who: 'The seed you didn\'t eat', when: S => flag(S, 'seed') === 'kept', text: 'Many of your soldiers have a bit of red string in a buttonhole, from the sacks that you wouldn\'t let them eat.' });
+wall({ who: 'The light at Drakespire', when: S => flag(S, 'seraphine') === 'helped', text: 'A carter says that there is still a light on your wife\'s tower. He went a long way round to look.' });
+wall({ who: 'The one on the milestone', when: S => !!flag(S, 'turned_away'), text: S => `One more of yours is out there, on the first milestone, facing north. It is the one you sent away.` });
 wall({ who: 'Hal', when: S => !!flag(S, 'hal'), text: 'Hal is on the north gate, with a silver penny round his neck. He still doesn\'t know, he says.' });
-wall({ who: 'The watch book', when: S => chose(S, 'two_hundred') === 'line', text: 'The watch book is on the north wall, under a stone. Tonight\'s line says "Soup", and "Snow", and "Still here".' });
-wall({ who: 'Liora\'s villages', when: S => !!flag(S, 'liora_back'), text: 'Two dozen villages are asleep along the east wall, six to a blanket, in terrible hats.' });
-wall({ who: 'The boy with the nan', when: S => chose(S, 'own_eyes') === 'hold', text: 'The boy whose nan is out there has been put next to you. He has got as far as the geese again.' });
-wall({ who: 'The boy from Reedwick', when: S => !!chose(S, 'who_comes') && !some(S), text: 'The boy from Reedwick is standing on his box. He has been told he can go home. He has a stick.' });
+wall({ who: 'The book from Lastlight', when: S => chose(S, 'two_hundred') === 'line', text: 'The guards still write in the book from Lastlight. Tonight it says "Soup", and "Snow", and "Still here".' });
+wall({ who: 'Liora\'s villages', when: S => !!flag(S, 'liora_back'), text: 'Your sister\'s two dozen villages are asleep along the east wall, six to a blanket, in terrible hats.' });
+wall({ who: 'The boy with the grandmother', when: S => chose(S, 'own_eyes') === 'hold', text: 'The young rider whose grandmother is out there has been put next to you. He is telling you about her geese again.' });
+wall({ who: 'The boy from Reedwick', when: S => !!chose(S, 'who_comes') && !some(S), text: 'The only one who came to help you is standing on his box, with his stick. He won\'t go home.' });

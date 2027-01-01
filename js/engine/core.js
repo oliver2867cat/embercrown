@@ -137,7 +137,7 @@ export function describeEffects(S, list, ctx, told = {}) {
   for (const e of live(S, list, ctx)) {
     const def = defOf(e);
     const d = def && def.describe ? def.describe(S, e, ctx || {}, told) : null;
-    if (d) out.push.apply(out, (Array.isArray(d) ? d : [d]).map(c => (e.why && !c.why ? Object.assign({}, c, { why: e.why }) : c)));      // why: a word on what this is for, or how it came about
+    if (d) out.push.apply(out, (Array.isArray(d) ? d : [d]).map(c => (e.why && !c.why ? Object.assign({}, c, { why: e.why }) : c)).map(c => (e.sure ? Object.assign({}, c, { sure: true }) : c)));      // why: a word on what this is for, or how it came about. sure: part of the bargain, and known beforehand
   }
   return out;
 }

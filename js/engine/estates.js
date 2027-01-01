@@ -19,7 +19,7 @@ const BOON = {
 const CRISIS = {
   commons: { name: 'Bread and torches', text: 'Unrest climbs everywhere, few men come when called, and there may be riots.', soon: 'The Commons are close to rising.' },
   lords: { name: 'Whispers in the hall', text: 'Taxes come in short, no Knight will serve, and some lords send nothing at all.', soon: 'The Lords are close to plotting.' },
-  keepers: { name: 'Cold altars', text: 'Less Ember comes in, miracles cost 1 more, and the shrines calm nobody.', soon: 'The Keepers are close to schism.' },
+  keepers: { name: 'Cold altars', text: 'Less Ember comes in, miracles cost 1 more, and the shrines calm nobody.', soon: 'The Keepers are close to breaking with you.' },
 };
 const BREAK = { commons: 'the Commons rise', lords: 'the Lords move against you', keepers: 'the Keepers break with you' };
 
@@ -131,7 +131,7 @@ export function estateInfo(S) {
 export function nameInfo(S) {
   const h = S.honor, d = S.dread;
   return {
-    honor: { value: h, called: h >= 75 ? 'the True' : h <= 25 ? 'the Forsworn' : null,
+    honor: { value: h, called: h >= 75 ? 'the True' : h <= 25 ? 'the Oathbreaker' : null,
       text: ['Oaths kept raise it and broken ones lower it, and so do some of your answers at court. It never moves by itself.', h >= 75 ? 'The bank asks 1% less of you.' : h < 40 ? 'The bank asks 1% more of you.' : 'Envoys weigh every offer you make by it.'].concat(h <= 25 ? ['Sellswords ask a quarter more.'] : []) },
     dread: { value: d, called: d >= 85 ? 'the Terror' : d >= 60 ? 'the Feared' : null,
       text: ['It keeps provinces quiet, conquered ones most of all. It fades a little every year.', d > 70 ? 'The Commons and the Lords are both afraid of you.' : d > 40 ? 'The Commons are afraid of you.' : 'The Lords respect a firm hand.'] },

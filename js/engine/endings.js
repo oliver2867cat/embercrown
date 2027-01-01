@@ -16,7 +16,7 @@ export const MOST_PAGES = 16;
 // When there are too many, the groups that tell several give one up first; these are never cut.
 const KEEP = ['realm', 'liora', 'mother', 'ruler'];
 const BONUS = { candles: 600, quenched: 500, kindling: 400, tyrant: 300 };
-export const REMEMBERED = [[3500, 'remembered in every house'], [2800, 'the last wall of the North'], [2000, 'a crown worth the keeping'], [1200, 'a {ruler} of a hard season'], [-1e9, 'a name the snow covered']];
+export const REMEMBERED = [[3500, 'remembered in every house'], [2800, 'the last wall of the North'], [2000, 'a good {ruler}'], [1200, 'a {ruler} in hard times'], [-1e9, 'a name that nobody remembers']];
 
 const known = id => Object.prototype.hasOwnProperty.call(ENDINGS, id);
 effect('end', {
@@ -40,15 +40,16 @@ export function legacyLines(S) {
   const count = (k, one, many) => k + ' ' + (k === 1 ? one : many), owed = Math.round(S.debt.owed || 0), burned = Math.round(S.ashOwn || 0), out = (S.grey && S.grey.quenched) || 0;
   const list = [
     ['realm', 'The realm', 40 * held.length + 4 * sum(p => p.pop) * share, count(held.length, 'province', 'provinces') + ' of your own, and the people in ' + (held.length === 1 ? 'it' : 'them') + '.'],
-    ['wealth', 'Wealth', clamp(2 * goldIncome(S).total + S.res.gold / 10 - S.debt.owed / 5, 0, 500), 'What comes in, and what was put by' + (owed ? ', less a part of what you owed.' : '.')],
+    ['wealth', 'Wealth', clamp(2 * goldIncome(S).total + S.res.gold / 10 - S.debt.owed / 5, 0, 500), 'What came in every season, and what you had saved' + (owed ? ', less a part of what you owed.' : '.')],
     ['people', 'The people', S.estates.commons + S.estates.lords + S.estates.keepers + Math.max(0, 50 - sum(p => p.unrest) / n), 'The Commons, the lords and the Keepers, and how quiet your towns were.'],
     ['name', 'Your name', 3 * S.honor, 'Your honour, which stood at ' + Math.round(S.honor) + '.'],
     ['works', 'Great works', 25 * S.works.done.length, S.works.done.length ? count(S.works.done.length, 'work', 'works') + ' finished.' : 'None was finished.'],
     ['friends', 'Friends', 40 * friends, friends ? count(friends, 'house', 'houses') + ' sworn or allied to you.' : 'No house was sworn or allied to you.'],
-    ['cold', 'The cold road', Math.max(0, 300 - 2 * S.ashOwn) + 60 * out, (burned ? 'The Ember you burned came from somebody.' : 'You burned next to nothing.') + (out ? ' ' + count(out, 'Hearth', 'Hearths') + ' you put out.' : '')],
-    ['land', 'The living land', 20 * (all - greyed), count(all - greyed, 'province', 'provinces') + ', yours or not, that the mist didn\'t have.'],
+    ['cold', 'The price of the fire', Math.max(0, 300 - 2 * S.ashOwn) + 60 * out, (burned ? 'The warmth that you used was taken from people.' : 'You hardly used the magic fire.') + (out ? ' ' + count(out, 'Hearth', 'Hearths') + ' that you put out.' : '')],
+    ['land', 'The land that is left', 20 * (all - greyed), count(all - greyed, 'province', 'provinces') + ', yours or not, that the mist didn\'t take.'],
   ];
-  return list.map(x => ({ id: x[0], label: x[1], n: Math.round(x[2]), note: x[0] === 'cold' && !revealed(S) ? 'It was counted, all the same.' : x[3], hidden: x[0] === 'cold' && !revealed(S) }));
+  const dark = id => id === 'cold' && !revealed(S);
+  return list.map(x => ({ id: x[0], label: dark(x[0]) ? 'One more thing' : x[1], n: Math.round(x[2]), note: dark(x[0]) ? 'This was counted too. You never found out what it was.' : x[3], hidden: dark(x[0]) }));
 }
 export function legacy(S, ending) {
   const lines = legacyLines(S), D = difficulty(S), base = lines.reduce((n, l) => n + l.n, 0) * (D.score || 1);

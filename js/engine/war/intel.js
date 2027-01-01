@@ -16,6 +16,7 @@ import { working } from '../council.js';
 import { holder } from '../data/people.js';
 import { FIRST_MOVES, WAR_NUM } from '../data/war.js';
 import { LABELS } from '../data/north.js';
+import { percentWord } from '../data/odds.js';
 import { armyById, garrisonUnits, leaderOfArmy, bestLeader, drakeWith, fighters, mv, fullMen } from './armies.js';
 
 export const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -30,8 +31,7 @@ export const groundInfo = t => ({ id: t, name: GROUND_NAME[t], line: GROUND[t] }
 export const wallLine = n => WALLS[n] || WALLS[0];
 
 // ---------------------------------------------------------------------------------------- odds in words
-const WORDS = [[0.95, 'Certain'], [0.8, 'Very likely'], [0.62, 'Likely'], [0.4, 'Even odds'], [0.2, 'Unlikely'], [0.06, 'Long odds'], [-1, 'Hopeless']];
-export const oddsText = p => WORDS.filter(w => Math.round(p * 100) / 100 >= w[0])[0][1];
+export const oddsText = p => percentWord(p * 100);
 // takes a share from 0 to 1, or an answer of oddsOf(), which it gives back as it is
 export const chance = p => (p && typeof p === 'object' ? p : { odds: p, percent: Math.round(p * 100), word: oddsText(p), sure: true });
 

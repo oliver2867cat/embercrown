@@ -69,8 +69,8 @@ function defeat(S, ev) {
     S.flags.famine_forgiven = true; S.famine = 0;
     for (const id of heldIds(S)) S.prov[id].pop = Math.max(0.5, Math.round(S.prov[id].pop * 90) / 100);
     S.estates.commons = clamp(S.estates.commons - 5, 0, 100);
-    tell(ev, 'It was nearly the end. One person in ten did not see the season out. There will not be a second chance.', 'bad', 'grain');
-    chron(S, 'The hungry year. The reign outlived it, and one in ten did not.', 'event');
+    tell(ev, 'That was nearly the end. One person in ten has died of hunger. You won\'t get a second chance.', 'bad', 'grain');
+    chron(S, 'The hungry year. One person in ten died.', 'event');
   }
   if (S.debt.broken) {
     S.debt.broken = false;
@@ -78,8 +78,8 @@ function defeat(S, ev) {
     S.flags.bank_forgiven = true; S.debt.missed = 0;
     S.debt.owed = Math.min(S.debt.owed, Math.max(DEBT.creditBase, Math.floor(creditLimit(S))));
     S.estates.lords = clamp(S.estates.lords - 10, 0, 100); S.honor = clamp(S.honor - 10, 0, 100);
-    tell(ev, 'The bank came for the crown, and your lords bought it back. They will not do it twice.', 'bad', 'gold');
-    chron(S, 'The lords bought the crown back from the bank. They have mentioned it since.', 'event');
+    tell(ev, 'The bank came to take your crown, and your lords paid for you. They won\'t do it a second time.', 'bad', 'gold');
+    chron(S, 'The lords bought your crown back from the bank. They still talk about it.', 'event');
   }
   return null;
 }

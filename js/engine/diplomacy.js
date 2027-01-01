@@ -85,18 +85,18 @@ export function scoreOf(S, h, kind, a) {
     return { lines, need: E.yes };
   }
   if (kind === 'call') {
-    add(x.rel >= 0 ? 'They think well of you' : 'They think ill of you', x.rel);
+    add(x.rel >= 0 ? 'They like you' : 'They don\'t like you', x.rel);
     if (S.honor >= E.honor) add('Everybody knows that you keep your word', 100);
     return { lines, need: 0 };
   }
   if (!E || !E.base) return { lines, need: null };
   const forsworn = !DEMAND[kind] && S.honor <= ENVOY.low ? ENVOY.forsworn : 0;
-  add(kind === 'pact' ? 'Most people would sooner have a pact' : 'It is a great deal to ask', kind === 'submit' && P.minor ? E.minor : E.base);
-  add(x.rel >= 0 ? 'They think well of you' : 'They think ill of you', E.rel * x.rel);
-  add(S.honor >= 50 ? 'Your word is good' : 'Your word is doubted', E.honour * (S.honor - 50) * P.trust / 100);
-  add(DEMAND[kind] ? 'They are afraid of you' : 'They do not like what they hear of you', DEMAND[kind] ? 0.8 * S.dread * P.fear / 100 : -0.2 * S.dread);
-  add('You are the Forsworn', forsworn);
-  if (E.power) { const p = 25 * clamp(Math.log2(Math.max(1, fieldMV(S)) / Math.max(1, houseMV(S, h))), -FULL, FULL); add(p >= 0 ? 'Your army is the larger' : 'Their army is the larger', E.power * p); }
+  add(kind === 'pact' ? 'Most people would rather have a pact than none' : 'You are asking for a lot', kind === 'submit' && P.minor ? E.minor : E.base);
+  add(x.rel >= 0 ? 'They like you' : 'They don\'t like you', E.rel * x.rel);
+  add(S.honor >= 50 ? 'They trust your word' : 'They don\'t trust your word', E.honour * (S.honor - 50) * P.trust / 100);
+  add(DEMAND[kind] ? 'They are afraid of you' : 'You frighten them', DEMAND[kind] ? 0.8 * S.dread * P.fear / 100 : -0.2 * S.dread);
+  add('You are known as the Oathbreaker', forsworn);
+  if (E.power) { const p = 25 * clamp(Math.log2(Math.max(1, fieldMV(S)) / Math.max(1, houseMV(S, h))), -FULL, FULL); add(p >= 0 ? 'Your army is larger than theirs' : 'Their army is larger than yours', E.power * p); }
   if (E.pride) add('Their pride', -P.pride / E.pride);
   if (kind === 'pact') {
     add('You are neighbours', touches(S, h, 'player') ? E.border : 0);
@@ -113,7 +113,7 @@ export function scoreOf(S, h, kind, a) {
     if (h === 'hollin') { add('You have put out a Hearth', quenched ? E.hollinQuenched : 0); add('Hearths you keep burning', E.hollinBound * extra); }
     if (h === 'sarn') { add('You have put out a Hearth', quenched ? E.sarnQuenched : 0); add('What your Keepers say of you', E.sarnKeepers * (S.estates.keepers - 50)); }
   }
-  if (kind === 'marriage') add('The height of your crown', E.rank * rankOf(S).rank);
+  if (kind === 'marriage') add('How great your crown is', E.rank * rankOf(S).rank);
   if (kind === 'submit') {
     add('You hold their seat', seatHeld(S, h) ? E.seat : 0);
     add('They have lost half their land', halved(S, h) ? E.half : 0);
@@ -150,7 +150,7 @@ function offerOff(S, h, kind, a) {
       if (st === 'vassal') return 'They are sworn to you already.';
       if (st !== 'pact') return 'An alliance grows out of a pact. Make one first.';
       if (S.t - (x.pactT || 0) < ENVOY.alliance.age) return 'Your pact is too young. Ask again in ' + seasonsText(ENVOY.alliance.age - S.t + (x.pactT || 0)) + '.';
-      return S.honor <= ENVOY.alliance.honor ? 'Nobody swears an oath with someone who has broken so many.' : S.dread >= ENVOY.alliance.dread ? 'They are too much afraid of you to stand beside you.' : null;
+      return S.honor <= ENVOY.alliance.honor ? 'Nobody makes an alliance with somebody who has broken so many promises.' : S.dread >= ENVOY.alliance.dread ? 'They are too much afraid of you to stand beside you.' : null;
     case 'marriage':
       if (['ruler', 'liora'].indexOf(a.who) < 0) return 'Decide first whose hand you are offering.';
       if (war) return 'You are at war. Make peace first.';
@@ -214,9 +214,9 @@ function helpOf(S, h, kind) {
 const movesOf = () => { const M = ENVOY.truce.says; return 'What moves this sum: every season of war +' + N.exhWar + '. A battle won in the open +' + M.won + ', lost -' + M.lost + '. A town taken from them +' + M.took + ', a town lost to them -' + M.gave + '.'; };
 function payOf(S, h, a) {
   const E = ENVOY.truce, x = S.houses[h], asks = x.flags.asks !== undefined, from = E.tribute + (asks ? E.asks : 0), n = peacePrice(S, h, 'truce');
-  if (total(scoreOf(S, h, 'truce', a).lines) >= from) return 'They have had so much the worst of it that they pay you for the peace. That begins at ' + from + '.';
+  if (total(scoreOf(S, h, 'truce', a).lines) >= from) return 'The war has gone so badly for them that they pay you for the peace. That begins at ' + from + '.';
   if (!n) return 'They have been hoping for a truce, so it costs you nothing.';
-  return (x.score < 0 ? 'They are winning, so peace has its price' : 'They have not asked for peace, so it has its price') + '. At ' + from + ' or more they would pay you instead.' + (x.flags.truces ? ' Every truce you have had from them makes the next one dearer.' : '');
+  return (x.score < 0 ? 'They are winning, so peace has its price' : 'They have not asked for peace, so it has its price') + '. At ' + from + ' or more they would pay you instead.' + (x.flags.truces ? ' Every truce you have had with them makes the next one more expensive.' : '');
 }
 export function terms(S, h, kind, a) {
   const off = offerOff(S, h, kind, a), s = scoreOf(S, h, kind, a), score = s.need === null ? null : total(s.lines), chips = prospects(S, h, kind, a), c = kind === 'war' ? warCost(S, h) : null;
@@ -242,11 +242,10 @@ export function envoysTo(S, h) {
 
 // ---------------------------------------------------------------------------------------- sending one
 const argsOf = a => (a.kind === 'gift' ? { n: a.n } : a.kind === 'marriage' ? { who: a.who } : a.kind === 'call' && a.foe !== undefined ? { foe: a.foe } : {});
-const VOICE = { pact: 'pact', alliance: 'kin', marriage: 'kin', tribute: 'bow', submit: 'bow', truce: 'truce', call: 'call', gift: 'gift' };
 export function voiceOf(S, h, kind, yes, more) {
   const L = LINES[standsIn(S, h) ? { varkald: 'runa', sarn: 'verity' }[h] || h : h];
   const said = kind === 'war' ? null : L[yes ? 'yes' : 'no'];
-  return words(S, h, kind === 'war' ? L.war : kind === 'truce' && yes && S.houses[h].flags.truces ? said.again : said[VOICE[kind]], more);      // nobody says the same thing at the second truce
+  return words(S, h, kind === 'war' ? L.war : kind === 'truce' && yes && S.houses[h].flags.truces ? said.again : said[kind], more);      // nobody says the same thing at the second truce
 }
 action('envoy', {
   check: (S, a) => offerOff(S, a.house, a.kind, argsOf(a)),

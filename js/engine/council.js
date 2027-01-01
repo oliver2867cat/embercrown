@@ -12,6 +12,7 @@ import { PERSON, holder, deputy } from './data/people.js';
 import { CLUES } from './data/clues.js';
 import { SEAT_INFO, BEARING, ADRIFT, LOYALTY, INQUIRY, COUNSEL_KEPT, LIORA_WORD, GENERIC } from './data/council.js';
 import { lacking } from './provinces-info.js';
+import { judgeInfo } from './forecasts.js';
 
 const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
 const FIRST = { chancellor: 'osric', marshal: 'brannoch', whisperer: 'ilse', warden: 'thessaly' };
@@ -67,7 +68,7 @@ effect('appoint', {
     const seat = seatOf(S, e, ctx), p = PERSON[e.appoint];
     if (!seat || !p || S.council[seat].who === e.appoint) return;
     if (holder(S, seat)) empty(S, seat, 'left', ev);
-    S.council[seat] = { who: e.appoint, loyalty: startOf(e.appoint) };
+    S.council[seat] = { who: e.appoint, loyalty: startOf(e.appoint), since: S.t };
     chron(S, p.name + ' took the ' + SEAT_INFO[seat].office + '\'s chair.', 'court');
     emit('seat', S, { seat, who: e.appoint, fate: null }, ev);
   },
@@ -143,16 +144,16 @@ step(410, 'council', S => {
 // ---------------------------------------------------------------------------------------- looking into people
 // Hook 'inquiry' { seat, n, done }: how often that has been told already, and whether there is anything left to find (events/council.js)
 const looked = (S, seat) => { const b = { seat, n: 0, done: false }; emit('inquiry', S, b); return b; };
-const noInquiry = (S, seat) => (S.inquiry ? 'An inquiry is already under way.' : S.flags.asked_t === S.t ? 'One inquiry a season. People notice.' : !working(S, 'whisperer') ? 'There is nobody to make inquiries for you.' : looked(S, seat).done ? 'There is nothing more to find out about ' + holder(S, seat).name + '.' : lacking(S, { gold: INQUIRY.gold }));
-const noAccusation = S => (S.traitor.accused === S.t ? 'You have said one name already this season. Let the room settle.' : null);
-const SHUT = 'There is nothing to look into.', NOBODY = 'That chair is empty.';
+const noInquiry = (S, seat) => (S.inquiry ? 'You are having somebody looked into already.' : S.flags.asked_t === S.t ? 'Once a season is enough, or people will notice.' : !working(S, 'whisperer') ? 'You have no spy at the moment who could do it.' : looked(S, seat).done ? 'There is nothing more to find out about ' + holder(S, seat).name + '.' : lacking(S, { gold: INQUIRY.gold }));
+const noAccusation = S => (S.traitor.accused === S.t ? 'You have already accused somebody this season. Wait until the next one.' : null);
+const SHUT = 'There is nothing that you could look into.', NOBODY = 'That chair is empty.';
 action('investigate', {
   check: (S, a) => (!asking(S) ? SHUT : SEATS.indexOf(a.seat) < 0 || !holder(S, a.seat) ? NOBODY : noInquiry(S, a.seat)),
   run(S, a, ev) {
     S.res.gold -= INQUIRY.gold;
     S.inquiry = { seat: a.seat, t: S.t };
     S.flags.asked_t = S.t;
-    say(ev, 'Somebody will look into it. Word comes with the season.', 'neutral'); cue(ev, 'clue');
+    say(ev, 'Somebody will look into it. You will hear more next season.', 'neutral'); cue(ev, 'clue');
   },
 });
 action('accuse', {
@@ -175,7 +176,7 @@ export function councilInfo(S) {
   const open = asking(S);
   return SEATS.map(seat => {
     const c = S.council[seat], p = holder(S, seat), I = SEAT_INFO[seat], on = working(S, seat), reason = p ? noInquiry(S, seat) : NOBODY, L = p ? looked(S, seat) : { n: 0, done: false }, bar = p ? noAccusation(S) : NOBODY;
-    return {
+    return Object.assign(judgeInfo(S, seat, open), {
       seat, office: I.office, governs: I.governs, vacant: !p, who: p ? p.id : null, pron: p ? p.pron : 'they',
       name: p ? p.name : 'The chair is empty', word: p ? p.word : cap1(deputy(S, seat)) + ' speaks for it.',
       was: !p && c.was ? PERSON[c.was].name : null, fate: p ? null : c.fate || null,
@@ -183,7 +184,7 @@ export function councilInfo(S) {
       does: on ? I.does : [I.lost], counsel: (S.counsel[seat] || []).slice().reverse().map(x => Object.assign({ when: when(x.t) }, x)),
       inquiry: open ? { cost: INQUIRY.gold, can: !reason, reason, pending: !!(S.inquiry && S.inquiry.seat === seat), before: L.n, done: L.done } : null,
       accuse: open ? { can: !bar, reason: bar } : null,
-    };
+    });
   });
 }
 // Your sister, as she seems. Null once there is nobody to ask after.
@@ -191,7 +192,7 @@ export function familyInfo(S) {
   const L = S.liora;
   if (!L || L.role === 'dead') return null;
   const n = Number(S.flags.bond) || 0, near = ['court', 'envoy', 'commander'].indexOf(L.role) >= 0, p = PERSON.liora;
-  return { who: 'liora', name: p.name, title: p.title, role: L.role, house: L.house, near,
+  return { who: 'liora', name: p.name, title: p.title, role: L.role, house: L.house, near, counsel: near ? judgeInfo(S, 'liora', asking(S)) : null,
     word: L.role === 'rebel' ? 'Gone, and not on good terms.' : L.role === 'wed' ? 'Married, and a long way off. She writes.' : 'She seems ' + LIORA_WORD.filter(w => n >= w[0])[0][1] + '.' };
 }
 // The Whisper Ledger as it is kept: what is known of that night, and then what stands under each name. It only records.

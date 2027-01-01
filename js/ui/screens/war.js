@@ -187,7 +187,7 @@ const WAR = {
     };
     if (!P.declares) { order(); return; }
     const C = ask('warCost', { honour: 0, why: '' }, S, P.declares), who = ask('houseInfo', { name: 'them' }, S, P.declares).name;
-    dialog({ title: 'Declare war on ' + who + '?', text: (C.why ? C.why + ' ' : '') + 'There is no taking it back.', chips: (C.honour ? [{ text: 'Honour ' + signedFig(C.honour), tone: 'bad', icon: 'honour' }] : []).concat([{ text: 'Every other house \u22125', tone: 'bad', icon: 'envoy' }]),
+    dialog({ title: 'Declare war on ' + who + '?', text: (C.why ? C.why + ' ' : '') + 'You can\'t take it back.', chips: (C.honour ? [{ text: 'Honour ' + signedFig(C.honour), tone: 'bad', icon: 'honour' }] : []).concat([{ text: 'Every other house \u22125', tone: 'bad', icon: 'envoy' }]),
       acts: [{ label: 'Declare war and attack', kind: 'danger', run: order }, { label: 'Hold back' }] });
   },
   // leaving it to others is one tap when they will probably hold, and a question when they may not

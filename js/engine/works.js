@@ -62,7 +62,7 @@ effect('ember', {
   valid: e => (Number.isInteger(e.ember) && e.ember ? null : 'ember must be a whole number'),
   describe: (S, e) => {
     const n = e.ember > 0 ? Math.max(0, Math.min(e.ember, emberCap(S) - S.res.ember)) : e.ember;
-    return n ? { text: (n > 0 ? '+' : '-') + Math.abs(n) + ' Ember', tone: n > 0 ? 'good' : 'bad', icon: 'ember' } : { text: 'Your store of Ember is already full', tone: 'neutral', icon: 'ember' };
+    return n ? { text: (n > 0 ? '+' : '-') + Math.abs(n) + ' Ember', tone: n > 0 ? 'good' : 'bad', icon: 'ember' } : { text: 'No new Ember: your store is already full', tone: 'neutral', icon: 'ember' };
   },
   apply(S, e, ctx, ev) {
     if (e.ember < 0) { spendEmber(S, -e.ember, ev, ctx.card || ctx.from || 'card', ctx.p); return; }

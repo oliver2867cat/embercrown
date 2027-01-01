@@ -37,10 +37,10 @@ decision({
   options: [
     { id: 'short', label: 'Help only the short line', hint: 'You send a hundred and forty men home with nothing.',
       effects: [{ honor: 5 }, { commons: -4,
-      why: 'A hundred and forty men went home angry, and told their villages.' }, { lords: 2,
+      why: 'They went home with nothing, and told their villages why.' }, { lords: 2,
       why: 'They had expected you to pay for all two hundred.' }],
       outcome: `The long line goes home, shouting. One old man stays behind. He was never in Eskarne, he says, but his son was, and his son didn't come back. Over the years he has learned the whole story by heart, from anyone who would tell him.`,
-      council: { chancellor: ["It's fair. But a hundred and forty men will go home angry, and they'll talk.", "The liars will be ashamed. They'll go home quietly, and that will be the end of it.", "Some of them had only lied a little. They had lost a son up there, or a brother."] } },
+      council: { chancellor: ["It's fair. But they'll go home angry, and they'll talk in every village.", "The liars will be ashamed. They'll go home quietly, and that will be the end of it.", "Some of them had only lied a little. They had lost a son up there, or a brother."] } },
     { id: 'all', label: 'Give them all a good supper', hint: 'They were hungry enough to lie. Only the sixty get more than that.',
       effects: [{ gold: -30, scale: true }, { commons: 8,
       why: 'Two hundred hungry men went home and told everyone about that supper.' }, { lords: -4,
@@ -57,19 +57,19 @@ decision({
 });
 decision({
   id: 'sergeants_leg', kind: 'chain', small: true, title: 'The leg on the recruiting table', scene: 'market', speaker: 'marshal',
-  text: `Last year old Sergeant Flint asked you for the land that your father had promised his soldiers. You sent him away, because the paper wasn't signed. Now he goes wherever your marshal goes to find new soldiers.\nHe takes off his wooden leg, lays it on the table next to the money, and doesn't say a word. Young men look at it and go home. In three towns nobody has joined the army, and there is no law against it.`,
+  text: `Last year old Sergeant Flint asked you for the land that your father had promised his soldiers. You sent him away. The paper wasn't signed. Now he goes wherever {marshal}, your marshal, goes to find new soldiers.\nHe takes off his wooden leg, lays it on the table next to the money, and doesn't say a word. Young men look at it and go home. In three towns nobody has joined the army, and there is no law against it.`,
   options: [
     { id: 'sign', label: 'Sign your father\'s paper', hint: 'Land for sixty men. You need five towns before you can give it.',
       effects: [{ oath: 'veterans_land' }, { honor: 4 }, { lords: -4,
       why: 'It will have to be somebody\'s land, and most of it is theirs.' }, { manpower: 1 }],
       outcome: `Flint blows on your name until it is dry, and puts the paper back into his leg. Then he straps the leg on, turns to the next boy in the line, and tells him to stand up straight.`,
-      council: { chancellor: ["He'll be on our side from today. The lords will ask whose land you have just given away.", "He'll take his paper home, and everyone will have forgotten the matter by spring.", "The lords don't forget a paper about land, and this one has your name on it."] } },
+      council: { chancellor: ["He'll be on our side from today. The lords will ask whose land you have just given away.", "He'll take his paper home, and in a month everyone will have forgotten the matter.", "The lords don't forget a paper about land, and this one has your name on it."] } },
     { id: 'hire', label: 'Hire Flint as your recruiter', hint: 'He won\'t lie to them about what it was like.',
       effects: [{ gold: -20, scale: true }, { manpower: 3 }, { lords: -2,
       why: 'That was always a job for a lord\'s younger son.' }],
       outcome: `Flint sits down behind the table. "It's cold, the food is bad, and you might lose something," he tells the first boy, and knocks on his wooden leg. Nobody from the castle has ever talked to them like that. By noon there is a long line.`,
       advocate: 'marshal', council: { marshal: ["They'll trust a man who tells them the worst. I think that they'll come.", "He'll frighten them away. Nobody joins an army after hearing the truth about it.", "They all knew that war is bad. They had only never heard the castle admit it."] } },
-    { id: 'take', label: 'Take his leg away', hint: 'He can\'t follow your marshal on one leg.',
+    { id: 'take', label: 'Take his leg away', hint: 'He can\'t follow {marshal} on one leg.',
       effects: [{ dread: 5 }, { manpower: 2 }, { commons: -7,
       why: 'People watched your soldiers carry off an old man\'s leg.' }],
       outcome: `The leg is locked up in your armoury, and a few boys join again. But at the next fair seven old men are standing beside the table, each with one trouser leg pinned up. Two of them still have both legs. They have tied one up behind.`,
@@ -219,7 +219,7 @@ decision({
     { id: 'beer', label: 'Drink the beer and say nothing', hint: 'They believe that your plan worked. Only Felix and you know better.',
       effects: [{ commons: 3, why: 'Free beer, and thirty healthy horses.' }, { honor: -3 }, { lords: 2, why: 'They admire how calm you stayed.' }],
       outcome: `{marshal} drinks to patience and cool heads, and asks Felix to tell the young grooms how he did it. Felix stands up. He looks at you for a moment. "It was mostly the chalk line," he says.`,
-      council: { whisperer: ["They'll believe that your plan worked, and admire you for it. It won't be true.", "Felix will tell the whole story before the barrel is empty.", "Felix had kept it to himself for a month, and carried oats every day to hide it."] } },
+      council: { whisperer: ["They'll admire you for it, {grace}, and it won't be true.", "Felix will tell the whole story before the barrel is empty.", "Felix had kept it to himself for a month, and carried oats every day to hide it."] } },
   ],
 });
 decision({
@@ -324,7 +324,7 @@ decision({
       effects: [{ rel: -8, house: 'dravane' }, { lords: 5,
       why: 'Nobody from Dravane has measured their river.' }, { honor: 2 }],
       outcome: `Captain Dane bows, and tells you what a beautiful valley it is. On the way out he gets off his horse once more, to hang Dulcie Elm's gate straight. A week later the Queen writes to you. Nobody has ever refused her horses a drink before.`,
-      advocate: 'marshal', council: { marshal: ["She'll be offended. But she won't know where to cross our river.", "People get sent away at borders every day. The Queen will never even hear of it.", "He had to explain to her why he came back with nothing."] } },
+      advocate: 'marshal', council: { marshal: ["She'll be offended. But she won't know where to cross our river.", "People get sent away at borders every day. The Queen will never even hear of it.", "Captain Dane had to explain to her why he came back with nothing."] } },
     { id: 'ride', label: 'Ride along with them', hint: 'Three days of being polite. You choose where they drink.',
       effects: [{ rel: 5, house: 'dravane',
       why: 'They had three pleasant days, and no reason to complain.' }, { gold: -10, scale: true }, { lords: 4,
@@ -436,7 +436,7 @@ decision({
       why: 'The whole house had been worried about Frida.' }, { keepers: 3,
       why: 'The whole street talks about what the holy fire can do.' }, { honor: -6, if: revealed }], hidden: [{ later: 'coal_stair', in: 5 }],
       outcome: `In three days Frida is up again, and shouts at Davy through the hole in her ceiling. Elin brings you a cake to say thank you. It is a bad year for colds, she says. Now the old man across the landing can't get warm.`,
-      council: S => ({ warden: revealed(S) ? ["She'll be well in three days. Somebody else in that house will pay for it.", "She'll be well in three days. One coal is so little that nobody will feel it.", "The old man across the landing felt it within a week.", 'coal_stair'] : ["She'll be well in three days. And then the next one in that house will ask.", "She'll be well in three days, and then that house will be content.", "By the end of that week somebody else in the house was cold.", 'coal_stair'] }) },
+      council: S => ({ warden: revealed(S) ? ["She'll be well in three days. Somebody else in that house will pay for it.", "She'll be well in three days. One coal is so little that nobody will feel it.", "However little it is, it takes its warmth from somebody, and it burns all day.", 'coal_stair'] : ["She'll be well in three days. And then the next one in that house will ask.", "She'll be well in three days, and then that house will be content.", "By the end of that week somebody else in the house was cold.", 'coal_stair'] }) },
     { id: 'bed', label: 'Let Frida move in upstairs', hint: 'She would sleep in the same room as Davy and his coal.',
       effects: [{ commons: 3,
       why: 'The whole house helped to carry her bed upstairs.' }, { honor: 2 }, { keepers: -3,
@@ -525,7 +525,7 @@ decision({
 
 // ---------------------------------------------------------------------------------------- the finger
 decision({
-  id: 'saints_finger', kind: 'petition', act: [1, 2], title: 'The girl who heals the sick', scene: 'hall', speaker: 'petitioner', speakerName: 'Enid, a girl of nine',
+  id: 'saints_finger', kind: 'petition', at: 'harrowdale', act: [1, 2], title: 'The girl who heals the sick', scene: 'hall', speaker: 'petitioner', speakerName: 'Enid, a girl of nine',
   when: S => S.t >= 4 && owns(S, 'harrowdale') && !revealed(S),
   text: `Thousands of sick people are walking to a farm near Harrowdale, your farming valley. A girl of nine lives there, Enid, and they say that she heals with her hands. Her parents take a silver coin for every touch.\nYou have had her brought to you. She can hardly stand. "I can't heal anybody," she whispers. "I told my father. He says to do it anyway." Outside your gate the first two hundred are already waiting for her.`,
   options: [
@@ -579,7 +579,7 @@ decision({
   options: [
     { id: 'drain', label: 'Build a new drain to the river', hint: 'Two months of digging, and a great deal of gold.',
       effects: [{ gold: -65, scale: true }, { commons: 9,
-      why: 'For the first time in sixty years nobody in that street died in summer.' }, { honor: 3 }],
+      why: 'Nobody in that street dies of the fever any more.' }, { honor: 3 }],
       outcome: `Half of your garden has to be dug up for it, but the fever never comes back. Then a man comes to see you, close to tears. He sells candles to people who pray against the fever, and so did his father. What is he supposed to live on now?`,
       council: { chancellor: ["It will cost us a fortune. But it will be the end of that fever.", "Poor streets always have a fever. We'll pay for a drain, and they'll be sick again.", "It had never been the street. It was the water."] } },
     { id: 'well', label: 'Dig them a new well', hint: 'Higher up, where the water is clean. It is half the price.',
@@ -599,7 +599,7 @@ decision({
 // ---------------------------------------------------------------------------------------- the rain
 const barleyRain = S => S.t % 4 === 1 && owns(S, 'harrowdale');
 decision({
-  id: 'rain_seller', kind: 'petition', act: [1, 2], title: 'The man who sells rain', scene: 'farm', speaker: 'petitioner', speakerName: 'Doctor Erasmus Finn',
+  id: 'rain_seller', kind: 'petition', at: 'harrowdale', act: [1, 2], title: 'The man who sells rain', scene: 'farm', speaker: 'petitioner', speakerName: 'Doctor Erasmus Finn',
   when: S => S.t >= 1 && barleyRain(S) && !revealed(S),
   text: `The barley is dying in the fields, because it hasn't rained for fifty days. Doctor Erasmus Finn comes to you with a drum, a stuffed heron and his wife. He sells rain. You pay half of the price now, and the other half when you are wet.\nThis summer he has sold his rain to many desperate farmers, and most of them never got a drop. "Last year we had floods," says Mrs Finn, and he steps on her foot.`,
   options: [
@@ -612,11 +612,11 @@ decision({
       why: 'He had sold his rain to some of them too.' }, { honor: 2 }, { commons: -3,
       why: 'It rained, so now they believe that he could really do it.' }], hidden: [{ later: 'rain_bill', in: 1 }],
       outcome: `At the fifth stroke a drop falls on the man with the whip. At the sixth everyone is looking up. By the tenth it is raining so hard that you can hardly hear Doctor Finn. He is shouting that this will cost you extra.`,
-      council: { marshal: ["The lords will enjoy it. The farmers may not. Some of them believe in him.", "The farmers will cheer. He has robbed half of them this summer.", "It began to rain at the fifth stroke, and after that they all believed in him."] } },
+      council: { marshal: ["The lords will enjoy it. The farmers may not. Some of them believe in him.", "The farmers will cheer. He has robbed half of them this summer.", "He had promised them rain, and they got it. It came while you were having him whipped."] } },
     { id: 'fire', label: 'Use the magic fire instead', hint: '{warden} can make rain with it. It costs Ember, your magic.', agenda: 'sarn',
       effects: [{ ember: -2 }, { grain: 24, scale: true }, { keepers: 6 }, { commons: 3, why: 'The barley stands up again.' }], hidden: [{ later: 'rain_bill', in: 1 }],
       outcome: `{warden}, who tends the magic fire, puts one hand into it. A single cloud comes over the hill, stops above the barley and opens. In the morning Doctor Finn stands in your yard, wet to the skin, and waits to be congratulated. He had been drumming since noon.`,
-      council: { whisperer: ["The barley will be saved. And Doctor Finn will tell everyone that it was him.", "The barley will be saved, and everyone will see that you don't need a man like Finn.", "He had been drumming in front of the whole town when the cloud came."] } },
+      council: { whisperer: ["The barley will be saved. And Doctor Finn will tell everyone that it was him.", "The barley will be saved, and everyone will see that you don't need a man like Finn.", "Finn had been drumming in front of the whole town when the cloud came."] } },
   ],
 });
 decision({
@@ -637,7 +637,7 @@ decision({
       why: 'Now every farmer can count to fifty himself.' }, { keepers: -2,
       why: 'People had begun to pray again. Now they only count days.' }],
       outcome: `For ten gold pieces she tells you everything. They arrive when it hasn't rained for fifty days, because it never stays dry for sixty. It will stop on Tuesday, she says, and it does. She has left her husband. Do you need somebody who can drum?`,
-      council: { whisperer: ["She'll tell you the truth, and it will be simpler than you think.", "She'll never betray her own husband. You'll only get another bill.", "He had stepped on her foot once too often."] } },
+      council: { whisperer: ["She'll tell you the truth, and it will be simpler than you think.", "She'll never betray her own husband. You'll only get another bill.", "Her husband had stepped on her foot once too often."] } },
   ],
 });
 
@@ -740,7 +740,7 @@ decision({
       effects: [{ gold: 80, scale: true, sure: true }, { commons: 2, why: 'At least nobody can sell her again.' }, { lords: -5,
       why: 'They don\'t like it that a woman can buy herself.' }, { honor: -2 }],
       outcome: `She makes you write a receipt, and corrects the spelling. At the door you call after her that she has forgotten her wheelbarrow. "You keep that," says Effie. "For the next one."`,
-      council: { chancellor: ["We'll have the gold. But the lords won't like the idea that a woman can buy herself.", "It's a fair bargain for both sides, and nobody will say a word about it.", "Other daughters heard of it, and asked their fathers for the price."] } },
+      council: { chancellor: ["We'll have the gold. But the lords will hate the idea, {grace}.", "It's a fair bargain for both sides, and nobody will say a word about it.", "Other daughters heard of it, and asked their fathers for the price."] } },
     { id: 'free', label: 'Free her, and take nothing', hint: 'You would be saying that it was wrong to sell her.',
       effects: [{ honor: 7 }, { commons: 4,
       why: 'You gave back what you had been paid for a girl.' }, { lords: -5,
@@ -767,7 +767,7 @@ decision({
       effects: [{ lords: 5,
       why: "You turned down a farmer's son. They would have done the same." }, { commons: -3,
       why: 'In Reedwick they say that no farmer is good enough for you.' }],
-      outcome: `Effie says "Good", and goes to bed very early. In the morning there is a ladder at her window, and your chancellor's best horse is gone. She has left a note on her pillow. It says that you did your best.`,
+      outcome: `Effie says "Good", and goes to bed very early. In the morning there is a ladder at her window, and {chancellor}'s best horse is gone. She has left a note on her pillow. It says that you did your best.`,
       council: { whisperer: ["She'll go to him anyway. I'd lock up the horses tonight.", "She'll be relieved, and by the summer she'll have forgotten his name.", "She hadn't wanted a no. She had wanted somebody to argue with her."] } },
     { id: 'dine', label: 'Invite him to dinner', hint: 'She can look at him here, in front of everyone.',
       effects: [{ gold: -10, scale: true }, { commons: 3,

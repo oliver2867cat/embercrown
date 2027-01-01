@@ -22,7 +22,7 @@ const fit = (...lines) => lines.filter(l => l.length <= HINT_MAX)[0] || lines[li
 const RISK = {
   gold: ['The treasury runs dry this season.', 'sheet:account'], dues: ['There is no gold for the tribute.', 'sheet:account'], grain: ['There is not enough bread.', 'sheet:account'],
   commons: ['The Commons are close to rising.', 'seg:realm:overview'], lords: ['The Lords are close to plotting.', 'seg:realm:overview'],
-  keepers: ['The Keepers are close to breaking with you.', 'seg:realm:overview'], siege: ['Cinderfell is under siege.', 'select:prov:cinderfell'],
+  keepers: ['The Keepers are close to breaking with you.', 'seg:realm:overview'], siege: ['Your capital is under siege.', 'select:prov:cinderfell'],
 };
 // Hosts that mean harm, next to land of yours: [{ army, p }]
 export function threats(S) {

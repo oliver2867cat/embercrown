@@ -90,8 +90,9 @@ export const restOf = (S, h) => clamp(Math.round(restWhy(S, h).reduce((n, l) => 
 
 // ---------------------------------------------------------------------------------------- war and peace
 // In the report while the season turns, a line on the screen otherwise; an answer or an envoy tells it on its own card.
-export function announce(S, ev, text, tone, icon, kind) {
-  if (S.dawn) tell(ev, text, tone, icon || 'attack'); else if (!S.outcome) say(ev, text, tone);
+//   first: told however much else the season brought (the end of a war, or of a siege at your gate)
+export function announce(S, ev, text, tone, icon, kind, first) {
+  if (S.dawn) { tell(ev, text, tone, icon || 'attack'); if (first) ev[ev.length - 1].first = true; } else if (!S.outcome) say(ev, text, tone);
   if (kind) chron(S, text, kind);
 }
 export const sore = (S, h) => { const t = S.houses[h].flags.sore; return t !== undefined && S.t - t < EYE.sore; };
@@ -114,12 +115,13 @@ export function causeAgainst(S, h) {
 // What it would do to your name to begin a war with them today: { honour, why, call }
 export function warCost(S, h) {
   const x = S.houses[h], H = N.honour, helps = (x.wars || []).some(o => status(S, o) === 'ally');
-  if (x.wed) return { honour: H.wed, why: 'You are bound to them by a wedding.' };
-  if (x.status === 'ally') return { honour: H.ally, why: 'They are your ally.' };
-  if (x.status === 'truce') return { honour: H.truce, why: 'You gave them a truce.' };
-  if (bind(x.status)) return { honour: H[x.status], why: x.status === 'pact' ? 'You have a pact with them.' : 'They have sworn to you.' };
+  // why: said before; then: said afterwards, beside what it cost
+  if (x.wed) return { honour: H.wed, why: 'You are bound to them by a wedding.', then: 'There had been a wedding between your two houses.' };
+  if (x.status === 'ally') return { honour: H.ally, why: 'They are your ally.', then: 'They were your ally, and you attacked them.' };
+  if (x.status === 'truce') return { honour: H.truce, why: 'You gave them a truce.', then: 'You had promised them a truce, and you broke it.' };
+  if (bind(x.status)) return { honour: H[x.status], why: x.status === 'pact' ? 'You have a pact with them.' : 'They have sworn to you.', then: x.status === 'pact' ? 'You had signed a pact with them, and you broke it.' : 'They had sworn to follow you, and you attacked them.' };
   const why = causeAgainst(S, h);
-  return why ? { honour: helps ? H.call : 0, why } : { honour: H.none, why: 'They have given you no cause.' };
+  return why ? { honour: helps ? H.call : 0, why, then: 'Your ally is at war with them, and you have come to help.' } : { honour: H.none, why: 'They have given you no cause.', then: 'They had given you no reason.' };
 }
 
 // The one door. to: a status; o: { until, by: 'player' | house, cause, text /* what the world hears */, tone, quiet }. Returns true if anything changed.
@@ -139,14 +141,14 @@ export function setStatus(S, h, to, o, ev) {
   if (to === 'ally') x.dues = 0;
   if (to === 'war') {
     Object.assign(x, { score: 0, warT: S.t, dues: 0, tributeUntil: 0, beaten: 0 });
-    for (const k of ['beaten', 'lost', 'took', 'grey', 'asks', 'aim', 'demand', 'grudge', 'eye', 'again', 'back', 'twice', 'small', 'party']) delete x.flags[k];
+    for (const k of ['beaten', 'lost', 'took', 'grey', 'asks', 'aim', 'demand', 'grudge', 'eye', 'again', 'back', 'twice', 'small', 'party', 'kind', 'faded']) delete x.flags[k];
     if (x.wed) divorce(S, h, ev);
-    if (!o.quiet) announce(S, ev, o.text || words(S, h, o.by === 'player' ? 'You are at war with {h}.' : SAY.war[h] || '{h} has declared war on you.'), 'bad', 'attack', 'war');
+    if (!o.quiet) announce(S, ev, o.text || words(S, h, (o.by === 'player' ? 'You are at war with {h}.' : SAY.war[h] || '{h} has declared war on you.') + (o.why ? ' ' + o.why : ''), o.more), 'bad', 'attack', 'war');
     seen(S);
     emit('war', S, { house: h, by: o.by || h, cause: o.cause || null }, ev);
     return true;
   }
-  if (o.text && !o.quiet) announce(S, ev, o.text, o.tone || 'neutral', to === 'peace' || to === 'truce' ? 'peace' : h, 'event');
+  if (o.text && !o.quiet) announce(S, ev, o.text, o.tone || 'neutral', to === 'peace' || to === 'truce' ? 'peace' : h, 'event', was === 'war');
   if (bind(to) || to === 'truce') delete x.flags.sore;
   if (was === 'war') {
     if (to === 'peace' && (x.beaten || x.flags.lost !== undefined)) x.flags.sore = S.t;
@@ -168,6 +170,7 @@ function divorce(S, h, ev) {
 // You begin it: what that costs in Honour, and in everybody else's eyes.
 export function declareWar(S, h, cause, ev, text) {
   const c = warCost(S, h);
+  if (bind(S.houses[h].status) || S.houses[h].status === 'truce') S.houses[h].flags.faithless = S.t;      // they remember it when you ask for the next pact
   if (c.honour) S.honor = clamp(S.honor + c.honour, 0, 100);
   for (const o of living(S)) if (o !== h) addRel(S, o, N.others);
   if (c.honour > 0) for (const o of S.houses[h].wars) if (status(S, o) === 'ally') addRel(S, o, 10);
@@ -210,7 +213,7 @@ export function houseDangers(S) {
     if (x.status === 'war') { const at = F && F.aim && F.asks === undefined && S.prov[F.aim.p].owner === 'player' ? standsAt(S, h, F.aim.p, F.aim.at) : null; if (at) add('march', h, F.aim.p, S.t + 1, words(S, h, SAY.gather, { p: F.aim.p, at }), true, { from: at }); continue; }
     if (!F) continue;
     if (F.eye && F.eye.t !== null && S.prov[F.eye.p].owner === 'player') add(F.eye.kind === 'raid' ? 'raid' : 'war', h, F.eye.p, S.t + (seasonOf(S.t) === 3 ? 2 : 1), words(S, h, (seasonOf(S.t) === 3 ? SAY.eyeWinter : SAY.eye)[F.eye.kind], { p: F.eye.p, at: F.eye.at }), true, { from: F.eye.at });
-    if (F.demand && (F.demand.ans === 'grudge' || F.demand.ans === 'refuse')) add('demand', h, null, S.t + 1, words(S, h, SAY.refusedIt), true);
+    if (F.demand && (F.demand.ans === 'grudge' || F.demand.ans === 'refuse')) add('demand', h, null, S.t + 1, words(S, h, F.demand.ans === 'grudge' ? SAY.grudgeIs : SAY.refusedIt), true);
   }
   return out;
 }

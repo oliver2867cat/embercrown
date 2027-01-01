@@ -46,7 +46,8 @@ on('conquest', (S, c, ev) => {
   } else if (T.lost[c.p]) {
     delete T.lost[c.p];
     S.queue = (S.queue || []).filter(q => q.id !== 'never_came' || !q.ctx || q.ctx.p !== c.p);              // you did come: a vow to do so is not held against you if it is lost once more
-    if (c.how !== 'sack') raise(S, 'town_home', { p: c.p, h: h(c.from), from: c.from, how: c.how }, false, ev);
+    T.homes = (T.homes || 0) + 1;                                                                            // which homecoming this is: no two in a row are told in the same words
+    if (c.how !== 'sack') raise(S, 'town_home', { p: c.p, h: h(c.from), from: c.from, how: c.how, nth: T.homes }, false, ev);
   } else if (c.from !== 'grey' && BILL[c.how] && CORE.indexOf(c.p) < 0 && RUIN.indexOf(c.p) < 0) {
     T.bills.push({ p: c.p, h: h(c.from), from: c.from, how: c.how, t: S.t + WAIT });
   }

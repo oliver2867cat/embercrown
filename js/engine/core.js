@@ -167,6 +167,8 @@ export function uid(S, prefix) { S.nextId = (S.nextId || 0) + 1; return prefix +
 //   cue(ev, 'coin')                                        a sound or flourish id
 export const say = (ev, text, tone) => { ev.push({ t: 'toast', text, tone: tone || 'neutral' }); };
 export const cue = (ev, id, data) => { ev.push(Object.assign({ t: 'cue', id }, data || {})); };
+// The signs that came with a cue since ev[from] belong on the card that is being read now: a promise that this very answer has kept, or broken.
+export const signsOnCard = (S, ev, from) => { if (S.outcome) for (const x of ev.slice(from)) if (x.t === 'cue' && x.chips) S.outcome.chips = S.outcome.chips.concat(x.chips); };
 //   tell(ev, 'The harvest came in heavy.', 'good', 'grain')  a line for the next dawn report (season steps use this,
 //                                                            never say(): step 950 gathers these into S.report.lines)
 //   a fifth word names the province it is good news from: if that place is lost before the dawn, nobody is told

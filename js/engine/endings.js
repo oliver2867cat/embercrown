@@ -16,7 +16,7 @@ export const MOST_PAGES = 16;
 // When there are too many, the groups that tell several give one up first; these are never cut.
 const KEEP = ['realm', 'liora', 'mother', 'ruler'];
 const BONUS = { candles: 600, quenched: 500, kindling: 400, tyrant: 300 };
-export const REMEMBERED = [[3500, 'remembered in every house'], [2800, 'the last wall of the North'], [2000, 'a good {ruler}'], [1200, 'a {ruler} in hard times'], [-1e9, 'a name that nobody remembers']];
+export const REMEMBERED = [[3500, 'remembered in every house'], [2800, 'the last wall of the North'], [2000, 'a good {ruler}'], [1200, 'a {ruler} in hard times'], [-1e9, 'the one before the next one']];
 
 const known = id => Object.prototype.hasOwnProperty.call(ENDINGS, id);
 effect('end', {

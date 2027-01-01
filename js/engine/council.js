@@ -56,10 +56,15 @@ function empty(S, seat, fate, ev) {
   chron(S, p.name + ({ dead: ' is dead.', jailed: ' was taken down to the cells.', exiled: ' was put out of the gate.' }[fate] || ' left the council.'), 'court');
   emit('seat', S, { seat, who: c.who, fate }, ev);
 }
+// ... and whoever asked for it is told who stands in until somebody new has the chair. (Never beforehand: it would say whose chair it is.)
+const vacate = (S, seat, fate, ev) => {
+  empty(S, seat, fate, ev);
+  cue(ev, 'step', { chips: [{ text: cap1(deputy(S, seat)) + (seat === 'warden' ? ' looks after the fire for now' : ' stands in as your ' + (seat === 'whisperer' ? 'spy' : seat)), tone: 'neutral', icon: seat }] });
+};
 effect('dismiss', {
   valid: e => validSeat(e, 'dismiss'),
   describe: () => null,
-  apply(S, e, ctx, ev) { const s = seatOf(S, e, ctx, 'dismiss'); if (s) empty(S, s, 'left', ev); },
+  apply(S, e, ctx, ev) { const s = seatOf(S, e, ctx, 'dismiss'); if (s) vacate(S, s, 'left', ev); },
 });
 effect('appoint', {
   valid: e => (PEOPLE.indexOf(e.appoint) >= 0 ? validSeat(e) : 'unknown person: ' + e.appoint),
@@ -90,13 +95,13 @@ effect('clue', {
     const c = own(CLUES, e.clue) ? CLUES[e.clue] : null;
     if (!c || S.clues.some(x => x.id === e.clue)) return;
     S.clues.push({ id: e.clue, t: S.t, text: fmt(S, ctx, c.text), of: c.of || null, by: c.by || null });
-    cue(ev, 'clue', { chips: [{ text: 'A line in your ledger', tone: 'neutral', icon: 'whispers' }] });
+    cue(ev, 'clue', { chips: [{ text: 'A new note about your father\'s death', tone: 'neutral', icon: 'whispers' }] });
   },
 });
 custom('seat_falls', {
   valid: e => (FATES.indexOf(e.fate) < 0 ? 'unknown fate: ' + e.fate : validSeat(e)),
   describe: () => null,
-  apply(S, e, ctx, ev) { const s = seatOf(S, e, ctx); if (s) empty(S, s, e.fate, ev); },
+  apply(S, e, ctx, ev) { const s = seatOf(S, e, ctx); if (s) vacate(S, s, e.fate, ev); },
 });
 custom('expose', { describe: () => null, apply(S) { S.traitor.exposed = true; S.inquiry = null; } });
 custom('struck', { describe: () => null, apply(S) { S.traitor.struck = true; S.inquiry = null; } });

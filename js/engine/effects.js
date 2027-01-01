@@ -35,7 +35,8 @@ export function placeName(S, e, ctx) {
   if (p === 'all') return ' everywhere';
   if (p === 'random') return ' in one of your provinces';
   if (p === 'border') return ' on your border';
-  return own(PROVINCES, p === 'seat' ? 'cinderfell' : p) ? ' in ' + PROVINCES[p === 'seat' ? 'cinderfell' : p].name : null;
+  if (p === 'seat' || p === 'cinderfell') return ' in your capital';
+  return own(PROVINCES, p) ? ' in ' + PROVINCES[p].name : null;
 }
 // Which living houses an effect means. key: where its house is written ('house' unless the effect's own value is one).
 export function housesOf(S, e, ctx, key) {

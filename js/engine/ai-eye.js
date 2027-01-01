@@ -34,6 +34,14 @@ export function bought(S, h) {
   if (h === 'varkald' && S.flags.baron_paid && S.seenEv && S.t - (S.seenEv.toll_closed || 0) < EYE.paid) return 'else';
   return x.rel >= EYE.rel ? 'gift' : null;
 }
+// What you have done for them since they were seen sends them home: a gift, or a kindness at court (effect 'rel' in diplomacy.js).
+export function thanked(S, h, e) {
+  const x = S.houses[h], k = x.flags.kind;
+  return x.giftT !== null && x.giftT >= e.t && x.rel > EYE.gift ? 'gift' : k !== undefined && k >= e.t ? 'kind' : null;
+}
+// For a year after such a kindness nobody of theirs begins anything; nor for a while after they have let a war drop (weary(), ai.js).
+export const fond = (S, h) => { const k = S.houses[h].flags.kind; return k !== undefined && S.t - k < EYE.kind.for; };
+export const rests = (S, h) => { const f = S.houses[h].flags.faded; return f !== undefined && S.t - f < N.rest; };
 // The story has the first word with the Baron.
 const storyFirst = (S, h) => h === 'varkald' && !!DECISIONS.toll_closed && S.t < 8 && S.seenEv && S.seenEv.toll_closed === undefined;
 
@@ -60,7 +68,7 @@ export function wishes(S, more) {
   const out = [], young = S.t + 2 < EYE.safe && !(S.opts && S.opts.difficulty === 'iron');
   for (const h of living(S)) {
     const P = POWER[h], x = S.houses[h];
-    if (P.from === null || S.t + 1 < P.from || x.status !== 'peace' || x.flags.eye || x.flags.demand || bought(S, h) || storyFirst(S, h) || (x.wars.length && !atFront(S, h) && x.exhaustion >= 20) || (more && !more(h))) continue;
+    if (P.from === null || S.t + 1 < P.from || x.status !== 'peace' || x.flags.eye || x.flags.demand || bought(S, h) || fond(S, h) || rests(S, h) || storyFirst(S, h) || (x.wars.length && !atFront(S, h) && x.exhaustion >= 20) || (more && !more(h))) continue;
     for (const p of heldIds(S)) {
       if (p === SEAT && (young || heldIds(S).length > 1 && h !== 'varkald' && !largeRealm(S))) continue;       // the crown itself is a prize only when it stands for half the land
       // They rob a small realm before they think of keeping any of it.
@@ -93,12 +101,12 @@ export function decide(S, ev) {
     if (S.houses[h].status === 'war') { delete F.eye; if (!F.aim && e.a && e.t !== null) F.aim = { p: e.p, t: e.t, at: e.at }; continue; }
     if (lastAct(S) || S.prov[e.p].owner !== 'player') { delete F.eye; continue; }
     if (e.t === null || e.t >= S.t || seasonOf(S.t) === 3) { if (e.t === null || !bought(S, h)) continue; }      // the armies do not move in the snow
-    const c = chanceAt(S, h, e.p, e.kind, e.a), deal = bought(S, h), gift = S.houses[h].giftT !== null && S.houses[h].giftT >= e.t && S.houses[h].rel > EYE.gift;
-    const off = deal || (gift ? 'gift' : null) || (c ? null : wallsAt(S, e.p) > e.fort ? 'wall' : seenFrom(S, e.p) > e.d ? 'men' : 'else');
+    const c = chanceAt(S, h, e.p, e.kind, e.a), deal = bought(S, h);
+    const off = deal || thanked(S, h, e) || (c ? null : wallsAt(S, e.p) > e.fort ? 'wall' : seenFrom(S, e.p) > e.d ? 'men' : 'else');
     delete F.eye;
-    if (off) { S.doings.threat = S.t - 1; tell(ev, words(S, h, e.kind === 'raid' ? SAY.offRaid : SAY.off[off], { p: e.p }), 'good', 'peace'); seen(S); continue; }
+    if (off) { S.doings.threat = S.t - 1; tell(ev, words(S, h, e.kind === 'raid' ? SAY.offRaid[off] || SAY.offRaid.else : SAY.off[off], { p: e.p }), 'good', 'peace'); seen(S); continue; }
     if (e.kind === 'raid') { ride(S, h, e, ev); continue; }
-    setStatus(S, h, 'war', { by: h, cause: 'eye' }, ev);
+    setStatus(S, h, 'war', { by: h, cause: 'eye', why: PROVINCES[e.p].owner === h || S.prov[e.p].was === h ? SAY.why.back : SAY.why.eye, more: { p: e.p } }, ev);
     if (largeRealm(S)) { delete F.small; delete F.party; } else { F.small = true; F.party = e.a; }       // a war for one province, not for your crown: only those who were sent for it
     F.aim = { p: e.p, t: Math.min(e.t, S.t - 1), at: e.at };
   }
@@ -126,6 +134,7 @@ export function look(S, ev) {
   for (const h of living(S)) {
     const e = S.houses[h].flags.eye;
     if (!e || e.t !== null) continue;
+    if (fond(S, h)) { delete S.houses[h].flags.eye; continue; }      // nobody has seen them yet, and nobody will
     const a = e.a && armiesOf(S, h).filter(x => x.id === e.a)[0];
     if (e.kind === 'war' && !a) { delete S.houses[h].flags.eye; continue; }
     if (a && a.at !== e.at) { walk(S, h, a, [e.at], ev); if (a.at !== e.at && S.t - e.since < 4) continue; if (a.at !== e.at) { delete S.houses[h].flags.eye; continue; } }

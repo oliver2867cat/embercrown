@@ -1,9 +1,10 @@
 // What a dragon is for, and what is in the fog. Nightjar at war, on one side or the other; four things in the Grey before anyone
 // understands it; three from the last two years. There is no joke in this file. Spoilers throughout.
 import { decision, wall } from '../events.js';
-import { seasonName, yearOf } from '../core.js';
+import { chron, step, tell } from '../core.js';
 import { PROVINCES, PROVINCE_IDS, SEAT_OF } from '../data/provinces.js';
 import { HOUSES } from '../data/ids.js';
+import { KNOWN_AS } from '../data/houses.js';
 import { chose, flag, hostIn, owns, rel, revealed, seen, status } from '../data/storylib.js';
 
 // ---------------------------------------------------------------------------------------- who, and which town
@@ -33,9 +34,7 @@ const target = S => { const h = foe(S); return h ? { h, p: town(S, h) } : null; 
 const mine = S => held(S, 'player').filter(p => p !== 'cinderfell').sort((a, b) => (a === 'lastlight') - (b === 'lastlight')
   || PROVINCES[b].adj.some(q => held(S, 'dravane').indexOf(q) >= 0) - PROVINCES[a].adj.some(q => held(S, 'dravane').indexOf(q) >= 0) || pop(S, b) - pop(S, a))[0] || null;
 
-// what a house is, for somebody who has just been crowned
-const WHO = { varkald: 'your neighbour', merrow: 'who own the bank', sarn: 'the holy city', hollin: 'the forest people', lanternford: 'the free city', stonekin: 'the miners in the mountains', fens: 'the marsh robbers' };
-const named = c => (WHO[c.h] ? `{h}, ${WHO[c.h]}` : `{h}`);
+const named = c => (KNOWN_AS[c.h] ? `{h}, ${KNOWN_AS[c.h]}` : `{h}`);
 
 // ---------------------------------------------------------------------------------------- she offers
 const BURN = [{ peace: 'ctx', if: fighting }, { gold: 90, scale: true, if: (S, c) => !fighting(S, c) }, { power: -6, house: 'ctx' }, { pop: -3, p: 'ctx' }, { rel: -30, house: 'ctx' },
@@ -56,14 +55,14 @@ decision({
       council: { marshal: ["It will be over by tonight. After that, every other ruler will be afraid of you.", "They'll be mad with anger, {grace}. They'll come for us with everything that they have left.", "A whole town was gone in one evening. Nobody was angry. They were too frightened."],
       warden: ["Your own people will be afraid of you as well, child, and they'll hide it from you.", "They'll weep for that town, child. Then they'll thank you that it's over.", "Now everyone in your own villages knows what you are able to ask for."] } },
     { id: 'no', label: 'Tell her no', hint: S => (foe(S) && status(S, foe(S)) === 'war' ? 'The war goes on, and your own soldiers will die in it.' : 'The town lives. Your lords will hear that she made the offer.'),
-      effects: [{ loseMen: 0.1, if: fighting }, { lords: -6, why: "They would have let her do it." }, { honor: 6 }, { rel: 8, house: 'dravane' }], hidden: [{ flag: 'dragon_refused' }, { later: 'dragon_refused', in: 2 }],
+      effects: [{ loseMen: 0.1, if: fighting, why: 'Your war goes on without the dragon, and they died in it.' }, { lords: -6, why: "They would have let her do it." }, { honor: 6 }, { rel: 8, house: 'dravane' }], hidden: [{ flag: 'dragon_refused' }, { later: 'dragon_refused', in: 2 }],
       advocate: 'chancellor', outcome: `Seraphine closes her eyes for a moment. "Good," she says. Then she eats everything that is on the table, standing up, and goes out to the dragon. Through the door you can hear her telling him, again and again, that nobody needs him today.`,
       council: { chancellor: ["Your lords won't understand it. I believe that the Queen will be the only one who thanks you.", "She'll feel insulted. A queen doesn't offer you her dragon twice.", "She had hoped all day that you would say no."] } },
     { id: 'scorn', label: 'Throw her and the dragon out', hint: 'In front of your lords. She came as a friend. She has a dragon.',
-      effects: [{ loseMen: 0.1, if: fighting }, { lords: 5 }, { commons: 4,
+      effects: [{ loseMen: 0.1, if: fighting, why: 'Your war goes on without the dragon, and they died in it.' }, { lords: 5 }, { commons: 4,
       why: "In the inns they are singing about the Queen and her pet." }, { rel: -28, house: 'dravane' }], hidden: [{ flag: 'dragon_refused' }, { flag: 'dragon_scorned' }],
       outcome: `You call her a murderer with a pet, with all the doors open, and your lords laugh. Seraphine listens to the end. "I've been called that before," she says, "by people who came to me a year later and asked for him." By evening she and the dragon are gone.`,
-      council: { whisperer: ["Your lords will love it. She'll never forgive you, and she still has the dragon.", "She'll be angry for a month. But she needs friends, and she'll be back.", "She had told you that she didn't want to do it, and you let your lords laugh at her."] } },
+      council: { whisperer: ["Your lords will love it. She'll never forgive you, and she still has the dragon.", "She won't mind, {grace}. She never wanted to do it.", "She had come to help you, although she hated it, and you let your lords laugh at her."] } },
   ], long: true,
 });
 decision({
@@ -73,7 +72,7 @@ decision({
     { id: 'walk', label: 'Walk through the whole town', hint: 'Your lords want to leave. But you gave the order for this.',
       effects: [{ honor: 5 }, { lords: -4, why: "You made them walk behind you." }], hidden: [{ later: 'dragon_after', in: 2 }],
       outcome: `You walk down the street to the end. There is a gate, and behind it a green field with cows in it, where nothing has happened at all. One of them comes over to you. You stand there for a while. Then you have to go back, the same way.`,
-      council: { marshal: ["It won't help anyone here, {grace}. But the men will remember that you looked."] } },
+      council: { marshal: ["It won't help anyone here, {grace}. But the men will remember that you looked.", "The men want to go home, {grace}. They'll only hate you for it.", "They had expected you to look away, and you didn't."] } },
     { id: 'bury', label: 'Bury them, one by one', hint: 'Your own soldiers must do it, with their hands. It will take a week.',
       effects: [{ gold: -30, scale: true }, { commons: 4,
       why: "Every one of them got a grave, and a name wherever somebody knew it." }, { manpower: -2, why: 'Some of the men lay down their spears and go home.' }], hidden: [{ later: 'dragon_after', in: 2 }],
@@ -154,23 +153,35 @@ const MARK = PROVINCE_IDS.map(id => ({ flag: 'dragon_burned', v: id, if: (S, c) 
 // at war she waits two seasons, unless you have taken something of hers
 const driven = S => status(S, 'dravane') === 'war' && (S.t >= (S.houses.dravane.warT || 0) + 2 || (S.houses.dravane.flags || {}).lost !== undefined);
 const scorned = S => !!flag(S, 'dragon_scorned') && S.t > seen(S, 'dragon_offer');
-const since = S => { const t = ((S.houses || {}).dravane || {}).warT; return typeof t === 'number' ? ` since the ${seasonName(t).toLowerCase()} of Year ${yearOf(t)}` : ''; };
+// In peace she lets him be seen first: nobody loses a town to her who has not been told a season before.
+const loathes = S => status(S, 'dravane') === 'peace' && !bought(S) && from(S, 23, 4) && rel(S, 'dravane') <= -20 && !chose(S, 'dragon_offer');
+// You pay her so that she leaves you alone, or her messenger is still waiting to hear whether you will.
+function bought(S) { const x = S.houses.dravane; return x.dues > S.t || !!(x.flags || {}).demand; }
+step(896, 'shadow', (S, ev) => {
+  const p = !S.over && S.t <= 31 && !flag(S, 'dragon_shadow') && !flag(S, 'dragon_used') && !flag(S, 'dragon_burned') && loathes(S) && nest(S) && mine(S);
+  if (!p) return;
+  S.flags.dragon_shadow = S.t;
+  const text = `Queen Seraphine's dragon circled over ${PROVINCES[p].name} for a whole afternoon, and then flew home. That was a warning: she can't stand you. Send her an envoy, before he comes back.`;
+  tell(ev, text, 'bad', 'dravane'); ev[ev.length - 1].first = true; chron(S, text.split(' That was')[0], 'event');
+});
+const WHAT = { harrowdale: 'your farming valley', lastlight: 'your fort in the north' };
+const DEAD = `wo thousand, eight hundred and seventy-one dead`;
 // her letter about the night of the Feast is read first: she would hardly write so politely after this
 const unread = S => S.t <= 14 && !!S.traitor && !!S.traitor.struck && S.traitor.seat === 'marshal' && !!flag(S, 'judged') && !chose(S, 'name_the_patron');
 decision({
   id: 'dragon_comes', kind: 'story', title: 'The dragon burned your town', scene: 'burning', speaker: 'none', order: 2, urgent: true, long: true,
   trigger: (S, c) => (!c || !c.p || owns(S, c.p)) && S.t >= 11 && S.t <= 32 && !unread(S) && nest(S) && !flag(S, 'dragon_used') && !!mine(S) && (driven(S)
-    || (unsaid(S) && rel(S, 'dravane') < 0 && scorned(S)) || (status(S, 'dravane') === 'peace' && from(S, 23, 4) && rel(S, 'dravane') <= -20 && !chose(S, 'dragon_offer'))),
+    || (unsaid(S) && !bought(S) && rel(S, 'dravane') < 0 && scorned(S)) || (loathes(S) && !!flag(S, 'dragon_shadow') && S.t > flag(S, 'dragon_shadow'))),
   setup: S => { const p = mine(S); return p ? { p } : null; },
-  text: S => `Queen Seraphine's dragon has burned {p}, while people there were sitting at supper. He flew over it once, turned, and came back, and then half of it was gone. The man who brings you the news can't hear any more. He is shouting it, and the whole hall hears him.\n` +
-    (!unsaid(S) ? `You have been at war with the Queen of Dravane${since(S)}, and this is how she fights.` : scorned(S) ? `You had called her a murderer in this hall, in front of your lords, and thrown her out.` : `She has hated you for a long time. She had written to you three times, to settle it in peace, and nobody had answered her.`)
+  text: (S, c) => `Queen Seraphine's dragon has burned {p}, ${c && WHAT[c.p] ? WHAT[c.p] + ', ' : ''}while people there were sitting at supper. He flew over it once, turned, and came back, and then half of it was gone. The man who brings you the news can't hear any more. He is shouting it, and the whole hall hears him.\n` +
+    (!unsaid(S) ? `You are at war with the Queen of Dravane, and this is how she fights.` : scorned(S) ? `You had called her a murderer in this hall, in front of your lords, and thrown her out.` : `She has hated you for a long time. She had let him circle over your land once before, as a warning, and nothing had changed.`)
     + ` None of your archers can reach a dragon. But you can answer her.`,
   options: [
     { id: 'terms', label: 'Ask her for peace', hint: 'It would soon be over. You would have to beg her for it.',
       effects: LOSS.concat([{ peace: 'dravane' }, { rel: 12, house: 'dravane', if: unsaid, why: "She had been hoping for that letter." }, { lords: -9,
       why: "They have never seen anyone of your house beg." }, { dread: -8 }]), hidden: MARK,
       advocate: 'chancellor', outcome: `Her answer comes the next evening, and it is yes. She doesn't want land or money. She only wants to know how many people were in {p}, as exactly as you can find out. At the bottom of the letter she has left an empty line for the number.`,
-      council: { chancellor: ["She'll say yes. Your lords will never forget that we begged.", "She'll ask for half the kingdom. Nobody burns a town and wants nothing for it.", "She didn't do it for land. She did it once, so that she wouldn't have to do it again."] } },
+      council: { chancellor: ["She'll say yes. Your lords will never forget that we begged.", "She'll ask for half the kingdom. Nobody burns a town and wants nothing for it.", "She didn't want land. She had burned one town to make you write this letter."] } },
     { id: 'fields', label: 'Burn her farms', hint: 'Sixty riders with torches. Farmers live there, and her army eats their grain.',
       effects: LOSS.concat([WAR, { power: -4, house: 'dravane', why: 'Her army has nothing to eat, and many of them go home.' }, { dread: 6 }, { honor: -8 }, { manpower: -2, why: 'Half of your riders don\'t come back.' }]), hidden: MARK,
       advocate: 'marshal', outcome: `Thirty of the sixty riders come back. For three nights you can see the glow from your own tower. Before the year is over, hungry families from her side of the border stand at your gate and ask for bread. They don't know whose riders it was.`,
@@ -192,15 +203,16 @@ decision({
 });
 const gone = (S, c) => (owns(S, c.p) ? null : 'The town isn\'t yours any more.');
 decision({
-  id: 'dragon_comes_after', kind: 'chain', title: 'The Queen has counted your dead', scene: 'ashes', speaker: 'dravane', long: true, cause: false,
+  id: 'dragon_comes_after', kind: 'chain', title: (S, c) => (c.k === 'terms' ? 'The number on the empty line' : 'The Queen has counted your dead'), scene: 'ashes', speaker: 'dravane', long: true, cause: false,
   when: S => !!status(S, 'dravane'),
-  text: (S, c) => `Queen Seraphine's dragon burned down half of {p}, your town. ` + (c.k === 'people'
+  text: (S, c) => `Queen Seraphine's dragon burned down half of {p}` + (owns(S, c.p) ? `, ${WHAT[c.p] || 'your town'}. ` : ` while it was still yours. `) + (c.k === 'people'
     ? `Then you hanged seven of her people. Now she has sent you a letter with their seven names in it. "I burned one town, so that I wouldn't have to burn two," she has written below them. "I still don't want to burn two."`
-    : `Now she has sent you a letter in her own hand. "Two thousand, eight hundred and seventy-one dead," it says. "I had them counted. I did it once, so that I wouldn't have to do it twice."`) +
-    `\nThose who got out alive are camping under your castle wall. They won't light a fire, and they won't sleep under a roof. ` + (owns(S, c.p) ? `They want to know what will become of their streets.` : `They want to know where they can go.`),
+    : c.k === 'terms' ? `On the empty line in her letter you wrote the number: t${DEAD}. Now she has sent the letter back. "I burned one town," she has written below, "so that I wouldn't have to burn ten."`
+      : `Now she has sent you a letter in her own hand. "T${DEAD}," it says. "I had them counted. I burned one town, so that I wouldn't have to burn ten."`) +
+    `\nThe hundred and twenty-nine who got out alive are camping under your castle wall. They won't light a fire, and they won't sleep under a roof. ` + (owns(S, c.p) ? `They want to know what will become of their streets.` : `They want to know where they can go.`),
   options: [
     { id: 'build', label: 'Build their streets again', hint: 'It costs a fortune. Some of them will never go back.', req: gone,
-      effects: [{ gold: -60, scale: true }, { mat: -12, scale: true }, { pop: 1, p: 'ctx' }, { unrest: -14, p: 'ctx' }, { commons: 5, why: "You didn't give the town up." }], hidden: [{ flag: 'burned_rebuilt' }],
+      effects: [{ gold: -60, scale: true }, { mat: -12, scale: true }, { pop: 1, p: 'ctx', why: 'People from other towns move into the new houses.' }, { unrest: -14, p: 'ctx' }, { commons: 5, why: "You didn't give the town up." }], hidden: [{ flag: 'burned_rebuilt' }],
       advocate: 'chancellor', outcome: `By the end of the season there is one street. In every house they dug the cellar first, before there was a door or a window, and that's where they have put the table. If you rode through at supper time, you would think that nobody lived there.`,
       council: { chancellor: ["It will cost more than we have. Those who go back won't live as they did before.", "Give them a year, and you won't be able to tell that anything ever happened.", "The dragon had come while they were sitting at supper. None of them will ever forget that."] } },
     { id: 'plough', label: 'Turn the burned half into fields', hint: 'Ash makes good soil. Nobody will ever live in those streets again.', req: gone,
@@ -208,13 +220,13 @@ decision({
       why: "They buried their cousins there, and now you grow barley on them." }, { honor: -5 }, { unrest: 6, p: 'seat', why: 'The people who came from there live under your castle wall, and they can\'t forget it.' }], hidden: [{ flag: 'burned_ploughed' }],
       outcome: `Half of the town becomes a field, and it bears the best harvest in the kingdom. The millers know where the grain comes from. They won't mix it with the rest. They grind it at night, all by itself. The bread goes to your soldiers. Nobody has told them.`,
       council: { chancellor: ["It will feed thousands. The people who come from there will never forgive us.", "Hungry people don't ask where their bread grew. They'll be glad of it.", "Everybody knew what that field had been. Even the millers didn't want to touch the grain."] } },
-    { id: 'names', label: 'Send her all their names', hint: 'She has only counted them. You would tell her who they were.',
+    { id: 'names', label: 'Send her all their names', hint: 'She only has a number. You would tell her who they were.',
       effects: [{ gold: -15, scale: true }, { honor: 6 }, { rel: 12, house: 'dravane', why: 'Nobody else had ever told her who they were.' }, { lords: -5,
       why: "They had wanted you to send an army, and you sent paper." }], hidden: [{ flag: 'sent_names' }],
       advocate: 'warden', outcome: `Five clerks write for a month. No answer comes. At last a driver who has been to Drakespire, her castle, tells you what she does with your list. Every night she sits on the roof with a lantern and reads the names aloud to the dragon.`,
-      council: { warden: ["She'll read them, child, every one. It won't be easy for her after that.", "She'll throw the list into the fire, child. She has her number, and that's enough for her.", "Nobody had asked her to count them. She had done that by herself."] } },
+      council: { warden: ["She'll read them, child, every one. It won't be easy for her after that.", "She'll throw the list into the fire, child. She has her number, and that's enough for her.", "She had wanted to know the number. Somebody who doesn't care doesn't ask."] } },
     { id: 'here', label: 'Give them a street in town', hint: 'They need bread, and your people will have to live next to them.',
-      effects: [{ grain: -10, scale: true }, { pop: 0.5, p: 'seat' }, { unrest: 6, p: 'seat' }, { commons: 3,
+      effects: [{ grain: -10, scale: true }, { pop: 0.13, p: 'seat' }, { unrest: 6, p: 'seat' }, { commons: 3,
       why: "You didn't leave them out there under the wall." }], hidden: [{ flag: 'burned_here' }],
       outcome: `They get a street on the edge of the town. At supper time they stand out in the road with their plates, far apart from each other, and watch the sky. By the end of the month their neighbours are doing it too, and they had never seen a dragon.`,
       council: { whisperer: ["They'll be fed. But they'll bring their fear with them, and others will catch it.", "Give them hot food and a warm bed, and in a week they'll be like everyone else.", "The dragon had come at supper time, and the roofs had burned first. They will never sit under one again."] } },
@@ -230,7 +242,7 @@ decision({
   options: [
     { id: 'send', label: 'Send a man to live there', hint: 'For a month, to find out what is wrong. He has just got married.',
       effects: [{ gold: -15, scale: true }, { honor: 3, why: 'At last somebody wanted to know how those people are.' }],
-      advocate: 'chancellor', outcome: `On the second day he writes that the village clerk is friendly, and never goes to bed. On the sixth day he writes that the house is very cold. Then the next report comes, exactly on time. "Births, none. Deaths, none." It's in your man's handwriting.`,
+      advocate: 'chancellor', outcome: `On the second day he writes that the village clerk is friendly, and never goes to bed. On the sixth day he writes that the house is very cold. Then the next report comes, on time. "Births, none. Deaths, none." It's in your man's handwriting. He never comes home again.`,
       council: { chancellor: ["He'll write to us. I don't think that we'll like what he finds there.", "He'll find a lazy clerk, who copies the same page every time. Nothing more.", "The clerk wasn't lazy. That village writes its report by itself, whoever holds the pen."] } },
     { id: 'ask', label: 'Ask how many are still alive', hint: 'In all these years nobody has ever asked them that.',
       effects: [{ keepers: -3,
@@ -244,7 +256,7 @@ decision({
   ],
 });
 decision({
-  id: 'fog_ferry', kind: 'story', title: 'The boat that crosses at night', scene: 'harbour', speaker: 'none', order: 40, aside: true,
+  id: 'fog_ferry', kind: 'story', outside: true, title: 'The boat that crosses at night', scene: 'harbour', speaker: 'none', order: 40, aside: true,
   trigger: S => from(S, 11, 3) && S.t <= 16 && !revealed(S),
   text: `Every evening your ferryman ties up his boat on the south bank of the river. Every morning it is on the north bank, with coins on the bench, one fare for each passenger. Today it was fifty-two fares, and the boat holds twelve.\nSo somebody is rowing it back for the others. He ties the rope with a knot that only the ferryman's father ever used. They buried his father in the winter. "What should I do?" asks the ferryman.`,
   options: [
@@ -273,7 +285,7 @@ decision({
       effects: [{ unrest: 8, p: 'lastlight',
       why: "Now everyone in the village knows who comes home at night." }, { honor: 3 }],
       advocate: 'marshal', outcome: `In the last house there is a bed that somebody has slept in, with frost on the sheet. It belongs to an old guard, says his wife. He died a month ago. She didn't like to tell anyone, because he still goes to work.`,
-      council: { marshal: ["We'll find out whose voice it is. That village won't sleep well for a long time.", "It's a drunk who thinks that he's funny. We'll have him in a cell by morning.", "He had stood on that wall for thirty years. He was only doing his work."] } },
+      council: { marshal: ["We'll find out whose voice it is. That village won't sleep well for a long time.", "It's a drunk who thinks that he's funny. We'll have him in a cell by morning.", "The dead man had stood on that wall for thirty years. He was only doing his work."] } },
     { id: 'silent', label: 'Forbid the calling', hint: 'Then no guard knows if the next one is still awake.',
       effects: [{ dread: 4 }, { lords: 3,
       why: "They are glad that somebody has given an order." }, { unrest: 7, p: 'lastlight', why: "All night they listen for it now." }],
@@ -284,19 +296,19 @@ decision({
       why: "They call it the old man now, and wish it a good night." }, { keepers: -4,
       why: "The priests say that nobody should talk with the Grey." }],
       outcome: `The men get used to it. On the longest night of the year the first guard calls, and it goes down the line to the sixth, and then the seventh. Then there is an eighth, farther out, and another one beyond that. It goes on until it gets light.`,
-      council: { warden: ["The men will get used to it, child. What worries me is who else might answer.", "It's one poor soul who can't rest, child. Let him call, and by spring he'll be quiet.", "He wasn't alone out there."] } },
+      council: { warden: ["The men will get used to it, child. What worries me is who else might answer.", "It's one poor soul who can't rest, child. Let him call, and in a month he'll be quiet.", "That voice wasn't alone out there."] } },
   ],
 });
 decision({
-  id: 'fog_passage', kind: 'story', title: 'The house with the open doors', scene: 'waste', speaker: 'none', order: 40, aside: true, long: true,
+  id: 'fog_passage', kind: 'story', outside: true, title: 'The house with the open doors', scene: 'waste', speaker: 'none', order: 40, aside: true, long: true,
   trigger: S => from(S, 19, 4) && S.t <= 26 && seen(S, 'fog_seventh') < S.t - 1,
   text: `A woman lets you into her house on the old north road. Both doors stand open, as always. At night the cold ones, the frozen people out of the Grey, walk in at the front and out at the back. If you shut a door they stand against it, and by morning everyone inside is frozen. Her mother died like that.\nThere is one more rule: never call one by name. Last night her husband saw an old friend walk past, and he did. It stopped and turned round. Now it's in her kitchen.`,
   options: [
     { id: 'kitchen', label: 'Go into the kitchen', hint: 'Her husband is sitting in there with it. He has been there all night.',
       effects: [{ honor: 5 }, { dread: 3 }, { lords: -4,
       why: "They have only one ruler, and you walked into that room." }], 
-      outcome: `It stands with one hand on the back of a chair, and the wall behind it is white with frost. Her husband sits across the table. They went to school together, he says, and he won't leave him alone. He is smiling, and half asleep. It is the red sleep.`,
-      council: { warden: ["I don't think it will hurt you, child. I'm afraid for the husband.", "It will come at you as soon as you open that door, child. They hate us.", "It hadn't come to hurt anybody. It had stopped because somebody had called it by its name."] } },
+      outcome: `It stands behind a chair, and the wall is white with frost. They went to school together, says the husband. He can hardly keep his eyes open. So you sit down, and he has to tell you about that school until morning. Then it goes, and he lives.`,
+      council: { warden: ["It won't hurt you, child. I'm afraid for the husband. He sat beside it all night.", "It will come at you as soon as you open that door, child. They hate us.", "It hadn't come to hurt anybody. It had stopped because somebody had called it by its name."] } },
     { id: 'move', label: 'Take them both away from there', hint: 'You would find them a room in town, and nail up both doors.',
       effects: [{ gold: -20, scale: true }, { commons: 3, why: "You got two people out of there alive." }, upThere],
       advocate: 'warden', outcome: `By noon the two of them are gone, and both doors are nailed up, with a beam across. By the end of the week the next house on the road is standing open, front and back. A man is carrying his chairs out of the way, to make room.`,
@@ -356,7 +368,7 @@ decision({
       effects: [{ mat: -6 }, { do: 'ready', k: 'walls', n: 3 }, { do: 'ready', k: 'folk', n: 3 }, { lords: -4,
       why: "They wanted that road closed, not a bell on it." }],
       advocate: 'whisperer', outcome: `It works. In the first month twenty-six people ring the bell, say who they are, and come home alive. The twenty-seventh is a man with a stammer. He holds on to the rope with both hands. He had almost got his name out when they shot him.`,
-      council: { whisperer: ["It will save nearly all of them. I can't promise you that it will save everybody.", "The cold ones will learn it. They'll ring the bell, and say some name that they have heard.", "The cold ones only ever say one word, again and again. None of them has ever answered a question."] } },
+      council: { whisperer: ["It will save nearly all of them. I can't promise you that it will save everybody.", "The cold ones will learn it. They'll ring the bell, and say some name that they have heard.", "They call out to people. But not one of them has ever answered a question."] } },
   ],
 });
 decision({
@@ -373,7 +385,7 @@ decision({
     { id: 'sell', label: 'Sell the places yourself', hint: 'The gold would buy bread for everyone who is inside.',
       effects: [{ gold: 130, scale: true, sure: true }, { do: 'ready', k: 'grain', n: 5 }, { do: 'ready', k: 'folk', n: -6 }, { honor: -12 }, { commons: -10, why: "They can hear them through the wall." }],
       advocate: 'chancellor', outcome: `You double the prices, and they are paid. The two hundred don't go away. They have nowhere to go. They sit close together against the outside of your wall, out of the wind. Every morning there are fewer of them, and the others move up.`,
-      council: { chancellor: ["It will buy bread for everyone inside. Nobody will forget who was left outside.", "Those who can't pay will find another place. People always do.", "There was no other place. Yours was the last wall left."] } },
+      council: { chancellor: ["It will buy bread for everyone inside. Nobody will forget who was left outside.", "Those who can't pay will find another place. People always do.", "There was no other wall that they could reach on foot."] } },
     { id: 'lots', label: 'Draw lots for the places', hint: 'White beans and black ones, in a helmet. Your lords must draw as well.',
       effects: [{ commons: 6,
       why: "For once a lord had no better chance than they had." }, { lords: -10,

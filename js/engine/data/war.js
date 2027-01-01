@@ -73,6 +73,17 @@ export const EMPTY = {
   occupy: { label: 'Settle it yourself', hint: 'First soldiers, and then a fire in every house.' },
   sack: { label: 'Strip the empty houses', hint: 'Lead, bells, hinges. Nobody is left to mind.' },
 };
+// the same in one of your own first towns, won back from an enemy: nobody in there is a foreign lord
+export const YOURS = {
+  spare: { label: 'Punish nobody', hint: 'Whoever grew rich under the enemy stays rich, and keeps part of the taxes.' },
+  occupy: { label: 'Put your own officers in charge', hint: 'In a year all of its taxes are yours again. Until then it needs soldiers.' },
+  sack: { label: 'Let your army plunder it', hint: 'Three days, in a town of your own. Many people will die.' },
+};
+export const KNOWN_YOURS = {
+  spare: ['whisperer', 'People will call you fair. But some of them still have friends on the other side.'],
+  occupy: ['marshal', 'They are tired of soldiers, even of ours. Without any there, they will revolt.'],
+  sack: ['whisperer', 'They are your own people, {grace}. Every town will hear of it.'],
+};
 // what everybody at the table knows about each of them: [who says it, what they say]
 export const KNOWN = {
   spare: ['whisperer', 'People will call you fair. But its lords still have friends on the other side.'],

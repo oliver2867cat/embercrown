@@ -11,12 +11,12 @@ const far = S => flag(S, 'stand') === 'lastlight';
 decision({
   id: 'mill_lease', kind: 'petition', act: [3], title: 'Ninety-seven years too many', scene: 'hall', speaker: 'petitioner', speakerName: 'Titus Amory, a miller',
   when: late,
-  text: S => `Two years ago Titus Amory paid you for the use of a mill, for ninety-nine years in advance. ` + (flag(S, 'stand') === 'burned' ? `Then you burned the valley where it stood. ` : ``) + `Now the cold ones are coming south, and everybody fears that they'll be dead by spring. So he wants his money back for the ninety-seven years that he won't see.\nHe asks very politely. But there is a long line behind him, and every one of them has brought a paper like his.`,
+  text: S => `Two years ago Titus Amory paid you for the use of a mill, for ninety-nine years in advance. ` + (flag(S, 'stand') === 'burned' ? `Then you burned the valley where it stood. ` : ``) + `Now the cold ones are coming south, and everybody fears that they'll be dead within the year. So he wants his money back for the ninety-seven years that he won't see.\nHe asks very politely. But there is a long line behind him, and every one of them has brought a paper like his.`,
   options: [
     { id: 'pay', label: 'Give him his money back', hint: 'You will have to pay everybody else in that line as well.',
       effects: [{ gold: -70, scale: true }, { commons: 6, why: 'Everybody in that line got their money back.' }, { honor: 4,
       why: "You gave back money that you could have kept." }],
-      outcome: `Titus counts it twice and thanks you. Now he is a man with a bag of gold in a town where there is nothing to buy. He carries it around for three days. Then he comes back and asks what you would want for a mill.`,
+      outcome: `Titus thanks you politely. Now he is a man with a bag of gold in a town where there is nothing to buy. He carries it around for three days. Then he comes back and asks what you would want for a mill.`,
       council: { chancellor: ["They'll thank you. And by Sunday they'll see that nobody can eat gold.", "They'll take the money, and by tonight they'll all be over the border.", "There was nowhere to go. The cold was coming to the other side of the border, too."] } },
     { id: 'hold', label: 'Tell him a deal is a deal', hint: 'He has paid for ninety-nine years. He can have them.',
       effects: [{ commons: -5, why: "Nobody in that line got anything back." }, { do: 'ready', k: 'host', n: 4 }],
@@ -24,7 +24,7 @@ decision({
       council: { chancellor: ["He'll be furious. But a man who still has ninety-seven years to lose will fight for them.", "He'll leave tonight. We've just told him that there's nothing here for him.", "His money was here. He wasn't going to leave it to the cold ones."] } },
     { id: 'sell', label: 'Sell his years to somebody else', hint: 'Titus gets his money, if anybody still wants to buy next year.',
       effects: [{ gold: 15, scale: true, why: 'You take a small share of every sale.' }, { do: 'ready', k: 'folk', n: 3, why: 'People have seen that somebody still believes in next year.' }],
-      outcome: `They are sold within a minute, to a girl of twenty with paint on her nose, who wants to get married in the spring. By evening the whole line has sold its papers. People stop each other in the street to pass on the news: somebody is still buying.`,
+      outcome: `They are sold within a minute, to a girl of twenty with paint on her nose, who wants to get married when it's all over. By evening the whole line has sold its papers. People stop each other in the street to pass on the news: somebody is still buying.`,
       council: { whisperer: ["Somebody will buy. And then the whole town will hear that somebody did.", "Nobody will buy. Then the whole town will know that nobody believes in next year.", "There's always somebody who is twenty."] } },
   ],
 });
@@ -45,9 +45,9 @@ decision({
     { id: 'one', label: 'Tell her to choose', hint: 'One of them will have to go home tonight.',
       effects: [{ keepers: 5, why: "The holy law says one husband." }, { commons: -4,
       why: "They had liked the other wedding better." }],
-      outcome: `She shuts her eyes, turns round three times and points. It's Wystan. At the wedding Wilf makes a speech for the two of them, and he gets almost to the end of it. That winter he sleeps on the floor outside their door, in case something comes.`,
+      outcome: `She shuts her eyes, turns round three times and points. It's Wystan. At the wedding Wilf makes a speech for the two of them, and he gets almost to the end of it. Every night he sleeps on the floor outside their door, in case something comes.`,
       council: { warden: ["The priest will be content, child. She'll do it, and one of those boys will break his heart.", "She knows which one it is, child. She has always known. She only needs a push.", "She really didn't know. She let her finger decide."] } },
-    { id: 'after', label: S => 'Tell her to wait until ' + next(S), hint: S => 'She has just told you that she doesn\'t believe in ' + next(S) + '.',
+    { id: 'after', label: S => 'Tell her to wait until ' + next(S), hint: S => 'By ' + next(S) + ' she may have nobody left to marry.',
       effects: [{ lords: 3,
       why: "They don't think that this is the time for weddings." }, { do: 'ready', k: 'host', n: 3 }],
       advocate: 'marshal', outcome: `By nightfall both men are standing on the north wall, one on each side of the gate. Neither will go home before the other. She brings them their supper in one dish, with two spoons, and she stays there while they eat.`,
@@ -59,7 +59,7 @@ decision({
 decision({
   id: 'half_a_charm', kind: 'petition', act: [3], title: 'A charm that comes in halves', scene: 'market', speaker: 'petitioner', speakerName: 'Zebedee Crisp, a travelling trader',
   when: late,
-  text: `Zebedee Crisp sells your soldiers a charm against the cold ones, for a week's pay. It's only tin, in two halves. It works while the halves touch, he says. So you have to buy it with a friend, and stand beside him all night.\n"That's so they'll buy two," he tells you. He is a cheat. But your spy, {whisperer}, has noticed something. Every night men freeze on your wall, but never one of the six hundred with his charm.`,
+  text: `Zebedee Crisp sells your soldiers a charm against the cold ones, for a week's pay. It's only tin, in two halves. It works while the halves touch, he says. So you have to buy it with a friend, and stand beside him all night.\n"That's so they'll buy two," he tells you. He is a cheat. But {whisperer}, your spy, has noticed something. Every night men freeze on your wall, but never one of the six hundred with his charm.`,
   options: [
     { id: 'buy', label: 'Buy one for everybody in town', hint: 'You\'d pay a cheat a lot of money for bits of tin.',
       effects: [{ gold: -45, scale: true }, { commons: 5 }, { do: 'ready', k: 'folk', n: 5 }],
@@ -90,13 +90,13 @@ decision({
     { id: 'shut', label: 'Shut the gate', hint: 'They stay here with everybody else, and so do sixty coachmen.',
       effects: [{ lords: -9, why: 'You have locked them in with the cold ones.' }, { do: 'ready', k: 'host', n: 5 }],
       advocate: 'marshal', outcome: `Lord Cade climbs down and looks at your wall, since he has to stay. That tower is in the wrong place, he says. He should know, because his grandfather was paid to put it there. By noon he has rolled up his sleeves, and nobody can stand him.`,
-      council: { marshal: ["They'll hate you for it. But I'll get sixty coachmen, and some of the lords can fight.", "They'll sit in their carriages until spring, and we'll have to feed the horses.", "Lord Cade can't see a wall without telling somebody how to build it."] } },
+      council: { marshal: ["They'll hate you for it. But I'll get sixty coachmen, and some of the lords can fight.", "They'll sit in their carriages for weeks, and we'll have to feed the horses.", "Lord Cade can't see a wall without telling somebody how to build it."] } },
     { id: 'wave', label: 'Give each of them a letter', hint: 'It thanks the cousin for soldiers that he hasn\'t sent yet.',
       effects: [{ lords: 6,
       why: "You didn't stop them, and you didn't shout." }, { commons: -7,
       why: "They had to watch twenty-three carriages drive away." }, { do: 'ready', k: 'allies', n: 4 }],
       outcome: `Each letter thanks a cousin for the hundred men that he is sending you. Lady Denholm's cousin reads his out at dinner, to a full table, before he has understood it. Everybody claps. Now he has to send them. When the men arrive, they look very surprised.`,
-      council: { whisperer: ["Some cousins will be too embarrassed to say no. But our people will watch the carriages leave.", "They'll throw the letters in the fire. What do they care about us in the south?", "He had read it aloud to forty guests before he knew what it said."] } },
+      council: { whisperer: ["Some cousins will be too embarrassed to say no. But our people will watch the carriages leave.", "They'll throw the letters in the fire. What do they care about us in the south?", "Lady Denholm's cousin had read it aloud to forty guests before he knew what it said."] } },
   ],
 });
 
@@ -104,7 +104,7 @@ decision({
 decision({
   id: 'two_feet', kind: 'petition', act: [3], title: 'Two old men and a ditch', scene: 'hall', speaker: 'petitioner', speakerName: 'Thaddeus Vole, seventy-nine',
   when: late,
-  text: `Thaddeus Vole and Urswick Penn have fought over two feet of ditch since before you were born. Both are almost eighty. The cold ones may be here before spring, so they want a judgment while there is still time.\n"It's mine!" shouts Thaddeus. He can't walk. His own sons are on the wall, so Urswick's sons have carried him here in a chair. His map is the better one. But what will the two of them do when it's over?`,
+  text: `Thaddeus Vole and Urswick Penn have fought over two feet of ditch since before you were born. Both are almost eighty. The cold ones may be here soon, so they want a judgment while there is still time.\n"It's mine!" shouts Thaddeus. He can't walk. His own sons are on the wall, so Urswick's sons have carried him here in a chair. His map is the better one. But what will the two of them do when it's over?`,
   options: [
     { id: 'his', label: 'Give the ditch to Thaddeus', hint: 'His map is right. Then it\'s over, after fifty years.',
       effects: [{ honor: 5, why: "He was right, and you said so." }, { lords: 3, why: "A good map still counts for something." }, { commons: -3, why: "Everybody had liked Urswick Penn." }],
@@ -147,7 +147,7 @@ decision({
 });
 decision({
   id: 'tranters_door', kind: 'chain', title: 'Something knocks three times', scene: 'snow', speaker: 'marshal',
-  text: `Your wall has a fifth way out. Urban Tranter, the deserter who showed you the other four, had kept quiet about it. It's an old door behind the workshops, no higher than your waist, and it's bolted from the inside.\nFor two nights something has been knocking on the other side. It isn't loud. It knocks three times, and then it waits, like a neighbour. You have come down with your marshal to hear it. It's knocking now.`,
+  text: `Your wall has a fifth way out. Urban Tranter, the deserter who showed you the other four, had kept quiet about it. It's an old door behind the workshops, no higher than your waist, and it's bolted from the inside.\nFor two nights something has been knocking on the other side. It isn't loud. It knocks three times, and then it waits, like a neighbour. You have come down with {marshal}, your marshal, to hear it. It's knocking now.`,
   options: [
     { id: 'brick', label: 'Brick up the door', hint: 'Two bricks thick, tonight. Nothing will get through there.',
       effects: [{ do: 'ready', k: 'walls', n: 4 }, { commons: -2,
@@ -161,7 +161,7 @@ decision({
       council: { warden: ["It only wants an answer, child. I don't think that it will hurt you.", "It will think that you've asked it in, child. It'll be through that door by midnight.", "It could have broken that old door on the first night. All it ever did was knock."] } },
     { id: 'open', label: 'Open the door', hint: 'Twelve archers stand behind you, ready to shoot.',
       effects: [{ honor: 4, why: "You opened the door." }, { do: 'ready', k: 'walls', n: -2 }, { do: 'ready', k: 'folk', n: 4 }],
-      outcome: `Nobody is there any more. In the snow beside the door there is a hollow, about as big as a child sitting down. Your marshal puts a hand on the wall above it, and leaves it there. The bricks are warm. A chimney runs up behind them.`,
+      outcome: `Nobody is there any more. In the snow beside the door there is a hollow, about as big as a child sitting down. {marshal} puts a hand on the wall above it, and leaves it there. The bricks are warm. A chimney runs up behind them.`,
       council: { marshal: ["Whatever it is, I think it's alone. An army doesn't knock.", "There'll be hundreds of them out there, and we'll have opened the door for them.", "It was small, and it was alone. It had come because the wall is warm there."] } },
   ],
 });
@@ -170,22 +170,22 @@ decision({
 decision({
   id: 'last_butter', kind: 'petition', act: [3], title: 'One day of real cake', scene: 'kitchen', speaker: 'petitioner', speakerName: 'Thirza Tapp, a baker',
   when: late,
-  text: `Flour is so short that the town eats bread with sawdust in it. Thirza Tapp, a baker, throws a loaf at your wall. The wall has a dent now. "I won't go to my grave with that in my shop window!" she shouts.\nShe has hidden butter, honey and the last white flour in the country. She wants to bake cake for everybody, on one single day. {chancellor}, your chancellor, says that it would make three weeks of bread.`,
+  text: S => (S.res && S.res.grain >= 80 ? `You are saving the good flour for your soldiers, so the town eats bread with sawdust in it.` : `Flour is so short that the town eats bread with sawdust in it.`) + ` Thirza Tapp, a baker, throws a loaf at your wall. The wall has a dent now. "I won't go to my grave with that in my shop window!" she shouts.\nShe has hidden butter, honey and the last white flour in the country. She wants to bake cake for everybody, on one single day. {chancellor}, your chancellor, says that it would make three weeks of bread.`,
   options: [
     { id: 'cake', label: 'Let her bake the cake', hint: 'One day of cake, and three weeks less of bread.',
       effects: [{ grain: -14, scale: true }, { commons: 6 }, { do: 'ready', k: 'folk', n: 5 }],
       outcome: `You can smell it for miles. Everybody in town gets a slice, carries it home and eats it with the door shut. A month later one slice is still left. It goes from hand to hand on the north wall, in a tin. They only smell it.`,
       council: { whisperer: ["They'll be hungry later. But they'll still be talking about that cake on the last day.", "They'll be angry with us. Everybody here knows what three weeks of bread are worth.", "They did know. They also remembered what butter tastes like."] } },
-    { id: 'sawdust', label: 'Sawdust bread, and no cake', hint: 'One part sawdust in five. Then there is bread until spring.',
+    { id: 'sawdust', label: 'Sawdust bread, and no cake', hint: 'One part sawdust in five. The flour lasts three weeks longer.',
       effects: [{ grain: 14, scale: true }, { commons: -5,
       why: "Everybody had already heard about the butter." }, { do: 'ready', k: 'grain', n: 4 }],
       advocate: 'chancellor', outcome: `She obeys, and she stamps your name on every loaf. A man who is hit by one stays in bed for a week. {marshal}, your marshal, has asked for two hundred of them, a day old, to throw from the north wall.`,
-      council: { chancellor: ["We'll have bread until spring, and nobody will thank us for the taste.", "They'll get used to it. In a week nobody will taste the difference.", "She had stamped your name on every loaf, and they read it every morning."] } },
+      council: { chancellor: ["We'll have bread for three weeks more, and nobody will thank us for the taste.", "They'll get used to it. In a week nobody will taste the difference.", "It was your name that they read every morning, on the worst bread of their lives."] } },
     { id: 'seize', label: 'Take it all for the soldiers', hint: 'Butter and honey keep. Your soldiers will need them on the wall.',
       effects: [{ lords: 4,
       why: "They sleep better when the soldiers are fed." }, { commons: -4 }, { do: 'ready', k: 'grain', n: 3 }],
       outcome: `By noon your guards have carried everything away. Thirza Tapp stands in the street and shouts out her recipes, one after another: the honey cake, the plum cake, the one with almonds. A large crowd is standing round her, and they all have their eyes shut.`,
-      council: { marshal: ["My men will be glad of it in January. Down in the street nobody will be glad.", "People will understand it. Those men will be standing up there for all of them.", "They might have understood it. But then she began with the recipes."] } },
+      council: { marshal: ["My men on the wall will be glad of it. Down in the street nobody will be.", "People will understand it. Those men will be standing up there for all of them.", "They might have understood it. But then she began with the recipes."] } },
   ],
 });
 
@@ -262,12 +262,12 @@ decision({
 decision({
   id: 'first_of_may', kind: 'petition', act: [3], title: 'Two young lords want to duel', scene: 'snow', speaker: 'marshal',
   when: late,
-  text: `Your marshal has got you out of bed before dawn. On the north wall two young lords, Thorold and Valery, want to kill each other. A year ago Thorold said something about Valery's hat. But each of them commands a gate, and you need both when the cold ones come.\nYou ask Thorold why it has to be today. "We'll probably all be killed this winter," he says. "I'd like it to be by somebody I know."`,
+  text: `{marshal}, your marshal, has got you out of bed before dawn. On the north wall two young lords, Thorold and Valery, want to kill each other. A year ago Thorold said something about Valery's hat. But each of them commands a gate, and you need both when the cold ones come.\nYou ask Thorold why it has to be today. "We'll probably all be killed this winter," he says. "I'd like it to be by somebody I know."`,
   options: [
     { id: 'may', label: 'Forbid it until the first of May', hint: 'At noon, and you will be the judge. Until then they must stay alive.',
       effects: [{ lords: 4, why: "Both families still have their sons." }, { do: 'ready', k: 'host', n: 4 }], hidden: [{ flag: 'duel_in_may' }],
       advocate: 'marshal', outcome: `Nobody else in town has any plans for May. Every day they visit each other to make sure that it's still on. When Valery gets a cough, Thorold sits up with him all night. He won't let him die of a cough, he tells the doctor.`,
-      council: { marshal: ["Each of them will want to be alive in May, if only to kill the other.", "They'll do it tomorrow, behind my back. Nobody can make two young fools wait.", "They were the only two people in town who knew what they'd be doing in spring."] } },
+      council: { marshal: ["Each of them will want to be alive in May, if only to kill the other.", "They'll do it tomorrow, behind my back. Nobody can make two young fools wait.", "They were the only two people in town who knew what they'd be doing in May."] } },
     { id: 'now', label: 'Let them fight', hint: 'It\'s their right. You may need somebody new for one of the gates.',
       effects: [{ lords: 6,
       why: "They say that a lord may fight when he likes." }, { honor: 2,
@@ -286,7 +286,7 @@ decision({
 decision({
   id: 'penny_a_day', kind: 'petition', act: [3], title: 'They bet on the day it comes', scene: 'wall', speaker: 'whisperer',
   when: late,
-  text: S => `The soldiers on the wall wait for the cold ones, and the waiting is worse than a fight. So Corporal Tuck takes bets. For a penny you can bet on the day when they'll come.\nMost people laugh about it. But ` + (far(S) ? `a boy at Lastlight, your northern fort,` : `a boy on the north tower`) + ` has borrowed money and put it all on one single week. He has the best eyes in the army. Your spy thinks that the boy has seen something out there.`,
+  text: S => `The soldiers on the wall wait for the cold ones, and the waiting is worse than a fight. So Corporal Tuck takes bets. For a penny you can bet on the day when they'll come.\nMost people laugh about it. But ` + (far(S) ? `a boy at Lastlight, your northern fort,` : `a boy on the north tower`) + ` has borrowed money and put it all on one single week. He has the best eyes in the army. {whisperer}, your spy, thinks that the boy has seen something out there.`,
   options: [
     { id: 'who', label: 'Ask the boy what he has seen', hint: 'He would lose his bet. You would have to pay him for it.',
       effects: [{ honor: 2, why: 'You listened to a boy whom nobody else had asked.' }, { gold: -8 }, { do: 'ready', k: 'walls', n: 4, why: 'Now you know how much time there is left to build.' }],
@@ -309,7 +309,7 @@ decision({
 wall({ who: 'Titus Amory', when: S => chose(S, 'mill_lease') === 'hold', text: 'Titus Amory, who paid for his mill for ninety-nine years, has brought an axe. There are ninety-seven years left, he says.' });
 wall({ who: 'Zella', when: S => chose(S, 'both_of_them') === 'both', text: 'Zella Marsh, who married two men, has one of them on each side of her. It\'s the warmest place on the wall.' });
 wall({ who: 'The tin charms', when: S => chose(S, 'half_a_charm') === 'buy', text: 'Everybody stands in pairs tonight, all along the wall. Each pair holds the two halves of a tin charm together.' });
-wall({ who: 'Urban Tranter', when: S => chose(S, 'ways_out') === 'captain', text: 'Urban Tranter, the coward, commands the north gate. He has closed every way out himself. Now he has to stay.' });
+wall({ who: 'Urban Tranter', when: S => chose(S, 'ways_out') === 'captain', text: 'Urban Tranter, the coward, commands the north wall. He has closed every way out himself. Now he has to stay.' });
 wall({ who: 'The Wragg boy', when: S => !!flag(S, 'wragg_boy'), text: 'Ursula Wragg\'s grandson is standing beside you, as you promised her. He is breathing through his mouth.' });
 wall({ who: 'Thorold and Valery', when: S => !!flag(S, 'duel_in_may'), text: 'Lord Thorold and Lord Valery, who have a duel in May, hold a gate each. Sometimes one of them shouts: "May!"' });
 wall({ who: 'The last slice', when: S => chose(S, 'last_butter') === 'cake', text: 'The last slice of Thirza Tapp\'s cake is going along the wall in its tin. Tonight they eat it, a crumb each.' });

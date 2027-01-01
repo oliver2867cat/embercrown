@@ -1,15 +1,16 @@
 // The north thread: the people who walk, the cook who feeds one, the village at supper, and what everybody does once they know.
 // Finished cards, like spine.js. Spoilers throughout. See docs/spec/story.md, sections 2, 3, 5 and 6.
+import { on, say, applyEffect } from '../core.js';
 import { decision, wall } from '../events.js';
-import { home, bond, chose, seen, winter, revealed, emberLog, lastDraw, deed, flag, rel, status, who, lampLit, shutIn } from '../data/storylib.js';
+import { home, bond, chose, seen, winter, revealed, realmKnows, skelby, deed, flag, rel, status, who, lampLit, shutIn } from '../data/storylib.js';
 
 // a ruler people have learned to be careful of
 const hard = S => S.dread >= 35 || !!flag(S, 'hanged_at_ford') || !!flag(S, 'walkers_shot') || !!flag(S, 'ulric_dead') || chose(S, 'feast_lost') === 'hang';
 
 // ---------------------------------------------------------------------------------- the man in the stable
 decision({
-  id: 'grey_cloak', kind: 'story', title: 'The man from the dead north', scene: 'snow', speaker: 'ashwalker', order: 20,
-  trigger: S => S.t >= 3 && S.t <= 5,
+  id: 'grey_cloak', kind: 'story', outside: true, title: 'The man from the dead north', scene: 'snow', speaker: 'ashwalker', order: 20,
+  trigger: S => S.t >= 3 && S.t <= 8,
   text: `An old man has walked out of the Grey, the dead mist in the north. Nobody has come down that road alive since the kingdom of Eskarne froze to death, twenty years ago. Your guards say that nothing good ever came out of that mist.\nThey took him, half frozen, to your magic fire. He stopped at the door and wouldn't go near it. "Let me sleep in the stable, please," he says. "The horses make their own heat."`,
   options: [
     { id: 'stable', label: 'Let him sleep in the stable', hint: "He will eat your bread, and nobody knows who he is.",
@@ -21,15 +22,16 @@ decision({
       why: "You listened to an old man whom your guards wanted to throw out." }], hidden: [{ flag: 'ashwalker_kept' }, { flag: 'asked_north' }],
       outcome: `"The same as last year," he says. "Only a little nearer." All the time he is looking past you at the magic fire, the way people look at a big dog that has bitten them before. Then he asks again if he may have the stable. You let him.`,
       council: { whisperer: ["He'll tell you a little, and keep back the part that matters.", "He's old and hungry. For a bowl of soup he'll tell you everything.", "He wasn't waiting for soup. Whatever he knows, he is afraid that nobody will believe it."] } },
-    { id: 'road', label: 'Send him away', hint: "One mouth less to feed. It's freezing out there.",
-      effects: [{ grain: 5 }, { honor: -3,
+    { id: 'road', label: 'Send him away', hint: "Your guards would be glad. It's freezing out there.",
+      effects: [{ unrest: -3, p: 'seat',
+      why: "People were afraid of somebody who had come out of that mist." }, { honor: -3,
       why: "You sent an old man back out into the frost." }], hidden: [{ flag: 'ashwalker_sent' }],
       outcome: `He makes a deep bow, the way people did in your grandfather's time, and goes. Next morning you hear what he did on the way out. Your gravedigger had given up on a grave, because the ground was like iron. The old man had stopped and dug it for him.`,
       council: { marshal: ["He'll go quietly. I don't think anybody will be proud of it.", "He'll be back with twenty others. Beggars always tell their friends.", "He has no friends to tell. Nobody else has come down that road in twenty years."] } },
   ], speakerName: 'An old man in a grey cloak',
 });
 decision({
-  id: 'ashwalker_errand', kind: 'story', title: 'Two days north with the hermit', scene: 'snow', speaker: 'ashwalker', order: 30, act: [2, 3],
+  id: 'ashwalker_errand', kind: 'story', outside: true, title: 'Two days north with the hermit', scene: 'snow', speaker: 'ashwalker', order: 30, act: [2, 3],
   trigger: S => S.t >= 13 && !revealed(S),
   text: S => (flag(S, 'ashwalker_sent') ? `The old man who walked out of the Grey, the dead mist in the north, has come back. You sent him away once. ` : `The hermit, the old man who walked out of the Grey, has come to your door. `) +
     `He wants to show you something, in a valley two days' ride north. He won't say what it is. Your lords are expecting you at a council this week.\n"It isn't pleasant, {grace}," he says. "I have put off asking you. ` +
@@ -37,39 +39,39 @@ decision({
   options: [
     { id: 'go', label: 'Ride north with him', hint: "Four days away from home. Your lords will have to wait.",
       effects: [{ lords: -3,
-      why: "They came for a council, and you had gone off with a beggar." }], hidden: [{ flag: 'went_north' }, { later: 'quiet_village', in: 1 }],
+      why: "They came for a council, and you had gone off with a beggar." }], hidden: [{ flag: 'went_north' }, { later: 'quiet_village', in: 0 }],
       outcome: `You take two guards and a parcel of food from Cook. On the second morning there isn't a single bird to be heard. You only notice it because one of your guards starts to whistle, to fill the silence, and then stops.`,
       council: { chancellor: ["The lords will be offended. A beggar gets four days, and they get none.", "The lords will hardly notice. Four days are nothing.", "They had ridden a long way to see you, and they found an empty chair."] } },
     { id: 'here', label: 'Tell him to say it here', hint: "You are busy, and he could simply tell you.",
       effects: [], hidden: [{ later: 'ashwalker_errand_2', in: 2 }],
       outcome: `"I could," he says. "You wouldn't believe me. I didn't believe it either, and the man who told me was a friend." He goes back the way he came. He will ask you again.`,
-      council: { whisperer: ["He won't tell you here. He'll go away, and he'll come back.", "He'll talk in the end. Old men can't keep a secret.", "It isn't a secret that he wants to keep. He knows that nobody believes it who hasn't seen it."] } },
+      council: { whisperer: ["He won't tell you here. He'll go away, and he'll come back.", "He'll tell you at once. Old men can't keep a secret.", "It isn't a secret that he wants to keep. He knows that nobody believes it who hasn't seen it."] } },
     { id: 'no', label: 'Tell him: not this year', hint: "Your lords get their council. He has to go alone.",
       effects: [{ lords: 3 }], hidden: [{ later: 'ashwalker_errand_2', in: 4 }],
-      outcome: `"No," he agrees. "It's a bad year for it. Next year will be a bad year too." He puts up his hood and walks back north by himself. He has borrowed a spade from your yard. Your lords get their council.`,
-      council: { chancellor: ["The lords will be pleased. I don't think the old man will give up.", "The lords will be pleased, and that's the last we'll see of him.", "He had borrowed a spade from your yard, and he means to bring it back."] } },
+      outcome: `"No," he agrees. "It's a bad year for it. Next year will be a bad year too." He asks for a spade from your yard. "Somebody has to dig," he says, and walks back north by himself. Your lords get their council.`,
+      council: { chancellor: ["The lords will be pleased. I don't think the old man will give up.", "The lords will be pleased, and that's the last we'll see of him.", "He has only borrowed that spade. He means to bring it back."] } },
   ], speakerName: 'The hermit from the north',
 });
 decision({
-  id: 'ashwalker_errand_2', kind: 'chain', title: "He has brought a child's shoe", scene: 'hall', speaker: 'ashwalker', cause: false,
+  id: 'ashwalker_errand_2', kind: 'chain', outside: true, title: "He has brought a child's shoe", scene: 'hall', speaker: 'ashwalker', cause: false,
   when: S => !revealed(S),
   text: `The hermit, the old man who walked out of the Grey, still wants you to ride north with him. You said no to him before. Now he is back in your hall, muddy to the knees, with a spade over his shoulder.\nHe puts something on your table. It's a child's shoe. "I found it in a village two days from here," he says. "I'm sorry, {grace}. I couldn't find the other one." He won't say what happened there.`,
   options: [
     { id: 'go', label: 'Ride north with him', hint: "Four days away. Your lords are waiting in the next room.",
-      effects: [{ lords: -3, why: "You walked out on them, with a beggar." }], hidden: [{ flag: 'went_north' }, { later: 'quiet_village', in: 1 }],
+      effects: [{ lords: -3, why: "You walked out on them, with a beggar." }], hidden: [{ flag: 'went_north' }, { later: 'quiet_village', in: 0 }],
       outcome: `"Thank you," he says. You have the feeling that he had already forgiven you for saying no. He walks, and for the first mile you ride beside him. Then it feels wrong to sit up there, and you get down and walk too.`,
       council: { chancellor: ["The lords won't like it. They've been waiting since morning.", "The lords will understand. They have children too.", "Nobody told them about the shoe. They only saw you leave with a beggar."] } },
     { id: 'no', label: 'Send him away again', hint: "You will never know whose shoe it was.",
       effects: [{ lords: 3,
       why: "You stayed, and dealt with their business." }], hidden: [{ flag: 'refused_north' }],
       outcome: `He nods, as if other rulers had given him the same answer in other halls. He puts the spade back on his shoulder and goes. He leaves the shoe. It stands on your table for a week, because nobody wants to be the one who moves it.`,
-      council: { whisperer: ["He won't ask a third time. But a man like that doesn't keep quiet for ever.", "He'll be back next year. He has nobody else to tell.", "He had asked you twice, and the second time he had brought you the shoe. He had nothing else to show."] } },
+      council: { whisperer: ["He won't ask a third time. But a man like that doesn't keep quiet for ever.", "By tomorrow nobody will think about that shoe any more.", "It had belonged to a child. Whoever walked through that hall had to look at it."] } },
   ], speakerName: 'The hermit from the north',
 });
 
 // ---------------------------------------------------------------------------------- the first ones
 decision({
-  id: 'fog_walkers', kind: 'story', title: 'Eleven barefoot people at the gate', scene: 'snow', speaker: 'marshal', order: 30,
+  id: 'fog_walkers', kind: 'story', outside: true, title: 'Eleven barefoot people at the gate', scene: 'snow', speaker: 'marshal', order: 30,
   trigger: S => S.t >= 6 && S.t <= 9,
   text: `Eleven people have walked up to Lastlight, your fort in the north, barefoot in the frost. They came from your own side, and they want to go on into the Grey, where nobody can live. They are standing with their faces pressed against the gate.\n"They don't speak, and they don't seem to feel the cold," says {marshal}, your marshal. "One wears the silver fir tree of Eskarne on his belt. My men are scared, {grace}. They want an order."`,
   options: [
@@ -85,7 +87,7 @@ decision({
       why: "They had done nothing wrong, and you let them go where they wanted." }], hidden: [{ flag: 'walkers_let_go' }],
       outcome: `They walk through, one behind the other, and go north without looking at anyone. The last one is a woman. She stops, turns around and pulls the gate shut behind her. Then she tries it, to make sure that it's closed. {marshal} doesn't say another word that evening.`,
       council: { marshal: ["They'll go through and harm nobody. But it will frighten the whole fort.", "The moment we open that gate, something out there will come in.", "Nothing came in. The last of them even closed the gate behind her."] } },
-    { id: 'kitchen', label: 'Bring them to your kitchen', hint: "Cook gets eleven strange guests, and grain is short.",
+    { id: 'kitchen', label: 'Bring them to your kitchen', hint: "Cook gets eleven strange guests, and they have to be fed.",
       effects: [{ grain: -10 }, { commons: 2,
       why: "You gave them soup, when everybody else was reaching for a bow." }], hidden: [{ flag: 'walkers_penned' }, { later: 'walker_weeps', in: 2 }],
       outcome: `They ride down to the capital on a cart and don't make a sound. Cook looks them over and says that they need feeding. She puts a ladle into the nearest hand, which is as cold as stone. The hand closes around it.`,
@@ -99,7 +101,7 @@ decision({
     { id: 'dig', label: "Open the man's grave", hint: "Then you will know. His mother will have to be told.",
       effects: [{ unrest: 5, p: 'harrowdale', if: S => S.prov.harrowdale.owner === 'player', why: "His village is in Harrowdale. They all saw the empty coffin." }, { gold: -10, why: "For the men who did the digging." }], hidden: [{ flag: 'grave_opened' }],
       outcome: `They open the grave at noon, and half the village is watching. The lid of the coffin has been pushed open from the inside. There is nothing in it but a clean shirt, neatly folded. His mother asks if she may keep the shirt.`,
-      council: { warden: ["That village won't sleep well afterwards, child, whatever you find.", "He'll be lying there, child, and then that boy can go home in peace.", "The coffin was empty, and half the village was standing around it."] } },
+      council: { warden: ["That village won't sleep well afterwards, child, whatever you find.", "He'll be lying there, child, and then that boy can go home in peace.", "Nobody was lying there. And everybody in that village has buried somebody in the same yard."] } },
     { id: 'unsure', label: "Tell him that you don't know", hint: "It's the truth. He has to take it back up there.",
       effects: [{ honor: 4, why: "You didn't pretend to know." }, { commons: -2,
       why: "Now the soldiers tell everybody that you don't know either." }], hidden: [{ flag: 'told_lad_truth' }],
@@ -124,13 +126,13 @@ decision({
       effects: [{ keepers: 5,
       why: "They had asked for him, and you didn't ask any questions." }, { rel: 4, house: 'sarn' }], hidden: [{ flag: 'buckle_sarn' }], agenda: 'sarn',
       advocate: 'warden', advice: { warden: "They ask for such people every year, child. Somebody there must know how to help them." },
-      outcome: `Two priests come for him with a closed cart. He goes wherever they lead him. Once he looks back, at the oven. For two weeks Cook doesn't say a single word to you. Nobody ever tells you what became of him.`,
+      outcome: `Two priests come for him with a closed cart. He goes wherever they lead him. Once he looks back, at the oven. For two weeks Cook doesn't say a single word to you. For years nobody can tell you what became of him.`,
       council: { whisperer: ["The priests will be pleased with you. Cook won't be.", "They know such people better than we do. They'll take good care of him, and write to us.", "No letter ever came. Nobody had asked the priests what they wanted him for."] } },
     { id: 'out', label: 'Put him outside the walls', hint: "The maids can sleep again. He has nowhere to go.",
       effects: [{ dread: 3,
       why: "You put a crying man out into the cold." }, { unrest: -3, p: 'seat',
       why: "The whole town had been afraid of the man with the cold hands." }], hidden: [{ flag: 'buckle_out' }],
-      outcome: `He goes without looking back. He has washed his ladle and left it on the kitchen step. Until spring your supper is cold every night. When you mention it, Cook says, "Is it?"`,
+      outcome: `He goes without looking back. He has washed his ladle and left it on the kitchen step. For half a year your supper is cold every night. When you mention it, Cook says, "Is it?"`,
       council: { whisperer: ["The maids will be glad. Cook won't forgive you for it.", "Cook will shrug. She has a hundred people to feed.", "She had already given him a name."] } },
   ],
 });
@@ -167,7 +169,7 @@ decision({
 
 // ---------------------------------------------------------------------------------- the watch book
 decision({
-  id: 'no_one_came', kind: 'story', title: "Three words in your father's hand", scene: 'snow', speaker: 'petitioner', speakerName: 'The castle bookbinder', order: 28,
+  id: 'no_one_came', kind: 'story', outside: true, title: "Three words in your father's hand", scene: 'snow', speaker: 'petitioner', speakerName: 'The castle bookbinder', order: 28,
   trigger: S => S.t >= 5 && S.t <= 10 && !revealed(S),
   text: `The watch book from Lastlight, your fort in the north, has come down to get a new cover. The guards write in it what they see every night. Mostly it's the weather.\nBut once every winter, for twelve years, there is a line in your father's handwriting. He must have gone up there and stood guard himself, in the snow. He wrote the same three words each time: "No one came." Nobody knows whom he was waiting for.`,
   options: [
@@ -180,11 +182,11 @@ decision({
       effects: [{ unrest: 3, p: 'seat',
       why: "People don't like to hear that you will be up there alone." }], hidden: [{ flag: 'stood_watch' }],
       outcome: `{marshal}, your marshal, says that it's a waste of a good night's sleep. You say that your father did it twelve times. {marshal} starts to answer, and stops, and goes to find you a thicker coat. You will go at midwinter.`,
-      council: { marshal: ["I can't promise that you'll see nothing. The guards up there don't like to talk about it.", "You'll see snow, {grace}. There's nothing else up there to see.", "Most winters there are footprints on the last hill. The guards had never told anybody.", 'your_watch'] } },
+      council: { marshal: ["I can't promise that you'll see nothing. The guards up there don't like to talk about it.", "You'll see snow, {grace}. There's nothing else up there to see.", "Most winters there are footprints on the last hill. The guards had never told your father.", 'your_watch'] } },
   ],
 });
 decision({
-  id: 'your_watch', kind: 'story', title: 'Footprints on the last hill', scene: 'snow', speaker: 'petitioner', speakerName: 'The sergeant of the watch', order: 20,
+  id: 'your_watch', kind: 'story', title: 'Footprints on the last hill', scene: 'snow', speaker: 'petitioner', speakerName: 'The sergeant of the watch', order: 4,
   trigger: S => !!flag(S, 'stood_watch') && winter(S) && S.t > seen(S, 'no_one_came') && !shutIn(S),
   text: S => `You have stood guard at your northern fort all night, alone in the snow, as your father did every winter. You saw nobody. But in the morning there are footprints on the last hill. They are small, and the feet were bare.\nThey come out of the north as far as the top. From there you can see your castle` +
     (flag(S, 'lamp_gate') ? ` and the lamp at its gate` : flag(S, 'lamp') ? ` and one lit window` : ``) + `. Somebody stood there for a long time, and then went back. "Most winters," says the sergeant. "Never the same night." He hands you the book and a pen.`,
@@ -221,7 +223,7 @@ decision({
       effects: [{ unrest: 2, p: 'seat',
       why: "Now the guards talk about her, and people look up at the hill." }], hidden: [{ flag: 'sent_blanket' }],
       outcome: `Two guards go up with a blanket. An hour later they are back, and they still have it. "She took it, {grace}," says the older one. "She had a look at it. Then she put it around young Tam here, and closed the pin for him."`,
-      council: { marshal: ["She won't come with them. She could have knocked at the gate any night.", "Two men and a blanket. She'll be sitting in the kitchen within the hour.", "She hadn't come to be warmed. She only wanted to see that lamp burning."] } },
+      council: { marshal: ["She won't come with the guards. She could have knocked at the gate any night.", "Two men and a blanket. She'll be sitting in the kitchen within the hour.", "She hadn't come to be warmed. She only wanted to see that lamp burning."] } },
   ], long: true,
 });
 decision({
@@ -232,7 +234,7 @@ decision({
     { id: 'old', label: 'Carve him as he was', hint: "Old and tired, with a frown. People would know him.",
       effects: [{ gold: -15 }, { honor: 4,
       why: "You didn't make him prettier than he was." }], hidden: [{ flag: 'father_true' }],
-      outcome: `Hob carves the frown on the first day, and then the small burns on his hands. "Like a baker's," he says. He wanted to look into your mother's tomb next door, but it won't open. "Your father closed that one himself. He wouldn't let anybody help him."`,
+      outcome: `Hob carves the frown on the first day, and then the small burns on his hands. "Like a baker's," he says. He wanted to clean your mother's tomb next door, too. "Your father closed that one himself," he says. "He wouldn't let anybody help him. It's crooked."`,
       council: { chancellor: ["It's honest. People will stop in front of it and recognize him.", "The lords will laugh at the boots, and nobody else will come.", "The lords laughed once. Everybody else stopped, because they knew that frown."] } },
     { id: 'young', label: 'Young, like the first kings', hint: "Your lords would be proud of him. Nobody would know him.",
       effects: [{ gold: -15 }, { lords: 6 }], hidden: [{ flag: 'father_young' }],
@@ -248,14 +250,14 @@ decision({
 
 // ---------------------------------------------------------------------------------- Act II, on the way to the turn
 decision({
-  id: 'quiet_village', kind: 'chain', title: 'Fourteen dead, nineteen bowls', scene: 'waste', speaker: 'ashwalker', speakerName: 'The hermit from the north', urgent: true, long: true, cause: false,
+  id: 'quiet_village', kind: 'chain', outside: true, title: 'Fourteen dead, nineteen bowls', scene: 'waste', speaker: 'ashwalker', speakerName: 'The hermit from the north', urgent: true, long: true, cause: false,
   text: S => {
-    const l = lastDraw(S);
+    const l = skelby(S);
     const day = flag(S, 'liora_fire') ? `on the ninth of Deepwinter. You know that date. It's the day your sister woke up.`
       : l ? `on the day you ${deed(l)}.`
         : ({ send: `on the great healing day in Sarn, when thirty of your sick walked home.`, ring: `on the great healing day in Sarn, when you had all your bells rung.`,
           quiet: `on the great healing day in Sarn, when every bell in the north rang except yours.` }[chose(S, 'jubilee')] || `on the great healing day in Sarn, when a thousand sick people were healed.`);
-    const since = S.t - (flag(S, 'liora_fire') ? 3 : l ? l.t : 11), quiet = since <= 2 ? 'for weeks' : since <= 4 ? 'for most of a year' : 'for years';
+    const since = S.t - (flag(S, 'liora_fire') ? 3 : l ? l.t : 11), quiet = since <= 1 ? 'for weeks' : since <= 2 ? 'for months' : since <= 4 ? 'for most of a year' : 'for years';
     return `The hermit has brought you to Skelby, the last village in a long valley. Nobody had heard from it ${quiet}. Fourteen people are sitting at supper, with red cheeks, frozen as hard as stone. There are bowls for nineteen.\nIn the doorpost they had cut a notch for every day of the cold. The last one was cut ` + day + ` The old man has begun to dig graves. The ground is like iron.`;
   },
   options: [
@@ -271,7 +273,7 @@ decision({
       outcome: `It rides home beside you on the cart. You have it set up in a corner of your council room. Your lords ask what it is, and you tell them about the fourteen. After that they talk more quietly in there. Nobody ever hangs his cloak on it.` },
     { id: 'bowls', label: 'Ask about the missing five', hint: "Nineteen bowls, and only fourteen people.",
       effects: [{ keepers: -2,
-      why: "The priests teach that the dead lie still. You came home and asked them about it." }], hidden: [{ flag: 'asked_bowls' }, { later: 'what_was_there', in: 0 }],
+      why: "The priests teach that the dead lie still. Your guards told them what you had asked." }], hidden: [{ flag: 'asked_bowls' }, { later: 'what_was_there', in: 0 }],
       outcome: `"They got up," he says, and goes on digging. After a while he seems to feel that this was rude. "Some of them do. On the tenth night. They get up and walk north." There are five empty chairs. All of them have been pushed back from the table.` },
     { id: 'us', label: 'Ask him if it was your fault', hint: "The last notch, and that day. It may be chance.",
       effects: [{ honor: 3,
@@ -309,14 +311,14 @@ decision({
       ? `"Old Hale was my father," says Sir Brannoch, your marshal. "He was dying of his lungs. Then your father used the fire for him, and he had ten more years." He holds the paper closer to the candle. "One what?" he says. Nobody can tell him.`
       : `"It isn't money," says {chancellor}, who looks after yours. "He would have added it up." The paper goes all the way around the table and comes back to you. "One what?" says {marshal}, your marshal. Nobody knows.`),
       council: { chancellor: ["They'll be glad that you trust them. I don't think that any of us can explain it.", "One of us is sure to know what it means. He told us everything.", "He hadn't told them about it. He had hidden it under their own table."] } },
-    { id: 'liora', label: 'Show it to Liora', hint: "Your sister was angry with him for years. She was there, too.", req: S => (home(S) ? null : "Your sister isn't here."),
+    { id: 'liora', label: 'Show it to Liora', hint: "Your sister was angry with him for years. She was there, too.", req: S => (!home(S) ? "Your sister isn't here." : S.liora.role === 'envoy' && S.t < seen(S, 'liora_task') + 2 ? "Your sister is abroad, as your envoy." : null),
       effects: [], hidden: [{ flag: 'letter_to_liora' }, { inc: 'bond' }],
       outcome: `"I remember that wedding," says Liora. "It was in March, and we ate outside. It was so warm that I took my shoes off. Everybody said how lucky they were." She turns the paper over, and back again. She isn't smiling any more. "Two what?" she says.` },
     { id: 'back', label: 'Put it back under the leg', hint: "He hid it. Maybe nobody was supposed to find it.",
       effects: [{ lords: 2,
       why: "You didn't keep them waiting for the sake of an old piece of paper." }], hidden: [{ flag: 'letter_hidden' }],
       outcome: `You fold it up as he had folded it, kneel down and put it back. Then you send the carpenter away and call your lords in. The table still rocks. It never used to bother you. Now you think of that list every time it does.`,
-      council: { chancellor: ["Nobody will ask about it. I don't think that you'll forget it, though.", "By tomorrow you'll have forgotten all about it.", "The table still rocks, and every time it does, you remember what lies under it."] } },
+      council: { chancellor: ["Nobody will ask about it. I don't think that you'll forget it, though.", "By tomorrow you'll have forgotten all about it.", "It's hard to forget something that you have knelt down to hide."] } },
   ],
 });
 decision({
@@ -345,11 +347,17 @@ decision({
 // ---------------------------------------------------------------------------------- after the turn
 // Liora asks, unless she has known since the night of the rake
 const asks = S => home(S) && !chose(S, 'her_bag');
+// your sister heard it from the hermit, and she has gone away with it
+const tookIt = S => !!chose(S, 'her_bag') && !home(S);
+// whoever was in the room knows it as well: the guards, if you called them, and your sister, if the hermit has told her and she stayed
+const theySay = S => { const l = ['the hermit', '{warden}'].concat(chose(S, 'her_bag') && home(S) ? ['your sister Liora'] : [], chose(S, 'fire_tally') === 'out' ? ['two guards'] : []), last = l.pop(); return l.join(', ') + ' and ' + last; };
+// What you have told every ruler yourself is no longer a secret that your council could keep: nobody is blamed for it any more.
+on('answer', (S, x) => { if (x.id === 'council_of_crowns' && x.k === 'tell') S.unproven = (S.unproven || []).filter(u => u.at !== 'it_gets_out' || u.right); });
 decision({
-  id: 'who_knows', kind: 'story', title: 'You know, and nobody else does', scene: 'hall', speaker: S => (asks(S) ? 'liora' : 'chancellor'), order: 6, urgent: true,
+  id: 'who_knows', kind: 'story', title: 'You have told nobody', scene: 'hall', speaker: S => (asks(S) ? 'liora' : 'chancellor'), order: 6, urgent: true,
   trigger: S => revealed(S) && !!chose(S, 'what_now') && S.t > seen(S, 'what_now') && (chose(S, 'what_now') !== 'feed' || !home(S) || !!chose(S, 'her_bag')),
-  text: S => `You know what the magic fire does: whenever it helps one person, it freezes another to death. For a whole season you have told nobody` + (S.flags.letter_read ? `, not even the council, who still puzzle over your father's list` : ``) + `.\n` + (asks(S)
-    ? (S.liora && S.liora.role === 'envoy' ? `Your sister Liora is home from Merrow's harbour for a week, and noticed on the first evening. ` : `Now your sister Liora is standing in your door with her arms folded. `) + `"You're being nice to people," she says. "${who(S, 'warden') === 'thessaly' ? `Mother Thessaly` : `Cook`} cries in the pantry. The hermit talks to you as if you were sick. What is it?"`
+  text: S => `You know that whenever the magic fire helps one person, it freezes another to death. In your castle only ` + theySay(S) + ` know it, too. ` + (tookIt(S) ? `Your sister found out, and left you for it. ` : ``) + `For a whole season you have told nobody else.\n` + (asks(S)
+    ? (S.liora && S.liora.role === 'envoy' ? `Your sister Liora is home from Merrow's harbour, and noticed on the first evening. ` : `Now your sister Liora is standing in your door with her arms folded. `) + `"You're being nice to people," she says. "${who(S, 'warden') === 'thessaly' ? `Mother Thessaly` : `Cook`} cries in the pantry. The hermit talks to you as if you were sick. What is it?"`
     : `Tonight {chancellor}, your chancellor, sits down beside you at supper. "You have been thanking the servants, {grace}," says {chancellor}. "All of them, by name. What is it?"`),
   options: [
     { id: 'realm', label: 'Tell the whole kingdom', hint: "From the castle steps, tomorrow. You can never take it back.",
@@ -358,12 +366,12 @@ decision({
       why: "They have given their lives to that fire, and you called it a killer." }, { rel: -20, house: 'sarn', why: "The holy city lives by its fire." }, { rel: 12, house: 'hollin',
       why: "The forest people put their own fire out long ago. Nobody ever asked them why." }], hidden: [{ flag: 'told_realm' }, { later: 'the_steps', in: 0 }],
       outcome: `You try the speech out on the kitchen dog first. It doesn't sound any better aloud. You take out everything about your father, and then you put it all back in. In the morning you have the big bell rung.`,
-      council: { whisperer: ["Many will hate it, and Sarn will be furious. The forest people will trust you at last.", "It will hurt them for a day, and then they'll thank you for the truth.", "Nobody says thank you for that. Half of them have asked the fire for something."] } },
-    { id: 'council', label: 'Tell only the council', hint: "Four more people who would have to keep quiet.",
+      council: { whisperer: ["Many will hate it, and Sarn will be furious. The forest people will trust you at last.", "It will hurt them for a day, and then they'll thank you for the truth.", "Nobody says thank you for a truth like that. They have to live with it now."] } },
+    { id: 'council', label: 'Tell only the council', hint: "Three more people who would have to keep quiet.",
       effects: [{ loyalty: 5, seat: 'all',
       why: "You trusted them with the worst thing that you know." }], hidden: [{ flag: 'told_council_truth' }, { later: 'it_gets_out', in: 5 }],
       outcome: `{chancellor}, your chancellor, asks for the numbers, and halfway through asks you to stop. {marshal}, your marshal, goes out and stands in the yard. You all agree to say nothing until there is something better to say.`,
-      council: { whisperer: ["They'll stand by you. But it will get out. Something like that always does.", "Four people can keep a secret, if it's a terrible one.", "A secret like that is too heavy. One of them had to tell somebody.", 'it_gets_out'] } },
+      council: { whisperer: ["They'll stand by you. But it will get out. Something like that always does.", "Four people can keep a secret, if it's a terrible one.", S => (tookIt(S) ? "Your sister knew it, too. She had never promised anybody to keep quiet." : "A secret like that is too heavy. One of them had to tell somebody."), 'it_gets_out'] } },
     { id: 'bury', label: 'Say that you are only tired', hint: "You spare them the truth. You go on carrying it alone.",
       effects: [{ keepers: 3,
       why: "The priests had been worried about you. You told them, too, that it was nothing." }], hidden: [{ flag: 'buried_truth' }, { later: 'it_gets_out', in: 7 }],
@@ -394,21 +402,21 @@ decision({
 decision({
   id: 'it_gets_out', kind: 'chain', title: 'Somebody has told them', scene: 'village', speaker: 'herald', urgent: true, cause: false,
   when: S => !flag(S, 'told_realm'),
-  text: S => `You know that the magic fire kills a stranger for everyone it helps, and ` + (flag(S, 'buried_truth') ? `you told nobody` : `you told only your council`) + `. This morning it was nailed to the granary door, ` + (flag(S, 'crowns_told') ? `in some foreign handwriting` : `in a handwriting that nobody knows`) + `. Most of it is right.\nThree hundred people are listening to those who can read. ` +
-    (flag(S, 'buried_truth') ? `At the bottom is your own seal, cut from some other letter, as proof. ` : ``) + `Now they look up at the castle, and wait to hear what you say.`,
+  text: S => `You know that the magic fire kills a stranger for everyone it helps. ` + (flag(S, 'crowns_told') ? `You told every ruler in the land, but never your own people` : flag(S, 'buried_truth') ? `You have kept it secret` : `You told your council, but never your own people`) + `. This morning the whole story was nailed to the granary door, ` + (flag(S, 'crowns_told') ? `in some foreign handwriting` : S.liora && S.liora.role === 'rebel' && chose(S, 'cold_villages') ? `in your sister's handwriting` : `in a handwriting that nobody knows`) + `. Most of it is right.\nThree hundred people are listening to those who can read. ` +
+    (flag(S, 'buried_truth') && !flag(S, 'crowns_told') ? `At the bottom is your own seal, cut from some other letter, as proof. ` : ``) + `Now they look up at the castle, and wait to hear what you say.`,
   options: [
     { id: 'read', label: 'Go down and tell them everything', hint: "The paper has left some things out. You knew them all along.",
       effects: [{ honor: 4,
-      why: "You read them even the parts that the paper had left out." }, { commons: -9, why: "You had known for more than a year." }, { keepers: -8,
+      why: "You read them even the parts that the paper had left out." }, { commons: -9, why: "You had known all that time, and said nothing." }, { keepers: -8,
       why: "You said it aloud, and they have to go on tending that fire." }, { rel: -15, house: 'sarn', why: "The holy city lives by its fire." }], hidden: [{ flag: 'told_realm' }, { flag: 'told_late' }],
       outcome: `You take the paper down and read it to them slowly, and you put in the parts that were missing. When you have finished, a woman near the front asks, "How long have you known?" You tell her that, too. It has been more than a year.`,
-      council: { whisperer: ["They'll be angry that you waited. They'd be angrier if somebody else had told them the rest.", "Once you've said it yourself, they'll forgive you for waiting.", "For more than a year they had gone on asking the fire for help, and you had let them."] } },
-    { id: 'lie', label: 'Say that Sarn made it all up', hint: "The holy city is far away, and some of them want to believe you.",
+      council: { whisperer: ["They'll be angry that you waited. They'd be angrier if somebody else had told them the rest.", "Once you've said it yourself, they'll forgive you for waiting.", "All that time they had gone on asking the fire for help, and you had let them."] } },
+    { id: 'lie', label: 'Say that Sarn made it all up', hint: "The holy city is far away, and some of them want to believe you.", req: S => (flag(S, 'crowns_told') ? 'You said it yourself, in front of every ruler in the land.' : null),
       effects: [{ honor: -9,
       why: "You blamed somebody else for the truth." }, { commons: 3,
       why: "They went home glad that it wasn't true." }, { rel: -20, house: 'sarn',
       why: "You called them liars in front of three hundred people." }], hidden: [{ flag: 'lied_about_fire' }],
-      outcome: `Most of them believe you, and go home. But that winter you notice something. On holy days people used to hold their children up to the magic fire, for luck. Now they stand in front of them.`,
+      outcome: S => `Most of them believe you, and go home. ` + (flag(S, 'sarn_warden') && !who(S, 'warden') ? `Your priest from Sarn still tends the fire, and prays for you, aloud. ` : ``) + `But that winter you notice something. On holy days people used to hold their children up to the magic fire, for luck. Now they stand in front of them.`,
       council: { whisperer: ["Most of them will believe you. They want to. Sarn won't forgive you for it.", "They'll all believe you, and next week nobody will talk about it.", "They wanted to believe you. But they weren't going to bet their children on it."] } },
     { id: 'burn', label: 'Burn the paper', hint: "You send your guards, and you don't explain anything.",
       effects: [{ dread: 7,
@@ -423,16 +431,18 @@ const awayThen = S => ['she_comes_back', 'liora_comes_back'].some(id => chose(S,
 decision({
   id: 'liora_learns', kind: 'story', title: 'She wants to know their names', scene: 'hall', speaker: 'liora', order: 5, urgent: true,
   trigger: S => revealed(S) && home(S) && !!flag(S, 'liora_fire') && !!chose(S, 'who_knows') && S.t > seen(S, 'who_knows'),
-  text: S => (chose(S, 'her_bag') ? `Your sister Liora left you because the magic fire kills people. Now she is home again. ` : flag(S, 'told_realm') && !awayThen(S) ? `Your sister Liora stood behind you on the steps when you told everybody that the magic fire kills. She hasn't said a word since. ` : `Your sister Liora has found out that the magic fire kills. ${who(S, 'warden') === 'thessaly' ? `Mother Thessaly, who tends it, has told her. ` : `The hermit has told her. `}`) +
-    `And ` + (chose(S, 'her_bag') ? `while she was away` : `now`) + ` she has counted back. On the day when it healed her of the red sleep, fourteen people froze to death at their supper.\nShe walks the whole length of the hall, between the tables, with everybody watching. She stops in front of you. "What were their names?" she asks.`,
+  text: S => (chose(S, 'her_bag') === 'back' ? `Your sister Liora wanted to leave you because the magic fire kills people. You gave it up, and she stayed. ` : chose(S, 'her_bag') ? `Your sister Liora left you because the magic fire kills people. Now she is home again. ` : flag(S, 'told_realm') && !awayThen(S) ? `Your sister Liora stood behind you on the steps when you told everybody that the magic fire kills. She hasn't said a word since. ` : `Your sister Liora has found out that the magic fire kills. ${who(S, 'warden') === 'thessaly' ? `Mother Thessaly, who tends it, has told her. ` : `The hermit has told her. `}`) +
+    `And ` + (chose(S, 'her_bag') && chose(S, 'her_bag') !== 'back' ? `while she was away` : `now`) + ` she has counted back. On the day when it healed her of the red sleep, fourteen people froze to death at their supper.\n` + (realmKnows(S) ? `She walks the whole length of the hall, between the tables, with everybody watching. She stops in front of you.` : `Nobody else knows, so she waits until it's night. Then she comes into your room, and shuts the door behind her.`) + ` "What were their names?" she asks.`,
   options: [
     { id: 'names', label: 'Read her the names', hint: "The hermit has written them all down for you.",
       effects: [{ honor: 5,
-      why: "You read all fourteen names aloud, in front of the whole hall." }], hidden: [{ flag: 'named_them' }, { inc: 'bond' }],
+      why: "You read all fourteen names aloud, in front of the whole hall.", if: realmKnows }, { honor: 5,
+      why: "You read her all fourteen names, and left nobody out.", if: S => !realmKnows(S) }], hidden: [{ flag: 'named_them' }, { inc: 'bond' }],
       outcome: `"Piet," you read. "Petra, and her mother. Both Quentins. Pim, who was four." She repeats every name after you, to get it right. In the morning she goes down to the house for the poor, takes off her rings and starts to scrub the floors.` },
     { id: 'dont', label: "Say that you don't know", hint: "It would spare her. She has always known when you lie.",
       effects: [{ honor: -2,
-      why: "The whole hall heard you lie to your own sister." }], hidden: [{ flag: 'lied_names' }],
+      why: "The whole hall heard you lie to your own sister.", if: realmKnows }, { honor: -2,
+      why: "You lied to your own sister, and she knew it.", if: S => !realmKnows(S) }], hidden: [{ flag: 'lied_names' }],
       outcome: `"Yes, you do," says Liora. She waits a little longer, in case you change your mind. Then she runs out to the stable in her socks and asks the hermit. He tells her all fourteen names, and what they were having for supper.` },
     { id: 'again', label: 'Say that you would do it again', hint: "It's the truth. You would let them all die, to keep her.",
       effects: [], hidden: [{ flag: 'do_it_again' }, { inc: 'bond' }],
@@ -442,14 +452,14 @@ decision({
 decision({
   id: 'liora_sorry', kind: 'story', title: 'She called your father a murderer', scene: 'hall', speaker: 'liora', order: 5, urgent: true,
   trigger: S => revealed(S) && home(S) && !flag(S, 'liora_fire') && !chose(S, 'her_bag') && !!chose(S, 'who_knows') && S.t > seen(S, 'who_knows'),
-  text: `When your mother lay dying, your father wouldn't use the magic fire to save her, and he didn't say why. When your sister Liora was ten, she called him a murderer for it, at dinner. All he said was, "Pass the bread."\nNow she knows the reason: the fire would have killed somebody else. She is standing beside you at the well, and she can't stop shaking. It's too late to say sorry to him. She can only tell you.`,
+  text: S => `When your mother lay dying, your father wouldn't use the magic fire to save her, and he didn't say why. At ten, your sister Liora called him a murderer for it, at dinner. All he said was, "Pass the bread."\n` + (chose(S, 'who_knows') === 'realm' ? `Now she knows why` : `The hermit has told her why`) + `: the fire would have killed somebody else. She is standing beside you at the well, and can't stop shaking. It's too late to say sorry to him. She can only tell you.`,
   options: [
     { id: 'let', label: 'Say that he never told you either', hint: "He let her hate him, and never told her the reason.",
       effects: [], hidden: [{ inc: 'bond' }, { flag: 'forgave_him' }],
       outcome: `"Because we'd have told everybody," says Liora slowly. She thinks about it, about twelve years of dinners. "He must have been so lonely," she says. "The stupid man. The stupid, stupid man." Then she cries, and you hold her until it's over.` },
     { id: 'knew', label: 'Say that he knew she loved him', hint: "You don't know if that's true. She needs to hear it.",
       effects: [{ commons: 2,
-      why: "She brought bread to every house in the poorest street." }], hidden: [{ inc: 'bond' }],
+      why: "Nobody in that street went to bed hungry that night." }], hidden: [{ inc: 'bond' }],
       outcome: `"He did not," says Liora. She blows her nose on your sleeve. "But that's kind. You're a terrible liar. It's the nicest thing about you." That evening she takes bread to every house in the poorest street, and she makes them all pass it.` },
     { id: 'stay', label: 'Say nothing, and stay with her', hint: "Your council is waiting for you upstairs.",
       effects: [{ loyalty: -2, seat: 'all',
@@ -458,19 +468,18 @@ decision({
   ], speakerName: 'Liora, your sister',
 });
 // what it was that you wanted, on the day that Skelby paid for: one word, as he will hear it
-const GOT = { thin_harvest: 'Barley', bless: 'Barley', first_council: 'A warm evening', mend: 'Other people\'s lives', kindle: 'A fire', forge: 'Swords', recruit: 'Swords', emberguard: 'Swords', calm: 'A quiet town',
-  farsight: 'A look at the map', ward: 'A wall', wardstone: 'A wall', high: 'A battle', battle: 'A battle' };
-const paid = S => emberLog(S).filter(e => e.t <= (seen(S, 'quiet_village') > 0 ? seen(S, 'quiet_village') : S.t)).pop() || null;
+const GOT = { thin_harvest: 'Barley', bless: 'Barley', mend: 'Other people\'s lives', forge: 'A season of building', recruit: 'Soldiers', calm: 'One quiet evening',
+  farsight: 'A look at my enemies', ward: 'A year without the mist', high: 'A battle', battle: 'A battle', mist: 'A battle', strike_w: 'Light', tanners_fever: 'Other people\'s lives', rain_seller: 'Rain', wolf_winter: 'Sheep', first_snow: 'A warm street' };
 decision({
-  id: 'what_did_you_get', kind: 'story', title: 'The last man from Skelby', scene: 'hall', speaker: 'petitioner', speakerName: 'A man from Skelby', order: 34,
+  id: 'what_did_you_get', kind: 'story', outside: true, title: 'The last man from Skelby', scene: 'hall', speaker: 'petitioner', speakerName: 'A man from Skelby', order: 34,
   trigger: S => !!flag(S, 'told_realm') && S.t <= 31 && S.t > Math.max(seen(S, 'who_knows'), seen(S, 'it_gets_out')),
   text: `You have told your people that the magic fire takes a life for every miracle. In the village of Skelby it took fourteen in one night, while they were sitting at supper. One man was away. Now he has walked into your hall, with his hat on.\n"I had four people at that table," he shouts. "You told us what the fire does. You never said what you wanted it for. So what did you get for my four?"`,
   options: [
-    { id: 'tell', label: 'Tell him what you got for them', hint: "You know it. You have looked up the day.",
+    { id: 'tell', label: 'Tell him what you got for them', hint: S => (flag(S, 'liora_fire') ? `It was the day your sister woke up.` : skelby(S) ? `It was the day you ${deed(skelby(S))}.` : `It was the great healing day in Sarn, and not your fire.`),
       effects: [{ honor: 4,
       why: "You answered him, in front of the whole hall." }], hidden: [{ flag: 'told_skelby' }],
       outcome: S => {
-      const l = paid(S);
+      const l = skelby(S);
       if (flag(S, 'liora_fire') && home(S)) return `"Her," you say. He walks up to your sister and looks at her for a long time, from head to foot. She lets him. "What's your name?" Liora asks him. "You don't get that," he says. "You've had enough from me."`;
       if (flag(S, 'liora_fire')) return `"My sister was dying," you say. He asks if she is well now, and you say that she is. He had walked for three days so that he could hate your answer. "Good," he says. "Good. Well." He takes off his hat, and doesn't know where to go.`;
       if (l && GOT[l.why]) return `"${GOT[l.why]}," you say. He waits for more. The whole hall is waiting for more, but there isn't any. "${GOT[l.why]}," says the man. He says it again at the door, to your guard, as if the guard could explain it.`;
@@ -505,25 +514,34 @@ decision({
       effects: [{ loyalty: 15, seat: 'warden',
       why: "You trusted her with the fire, after everything." }, { keepers: -4,
       why: "They aren't allowed near their own fire any more." }], hidden: [{ flag: 'thessaly_keeps' }],
-      outcome: `She puts a chair at the top of the stairs and sits there, with a stick across her knees. It's a small stick. The priests complain that she won't let them pass. In the whole first month only one person really tries to. It's you.`,
+      outcome: S => (chose(S, 'the_stair') === 'wall' ? `She puts a chair in front of the wall that you built across the stairs, and sits there with a stick. It's a small stick. The priests complain that nobody can get to the fire any more. In the whole first month only one person brings a hammer. It's you.`
+        : `She puts a chair at the top of the stairs and sits there, with a stick across her knees. It's a small stick. The priests complain that she won't let them pass. In the whole first month only one person really tries to. It's you.`),
       council: { whisperer: ["Nobody will get past her. The priests will take it badly.", "She has never said no to anybody who was sick. She'll let the first one through.", "She knows now what a yes costs. She turned away even you."] } },
     { id: 'stair', label: 'Let her go down to the fire', hint: "She wants to give it her own life. She won't come back.",
       effects: [{ honor: -4,
-      why: "She was sixty-four and in despair, and you let her go." }], hidden: [{ flag: 'thessaly_burned' }, { do: 'seat_falls', seat: 'warden', fate: 'dead' }],
-      outcome: `She kisses you on the forehead, hard. Then she leaves her shoes on the top step and goes down the stairs to the fire. For a whole season after that, nobody north of the river freezes to death. Not one.` },
+      why: "She was old and in despair, and you let her go." }], hidden: [{ flag: 'thessaly_burned' }, { do: 'seat_falls', seat: 'warden', fate: 'dead' }],
+      outcome: S => `She kisses you on the forehead, hard. ` + (chose(S, 'the_stair') === 'wall' ? `Two masons take some stones out of the wall that you built. She leaves her shoes beside the gap, and goes down the stairs to the fire.` : `Then she leaves her shoes on the top step and goes down the stairs to the fire.`) + ` For a whole season after that, nobody north of the river freezes to death. Not one.` },
   ],
 });
+// "She is to let nobody use it. Not even you." Whoever goes down to the fire after that has gone past her. Said once.
+const AFAR = ['battle', 'mist', 'recruit', 'wardstone', 'emberguard'];      // these don't go down the stairs
+on('ember', (S, x, ev) => {
+  if (!flag(S, 'thessaly_keeps') || flag(S, 'went_past_her') || who(S, 'warden') !== 'thessaly' || AFAR.indexOf(x.why) >= 0) return;
+  S.flags.went_past_her = true;
+  applyEffect(S, { loyalty: -15, seat: 'warden' }, {}, ev);
+  say(ev, 'You had told Mother Thessaly to let nobody near the fire, not even you. She was sitting at the top of the stairs. You went past her.', 'bad');
+});
 decision({
-  id: 'warm_house', kind: 'story', title: 'The hall that is on no map', scene: 'forest', speaker: 'hollin', order: 35, long: true,
+  id: 'warm_house', kind: 'story', outside: true, title: 'The hall that is on no map', scene: 'forest', speaker: 'hollin', order: 35, long: true,
   trigger: S => S.t >= 13 && (rel(S, 'hollin') >= 50 || status(S, 'hollin') === 'ally' || status(S, 'hollin') === 'vassal') && !!status(S, 'hollin') && S.t >= seen(S, 'road_people') + 2,
   text: S => `Thane Rowan, lord of the forest people, has brought you to a ` + (flag(S, 'rowan_asked') ? `hall deep in the woods, as he once brought your father` : `secret hall, deep in the woods`) + `. Six ordinary fires are burning. Thirty people sit there, as cold as stone. They had the red sleep, and got up and walked north. Rowan's people fetched them back.\nBeside each of them sits somebody who talks to them, day and night. "Ten years," says Rowan. "That one hummed last week." Everybody goes quiet, to listen. She is humming. There is no magic in it, only time.`,
   options: [
     { id: 'wood', label: 'Send him wood and helpers', hint: "It takes years. Most of the work is talking.",
       effects: [{ mat: -30 }, { rel: 12, house: 'hollin',
       why: "Nobody had ever offered to help him with it before." }], hidden: [{ flag: 'warm_house' }],
-      outcome: S => (flag(S, 'liora_bark') ? `"And your tea?" you ask. His healer had given your sister tea made of bark. "Does nothing," says Rowan. "The helpers like to have something to do." He takes your wood. By spring two of the cold ones are humming, and they can't agree on the tune.`
-      : `You send two hundred loads of oak, and fifty volunteers, who have been told to bring only stories. Most of them bring their knitting too. By spring two of the cold ones are humming, and they can't agree on the tune.`),
-      council: { chancellor: ["It's a lot of wood for thirty people. But the forest people will never forget it.", "With enough help he'll have all thirty on their feet by spring.", "After ten years one of them had started to hum. By spring there were two."] } },
+      outcome: S => (flag(S, 'liora_bark') ? `"And your tea?" you ask. His healer had given your sister tea made of bark. "Does nothing," says Rowan. "The helpers like to have something to do." He takes your wood. A few months later two of the cold ones are humming, and they can't agree on the tune.`
+      : `You send two hundred loads of oak, and fifty volunteers, who have been told to bring only stories. Most of them bring their knitting too. A few months later two of the cold ones are humming, and they can't agree on the tune.`),
+      council: { chancellor: ["It's a lot of wood for thirty people. But the forest people will never forget it.", "With enough help he'll have all thirty on their feet in a few months.", "After ten years one of them had started to hum. Now there are two."] } },
     { id: 'bring', label: 'Ask to bring your own sick here', hint: "There are people like these in your kingdom too.",
       effects: [{ commons: 5,
       why: "Now your capital has a hall like that, and somebody always sits up." }], hidden: [{ flag: 'warm_house' }],
@@ -542,7 +560,7 @@ decision({
   id: 'cut_page', kind: 'story', title: 'The page that was cut out', scene: 'crypt', speaker: 'petitioner', speakerName: 'Brother Ansel, a young priest', order: 15, patient: 25,
   // he speaks of the longest night, and may go out into it; and nobody asks for the warden's keys after that (new_warden in council.js)
   trigger: S => revealed(S) && winter(S) && !!chose(S, 'what_now') && S.t >= seen(S, 'what_now') + 3 && (!!who(S, 'warden') || !!chose(S, 'new_warden')),
-  text: `Brother Ansel, the young priest who looks after your books, has found a page that was cut from the oldest one. "On the longest night the king gives away his coat and shoes," he reads, "and goes out into the snow. Then the cold takes him, and nobody else."\nThe longest night is this week, and Ansel has already taken off his shoes. "It says a king," he tells you. "I don't think that it has to be one."`,
+  text: S => `Brother Ansel, ` + (who(S, 'warden') === 'ansel' ? `the young priest who tends your fire,` : `the young priest who looks after your books,`) + ` has found a page that somebody cut out of your oldest book. "On the longest night the king gives away his coat and shoes," he reads, "and goes out into the snow. Then the cold takes him, and nobody else."\nThe longest night is this week, and Ansel has already taken off his shoes. "It says a king," he tells you. "I don't think that it has to be one."`,
   options: [
     { id: 'faces', label: 'Make him put his shoes back on', hint: "He is twenty. You won't buy a quiet night with his life.",
       effects: [{ honor: 3,
@@ -552,7 +570,7 @@ decision({
       effects: [{ rel: -4, house: 'sarn',
       why: "They don't like questions about their first saint." }], hidden: [{ flag: 'knows_bargain' }, { flag: 'knows_oriel' }],
       outcome: `"Saint Oriel, the first Luminary of Sarn," says Ansel. "It's the mark of his knife. We have the knife, in a gold box. I dust it." He has one shoe back on. "The kings went out and died," he says slowly. "He stayed at home, and lived to be ninety."`,
-      council: { whisperer: ["If it leads to somebody holy, we'll have made an enemy there.", "It was hundreds of years ago. Nobody will mind if you ask.", "It was the first Luminary of Sarn, and the holy city still prays to him."] } },
+      council: { whisperer: ["If it leads to somebody holy, we'll have made an enemy there.", "It was hundreds of years ago. Nobody will mind if you ask.", "The man has been dead for hundreds of years, but the holy city still prays to him."] } },
     { id: 'let', label: 'Let him go out into the snow', hint: "He offers his own life. That night nobody else would freeze.",
       effects: [{ commons: 6,
       why: "Not one of them lost anybody that night." }, { honor: -7,
@@ -564,7 +582,7 @@ decision({
       why: "The older priests were afraid that somebody would read it out." }, { dread: 3,
       why: "Ansel told the other priests what you had done with it." }], hidden: [{ flag: 'knows_bargain' }, { flag: 'burned_page' }],
       outcome: `It burns up like a dry leaf. "I know it by heart, {grace}," says Ansel. "I'm sorry. I read everything twice." He puts his shoes back on and ties them. Then he makes you a very deep bow, the way people do before a long journey.`,
-      council: { whisperer: ["You can burn the page. The boy has read it, and he doesn't forget things.", "When it's gone, it's gone. In a year nobody will remember that it was there.", "He knew every word of it by heart."] } },
+      council: { whisperer: ["You can burn the page. The boy has read it, and he doesn't forget things.", "When it's gone, it's gone. In a year nobody will remember that it was there.", "Ansel knew every word of it by heart. And he is a priest. He tells people things."] } },
   ],
 });
 // he knew it by heart
@@ -572,7 +590,7 @@ decision({
   id: 'by_heart', kind: 'story', title: 'Brother Ansel gave away his coat', scene: 'snow', speaker: 'petitioner', speakerName: 'The night porter', order: 4, urgent: true,
   cause: 'Because you burned the page.',
   trigger: S => !!flag(S, 'burned_page') && winter(S) && S.t > seen(S, 'cut_page'),
-  text: `Last night was the coldest that anybody can remember, and only one person froze to death: Brother Ansel, the young priest who looked after your books. He had given away his coat and boots, and walked out into the snow.\nYou had burned the old page that says how one life, freely given, can keep the cold from everybody else. He knew it by heart. Now they have carried him in, and people are asking you why he died.`,
+  text: S => `Last night was the coldest that anybody can remember, and only one person froze to death: Brother Ansel, the young priest who ` + (who(S, 'warden') === 'ansel' ? `tended your fire` : `looked after your books`) + `. He had given away his coat and boots, and walked out into the snow.\nYou had burned the old page that says how one life, freely given, can keep the cold from everybody else. He knew it by heart. Now they have carried him in, and people are asking you why he died.`,
   options: [
     { id: 'kings', label: 'Bury him among the kings', hint: "The first kings died the same way. There is one place left.",
       effects: [{ gold: -15 }, { honor: 4,
@@ -594,19 +612,21 @@ decision({
 // ---------------------------------------------------------------------------------- the ninth night
 // Company and an ordinary fire are the right thing to do, and sometimes they are not enough. One Ember would be.
 const wickHere = S => flag(S, 'wick') !== 'lost';
+// what soup and company have done for others before him
+const worked = S => { const no = chose(S, 'the_stair') === 'soup', yes = flag(S, 'buckle_warm') ? `Buckle, her cold kitchen man` : flag(S, 'liora_nursed') || flag(S, 'liora_bark') ? `your sister Liora` : ``; return yes ? `That worked for ${yes}` + (no ? `, but not for the boy from your stairs. ` : `. `) : no ? `It wasn't enough for the boy from your stairs. ` : ``; };
 decision({
   id: 'twelve_nights', kind: 'story', title: "The kitchen boy won't wake up", scene: 'kitchen', speaker: 'petitioner', speakerName: 'Cook', order: 7, urgent: true, long: true,
   trigger: S => revealed(S) && S.t >= 21 && S.t <= 27 && (winter(S) || S.t % 4 === 2) && !!chose(S, 'who_knows') && S.t > seen(S, 'who_knows'),
   text: S => `Wick, the kitchen boy, has the red sleep. He is twelve. Cook has sat with him for nine nights, with soup and stories. ` +
-    (chose(S, 'the_stair') === 'soup' ? `Soup and company weren't enough for the boy from your stairs. ` : ``) + (flag(S, 'buckle_warm') ? `They brought Buckle back, her cold kitchen man. ` : flag(S, 'liora_nursed') || flag(S, 'liora_bark') ? `They brought your sister back. ` : ``) +
-    `But Wick isn't getting any warmer. Tomorrow night he will get up and walk away north.\nBehind the next door is the magic fire. It could wake him in a minute, and a stranger would freeze to death for it. Cook knows that. She has turned her chair away from that door.`,
+    worked(S) +
+    `But Wick isn't getting any warmer. Tomorrow night he will get up and walk away north.\nBehind the next door is the magic fire. It could wake him in a minute, and a stranger would freeze to death for it. ` + (realmKnows(S) ? `Cook knows that.` : `Tonight you have told Cook.`) + ` She has turned her chair away from that door.`,
   options: [
     { id: 'one', label: 'Use the magic fire, just once', hint: S => ((S.oaths || []).some(o => o.id === 'cold_crown' && o.status === 'open') ? "You swore that you would never use it again. He would live." : "He would live. Somebody else would die, and you won't know who."),
       effects: [{ ember: -1 }], hidden: [{ flag: 'wick', v: 'woke' }, { later: 'the_ladder', in: 1 }],
       outcome: `He sits up in the middle of Cook's story about the goose, and wants to know what happened to the dog. There is no dog in the story. Cook goes into the pantry and shuts the door. You can hear her in there, crying for joy.` },
     { id: 'sit', label: 'Sit with him on the tenth night', hint: "It may not save him. But he shouldn't be alone when he goes.",
       effects: [{ lords: -2,
-      why: "You left them sitting at supper, for a kitchen boy." }, { commons: 4,
+      why: "They had waited for you at supper that night." }, { commons: 4,
       why: "You sat up all night with a kitchen boy." }], hidden: [{ flag: 'wick', v: 'lost' }, { flag: 'buckle_gone', if: S => !!flag(S, 'buckle_warm') }],
       outcome: S => `You tell him the story about the goose, with all the voices. In the middle of it he gets up, and walks past you in his nightshirt. ` +
       (flag(S, 'buckle_warm') ? `Buckle takes the good coat down from its hook and goes after him.` : `You go with him as far as the north gate. You are still telling it, because he hasn't heard the end.`) },
@@ -623,12 +643,12 @@ decision({
     (flag(S, 'lamp') || flag(S, 'lamp_gate')
       ? `Old Pask, who lit your lamp every winter night, was found at the top of his ladder, with the oil can in his hand. His cheeks were red, and he was frozen hard.`
       : `Old Pask, who used to light the lamp in your north window, was found on his bed, with that lamp in his lap. His cheeks were red, and he was frozen hard.`) +
-    `\n` + (flag(S, 'lamp') || flag(S, 'lamp_gate') ? `It was the coldest place in the castle.` : `His room was the coldest in the castle.`) + ` "He never said a word," says Cook. It's getting dark, and nobody has lit the lamp. Wick doesn't know yet.`,
+    `\n` + (flag(S, 'lamp') || flag(S, 'lamp_gate') ? `It was the coldest place in the castle.` : `His room was the coldest in the castle.`) + ` "He never said a word," says Cook. It's getting dark` + (lampLit(S) ? `, and nobody has lit the lamp` : ``) + `. Wick doesn't know yet.`,
   options: [
-    { id: 'light', label: 'Light the lamp yourself', hint: "He did it for twelve years. Tonight there is nobody else.",
+    { id: 'light', label: 'Light the lamp yourself', hint: S => (lampLit(S) ? `He did it for twelve years. Tonight there is nobody else.` : `He did it for twelve years, until you had it taken down.`),
       effects: [{ honor: 2,
       why: "You did his work for him, on the night after he died." }], hidden: [{ flag: 'pask_cold' }, { flag: 'lamp', if: S => !flag(S, 'lamp_gate') }],
-      outcome: `He had already cut the wick for tonight. You stand at the top of the ladder, hold on with one hand, and look out at the last hill. You can't see anybody there. You wave all the same. Cook says that he always did.` },
+      outcome: S => (lampLit(S) ? `He had already cut the wick for tonight. You stand at the top of the ladder, hold on with one hand, and look out at the last hill.` : `He had gone on cleaning it every evening, in case you changed your mind. You hang it in the north window again, light it, and look out at the last hill.`) + ` You can't see anybody there. You wave all the same. Cook says that he always did.` },
     { id: 'wick', label: 'Tell Wick who died for him', hint: "He is twelve. He has a right to know, and it will hurt him.",
       effects: [], hidden: [{ flag: 'pask_cold' }, { flag: 'wick_knows' }, { flag: 'lamp', if: S => !flag(S, 'lamp_gate') }],
       outcome: `He asks how old Pask was. You tell him, and he does the sum out loud: Pask's years on one side, and his own on the other. After that it's Wick who goes up with the ladder every night. He won't let anybody hold it for him.` },
@@ -659,7 +679,7 @@ decision({
       effects: [{ do: 'ready', k: 'walls', n: 6, why: "The guards on the wall have seen how calm you are." }], hidden: [{ flag: 'last_stable' }],
       outcome: S => (flag(S, 'buckle') && !flag(S, 'buckle_gone') ? `Buckle from the kitchen has brought three bowls of soup, as if he had known that you would come. Nobody says much. When you get up, the hermit says, "Thank you for the stable." He says it very politely, like a guest who is leaving in the morning.`
       : `The hermit moves over in the straw, and you sit with your backs against the same warm horse. Nobody says much. When you get up he says, "Thank you for the stable." He says it very politely, like a guest who is leaving in the morning.`) },
-    { id: 'father', label: "Go to your father's room", hint: "Nobody has sat in his chair since he died.",
+    { id: 'father', label: "Go to your father's room", hint: "From his chair you can see the north window.",
       effects: [{ honor: 3,
       why: "For one evening you sat where he had sat, and you understood him." }], hidden: [{ flag: 'last_father' }],
       outcome: S => `You sit down in his chair and look up. From here he could see the whole corridor, and the door of the room where you slept as a child. Behind it, exactly in the middle, is the north window.` +
@@ -670,6 +690,7 @@ decision({
 // ---------------------------------------------------------------------------------- who is on the wall
 wall({ who: 'Buckle', when: S => !!flag(S, 'buckle_warm') && !flag(S, 'buckle_gone'), text: "Buckle, who once stood silent at your gate, is filling the soup pot. He'll take it out to the cold ones." });
 wall({ who: 'Buckle', when: S => !!flag(S, 'buckle_out'), text: "You sent Buckle out into the cold. Cook has put a clean ladle outside the gate for him. Nobody dares touch it." });
+wall({ who: 'Buckle', when: S => !!flag(S, 'buckle_sarn'), text: "Buckle, whom you gave to the priests, is back with Cook. For years they have tried to warm people like him." });
 wall({ who: 'Cook', when: S => chose(S, 'walker_weeps') !== null, text: "Cook is up here with a pot of soup. Everybody says that they aren't hungry, and everybody eats." });
 wall({ who: 'The sergeant', when: S => !!flag(S, 'watched') && flag(S, 'stand') === 'lastlight' && !chose(S, 'two_hundred'), text: "A boy has brought the watch book from Lastlight. The sergeant stayed there. His last line says: 'Everyone came.'" });
 wall({ who: 'The sergeant', when: S => !!flag(S, 'watched') && flag(S, 'stand') !== 'lastlight', text: "The old sergeant from Lastlight has brought the watch book. Tonight's line is still empty. He says that you should write it." });
@@ -678,7 +699,7 @@ wall({ who: 'Wick', when: S => chose(S, 'the_ladder') === 'wick', text: "Wick, t
 wall({ who: 'Pask', when: S => !!flag(S, 'lamp') && !flag(S, 'pask_cold'), text: "Old Pask goes by with his ladder and his oil. War or no war, he says, the lamp has to be lit." });
 wall({ who: 'Thessaly', when: S => !!flag(S, 'thessaly_healer'), text: "Mother Thessaly has made up sixty clean beds for the wounded. She tells everybody that they had better stay empty." });
 wall({ who: 'The lads', when: S => !!flag(S, 'walkers_shot'), text: "The archers who shot the eleven barefoot people are standing together. They haven't brought many arrows. They have brought blankets." });
-wall({ who: 'The gate', when: S => !!flag(S, 'walkers_let_go'), text: "Eleven barefoot people once went out through the north gate, and shut it behind them. Tonight it is barred." });
+wall({ who: 'The gate', when: S => !!flag(S, 'walkers_let_go'), text: "Eleven barefoot people once walked through Lastlight, and shut the gate behind them. Tonight your own gate is barred." });
 wall({ who: 'The bowman', when: S => !!flag(S, 'told_lad_truth'), text: "The archer who knew a dead man by his ears has brought no arrows, only a list of names from his village." });
 wall({ who: 'Prue', when: S => !!flag(S, 'prue_knows'), text: "Prue, the girl who tends the fire, is spreading ash on the icy steps, so that nobody slips." });
 wall({ who: 'Prue', when: S => !!flag(S, 'prue_praised'), text: "Prue, the girl who tends the fire, is sitting up with it. She still believes that only she pays for it." });

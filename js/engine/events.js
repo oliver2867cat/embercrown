@@ -4,7 +4,7 @@ import { seasonName, yearOf } from './core.js';
 import { shuffle } from './rng.js';
 import { PROVINCES } from './data/provinces.js';
 import { HOUSE, leaderOf } from './data/houses.js';
-import { seatName } from './data/people.js';
+import { seatName, calledRight } from './data/people.js';
 
 export const DECISIONS = Object.create(null);
 
@@ -39,12 +39,12 @@ export function wallLines(S, n) {
 export function fmt(S, ctx, text, names) {
   if (typeof text === 'function') text = text(S, ctx || {});
   if (typeof text !== 'string') return '';
-  const n = names || NAMES;
-  return text.replace(/\{(\w+)\}/g, (m, k, at) => {
+  const n = names || NAMES, said = calledRight(S, text);
+  return said.replace(/\{(\w+)\}/g, (m, k, at) => {
     const v = n[k] ? n[k](S, ctx || {}) : undefined;
     if (v === undefined || v === null || v === '') return m;
     const w = String(v);
-    return SENTENCE_START.test(text.slice(0, at)) ? w.charAt(0).toUpperCase() + w.slice(1) : w;
+    return SENTENCE_START.test(said.slice(0, at)) ? w.charAt(0).toUpperCase() + w.slice(1) : w;
   });
 }
 // true when what follows begins a sentence: the start of the text, or after . ! ? and a space, with or without an opening quote

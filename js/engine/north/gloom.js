@@ -58,6 +58,8 @@ function missing(S, p, more) {
   const x = S.prov[p], b = x.build && x.build.left <= 1 ? x.build : null, soon = !b ? 0 : b.fort ? NORTH.fort : b.b === 'watchtower' ? NORTH.tower + (done(S, 'ashwatch') ? NORTH.towerWatch : 0) : 0;
   return (x.gloom || 0) + gathers(S, p, deadNear(S, p), realmBurn(S).total + reckon(S, S.harvest).draw + (more || 0)) - resistance(S, p) - soon;
 }
+// what you are building there will be ready in time, and keeps it out
+export const builtInTime = (S, p) => missing(S, p) < 0;
 // How many companies more could stand at p when this season ends, up to `need`: those that can march there, and those that can be raised today:
 // (next) in the towns next door, before they march, and on the spot, where whoever has marched in takes them too. Everything is paid for, on a copy.
 function reach(S, p, need, next) {

@@ -105,7 +105,7 @@ export function dangers(S) {
     if (fatal) add('gold', true, 'The treasury is ' + R.hole + ' gold short for this season, and the bank will not carry you again. Find the gold before the season ends, or it takes the crown.', 'gold');
     else add('gold', false, 'The treasury will come up ' + R.hole + ' gold short this season. Sell something, or send a company home.', 'gold');
   }
-  for (const h of R.unpaid) add('dues', false, 'There is not enough gold to pay ' + HOUSE[h].name + ' what you promised. They will take it badly.', 'gold');
+  for (const h of R.unpaid) add('dues', false, 'When this season ends, there will not be enough gold left to pay ' + HOUSE[h].name + ' what you promised. They will take it badly.', 'gold');
   if (fair.bought && !R.short) add('bread', false, 'The stores are ' + fair.bought + ' grain short for this season. Your clerks will buy it dear, for ' + fair.bill + ' gold.' + (S.stats.dearBread ? '' : ' More fields, or the Exchange in good time, would cost less.'), 'grain');
   if (R.short) {
     const n = Math.round(R.short * R.need), gain = R.short >= ECON.famine[1] ? 2 : R.short >= ECON.famine[0] ? 1 : 0;
@@ -118,22 +118,22 @@ export function dangers(S) {
   for (const k of ESTATES) if (S.strain[k] > 0 && S.estates[k] < D.breakAt) add(k, true, RISE[k], k);
   if (bankCallDue(Object.assign({}, S, { t: S.t + 1 }))) {
     const owed = S.debt.owed + fair.loan + (fair.hole ? up(fair.hole * (1 + DEBT.arrearsPenalty)) : 0), n = bankCallAmount({ debt: { owed } }), have = Math.max(0, Math.round(ledger(S).gold.have));      // with what this season will add to it, after the ranks are filled: the sum in the account
-    add('bank', false, 'Next season the bank will ask for ' + n + ' gold of what you owe it. ' + (have >= n ? 'If nothing changes, you will have ' + have + '.' : 'If nothing changes, you will have only ' + have + '. You could refuse' + (status(S, 'merrow') === 'war' ? '.' : ', or bargain.')), 'gold');
+    add('bank', false, 'Next season the bank will ask for half of what you owe it, about ' + n + ' gold. ' + (have >= n ? 'If nothing changes, there will be ' + have + ' gold in your treasury by then.' : 'If nothing changes, there will be only ' + have + ' gold in your treasury. You could refuse' + (status(S, 'merrow') === 'war' ? '.' : ', or bargain.')), 'gold');
     out[out.length - 1].n = n;
   }
-  if ((S.armies || []).some(a => a.owner !== 'player' && a.siege && a.at === 'cinderfell')) add('siege', true, 'Cinderfell is under siege. Drive them off, or you lose the hall, and the crown with it.', 'fort', 'cinderfell');
+  if ((S.armies || []).some(a => a.owner !== 'player' && a.siege && a.at === 'cinderfell')) add('siege', true, 'Cinderfell, your capital, is under siege. Drive them off, or you lose the hall, and the crown with it.', 'fort', 'cinderfell');
   for (const id of heldIds(S)) if (S.prov[id].rage > 0) { add('revolt', false, 'One more season like this and there will be open revolt. Send a company, or lighten the law.', 'unrest', id); break; }
   emit('dangers', S, { out });
   return out.sort((a, b) => b.fatal - a.fatal || b.bad - a.bad);
 }
 
 // ---------------------------------------------------------------------------------------- step 950: the dawn report
-const WEIGHT = { bad: 1, warn: 2, oath: 3, good: 4, neutral: 5 };
+const WEIGHT = { first: 0.5, bad: 1, warn: 2, oath: 3, good: 4, neutral: 5 };
 export const REPORT_LINES = 8;
 const GENERAL = [NORTH_SAY.never, ' ' + NORTH_SAY.remedy.none, ' ' + NORTH_SAY.remedy.ward, ' Nobody has signed anything.'];
 step(950, 'report', (S, ev) => {
   const lines = dangers(S).filter(d => !d.fresh).map(d => ({ text: d.text, more: d.brief, tone: d.bad ? 'bad' : 'warn', icon: d.icon, w: d.fatal ? 0 : d.bad ? WEIGHT.bad : WEIGHT.warn })), seen = {};
-  for (const e of ev) if (e.t === 'report' && !(e.p && S.prov[e.p].owner !== 'player')) lines.push({ text: e.text, more: e.more, tone: e.tone, icon: e.icon, w: WEIGHT[e.tone] || 5 });
+  for (const e of ev) if (e.t === 'report' && !(e.p && S.prov[e.p].owner !== 'player')) lines.push({ text: e.text, more: e.more, tone: e.tone, icon: e.icon, w: e.first ? WEIGHT.first : WEIGHT[e.tone] || 5 });
   const best = lines.map((l, i) => ({ l, i })).filter(x => !seen[x.l.text] && (seen[x.l.text] = true)).sort((a, b) => a.l.w - b.l.w || a.i - b.i)
     .slice(0, REPORT_LINES).map(x => Object.assign({ text: x.l.text, tone: x.l.tone, icon: x.l.icon }, x.l.more ? { more: x.l.more } : {}));
   // what is true of all of them is said with the first

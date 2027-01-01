@@ -24,7 +24,7 @@ import { expected, verdicts, proven } from './forecasts.js';
 import { watchOaths, OATHS } from './oaths.js';
 import { blest } from './ledger.js';
 import { borrow, lendFor } from './economy.js';
-import { hostIn, shutIn } from './data/storylib.js';
+import { hostIn, shutIn, threatened } from './data/storylib.js';
 import { percentWord } from './data/odds.js';
 
 export const ROOM = { beats: 2, quiet: 3, clue: 1, house: 1, few: 3, all: 4, omenEvery: 3, crisisEvery: 4 };
@@ -34,6 +34,8 @@ const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
 // Content is written by many hands and an old save can be odd: a question that stumbles counts as "no".
 const ask = (f, S, ctx, instead) => { try { return f(S, ctx); } catch (e) { return instead; } };
 const words = (S, ctx, x) => { try { return fmt(S, ctx, x); } catch (e) { return ''; } };
+// the signs of a card's effects, with the names in their reasons filled in as in any other text of the card
+const signsOf = (S, list, ctx, told) => describeEffects(S, list, ctx, told).map(c => (/\{\w+\}/.test(c.why || '') ? Object.assign({}, c, { why: words(S, ctx, c.why) }) : c));
 const actOf = S => S.flags.act || 1;
 const inAct = (S, d) => !d.act || d.act.indexOf(actOf(S)) >= 0;
 
@@ -71,7 +73,7 @@ on('raise', (S, x) => {
 });
 
 // ---------------------------------------------------------------------------------------- the season's court
-const pool = (S, kind) => Object.keys(DECISIONS).map(id => DECISIONS[id]).filter(d => d.kind === kind && !d.trigger && d.fired !== 'engine' && inAct(S, d) && rested(S, d) && (!d.when || ask(d.when, S, {}, false)));
+const pool = (S, kind) => Object.keys(DECISIONS).map(id => DECISIONS[id]).filter(d => d.kind === kind && !d.trigger && d.fired !== 'engine' && inAct(S, d) && rested(S, d) && !noRoad(S, d.id) && (!d.when || ask(d.when, S, {}, false)));
 function draw(S, kind, n) {
   const from = pool(S, kind);
   while (n > 0 && from.length) {
@@ -79,8 +81,9 @@ function draw(S, kind, n) {
     from.splice(from.indexOf(d), 1);
     const m = arrive(S, d.id, {}), h = m && guest(S, m);
     if (!m) continue;
-    // one envoy of a house at a time: two on the same day look like a queue
-    if (h && S.court.some(x => x !== m && guest(S, x) === h)) { S.court.splice(S.court.indexOf(m), 1); if (m.was === undefined) delete S.seenEv[d.id]; else S.seenEv[d.id] = m.was; continue; }
+    // nobody comes with ordinary business from a town that waits for the mist or has an enemy round it,
+    // and one envoy of a house at a time: two on the same day look like a queue
+    if ((kind !== 'crisis' && m.ctx.p && threatened(S, m.ctx.p)) || (h && S.court.some(x => x !== m && guest(S, x) === h))) { S.court.splice(S.court.indexOf(m), 1); if (m.was === undefined) delete S.seenEv[d.id]; else S.seenEv[d.id] = m.was; continue; }
     n -= 1;
   }
 }
@@ -88,9 +91,13 @@ function draw(S, kind, n) {
 function guest(S, m) { const d = DECISIONS[m.id], who = d ? speakerOf(S, d, m.ctx).id : 'none'; return HOUSE[who] ? who : HOUSE[m.ctx.h] ? m.ctx.h : null; }
 const lastOf = (S, kind) => Object.keys(S.seenEv).reduce((t, id) => (DECISIONS[id] && DECISIONS[id].kind === kind && DECISIONS[id].fired !== 'engine' ? Math.max(t, S.seenEv[id]) : t), -99);
 
+// Some scenes need an open road: whoever comes brings riders or a train of carts, or the ruler rides out. They wait until no enemy lies round the capital.
+// Others take place in one town (at: 'harrowdale'). They wait while the mist is on its way there, or an enemy lies round it.
+const noRoad = (S, id) => { const d = DECISIONS[id] || {}; return (!!d.outside && shutIn(S)) || (!!d.at && threatened(S, d.at)); };
+
 function beats(S) {
   const order = d => (d.order === undefined ? 50 : d.order);
-  const due = Object.keys(DECISIONS).map(id => DECISIONS[id]).filter(d => d.trigger && d.fired !== 'engine' && S.seenEv[d.id] === undefined && inAct(S, d) && ask(d.trigger, S, {}, false))
+  const due = Object.keys(DECISIONS).map(id => DECISIONS[id]).filter(d => d.trigger && d.fired !== 'engine' && S.seenEv[d.id] === undefined && inAct(S, d) && !noRoad(S, d.id) && ask(d.trigger, S, {}, false))
     .sort((a, b) => !!b.first - !!a.first || order(a) - order(b));
   let told = 0, clues = 0, asides = 0;
   for (const d of due) {
@@ -104,8 +111,8 @@ function beats(S) {
 export function holdCourt(S, ev) {
   if (S.over) return;
   for (const c of S.court) S.seenEv[c.id] = S.t;                     // raised while the season was still turning
-  const due = S.queue.filter(q => q.at <= S.t);
-  S.queue = S.queue.filter(q => q.at > S.t);
+  const now = q => q.at <= S.t && !noRoad(S, q.id), due = S.queue.filter(now);
+  S.queue = S.queue.filter(q => !now(q));
   for (const q of due) arrive(S, q.id, q.ctx);
   beats(S);
   if (S.t > 0 && !S.flags.last_season && !shutIn(S) && !S.court.some(c => (DECISIONS[c.id] || {}).alone)) {      // nobody gets in through an enemy's ring
@@ -170,9 +177,11 @@ effect('chronicle', { valid: e => (typeof e.chronicle === 'string' && e.chronicl
 custom('begin_act', { valid: e => ([1, 2, 3].indexOf(e.n) >= 0 ? null : 'there are three acts'), describe: () => null, apply(S, e, ctx, ev) { S.flags.act = e.n; cue(ev, 'act', { n: e.n }); emit('act', S, { n: e.n }, ev); } });
 export const oddsWord = p => percentWord(p * 100);
 export const oddsChip = p => ({ text: oddsWord(p) + (p >= 0.95 ? '' : ' \u00B7 ' + Math.round(p * 100) + '%'), tone: 'neutral', icon: 'dice' });
+// say: what the chance is about, where the sign stands among others ("The vote: unlikely")
+const aboutIt = (what, c) => Object.assign(c, { text: what + ': ' + c.text.charAt(0).toLowerCase() + c.text.slice(1) });
 custom('roll', {
   valid: e => (typeof e.odds === 'number' && e.odds > 0 && e.odds < 1 ? known(e.win) || known(e.lose) : 'odds must lie between 0 and 1'),
-  describe: (S, e) => Object.assign(oddsChip(e.odds), e.why ? { why: e.why + (e.in ? ' You will know ' + (e.in === 1 ? 'next season' : e.in % 4 ? 'in ' + e.in + ' seasons' : e.in === 4 ? 'in a year' : 'in ' + e.in / 4 + ' years') + '.' : '') } : {}),
+  describe: (S, e) => Object.assign(e.say ? aboutIt(e.say, oddsChip(e.odds)) : oddsChip(e.odds), e.why ? { why: e.why + (e.in ? ' You will know ' + (e.in === 1 ? 'next season' : e.in % 4 ? 'in ' + e.in + ' seasons' : e.in === 4 ? 'in a year' : 'in ' + e.in / 4 + ' years') + '.' : '') } : {}),
   apply(S, e, ctx) { follow(S, chance(S, e.odds) ? e.win : e.lose, e.in || 0, ctx); },
 });
 
@@ -289,13 +298,14 @@ export function foresee(S, list, ctx) {
 // a war changes who may still be standing in the hall: nobody asks an enemy for a loan
 on('war', S => { if (S.court && S.court.length) sendHome(S); });
 // ---------------------------------------------------------------------------------------- answering
-// what is said twice is said once: three lines in the ledger are three lines, not three times a line
-const LINE = 'A line in your ledger', OF = ['', '', 'Two', 'Three', 'Four', 'Five'];
+// what is said twice is said once: three new notes are three notes, not three times a note
+const LINE = 'A new note about your father\'s death', OF = ['', '', 'Two', 'Three', 'Four', 'Five'];
 function counted(chips) {
   const n = chips.filter(c => c.text === LINE).length;
   const SUM = /^(.+) ([+-])(\d+)$/, sum = {}, part = c => { const m = c.oath ? null : SUM.exec(c.text); return m ? { k: m[1], n: Number(m[2] + m[3]) } : null; };
   for (const c of chips) { const p = part(c); if (p) sum[p.k] = (sum[p.k] || 0) + p.n; }
-  return chips.filter((c, i) => { const p = part(c); return !(p && !sum[p.k]) && (c.oath || (!chips.some(x => x.oath && x.text === c.text && c.icon === 'oath') && chips.findIndex(x => !x.oath && (p ? (part(x) || {}).k === p.k : x.text === c.text)) === i)); }).map(c => { const p = part(c); return p && sum[p.k] !== p.n ? Object.assign({}, c, { text: p.k + ' ' + (sum[p.k] < 0 ? '-' : '+') + Math.abs(sum[p.k]), tone: c.tone === 'neutral' || !sum[p.k] ? 'neutral' : sum[p.k] > 0 ? 'good' : 'bad' }) : c; }).map(c => (c.text === LINE && n > 1 ? Object.assign({}, c, { text: (OF[n] || String(n)) + ' lines in your ledger' }) : c));
+  return chips.filter((c, i) => { const p = part(c); const again = c.oath && c.icon !== 'oath' && !SUM.test(c.text) && chips.findIndex(x => x.text === c.text) < i;
+    return !(p && !sum[p.k]) && !again && (c.oath || (!chips.some(x => x.oath && x.text === c.text && c.icon === 'oath') && chips.findIndex(x => !x.oath && (p ? (part(x) || {}).k === p.k : x.text === c.text)) === i)); }).map(c => { const p = part(c); return p && sum[p.k] !== p.n ? Object.assign({}, c, { text: p.k + ' ' + (sum[p.k] < 0 ? '-' : '+') + Math.abs(sum[p.k]), tone: c.tone === 'neutral' || !sum[p.k] ? 'neutral' : sum[p.k] > 0 ? 'good' : 'bad' }) : c; }).map(c => (c.text === LINE && n > 1 ? Object.assign({}, c, { text: (OF[n] || String(n)) + ' new notes about your father\'s death' }) : c));
 }
 const option = (d, k) => (d ? d.options.filter(o => o.id === k)[0] : null);
 action('answer', {
@@ -320,7 +330,7 @@ action('answer', {
     // the words are found while the realm is still as it was when the ruler spoke
     const text = words(S, ctx, o.outcome), said = o.said ? words(S, ctx, o.said) : '\u201C' + labels[o.id] + '\u201D';
     const left = {}, shown = settled(S, first(o.effects), ctx, left), unseen = settled(S, o.hidden, ctx, left), more = onItsWay(S, o, ctx);
-    const told = {}, chips = describeEffects(S, shown, ctx, told).concat(unseen.reduce((l, e) => l.concat(describeEffects(S, [e], ctx, told).map(x => Object.assign({ unseen: true }, x))), []));
+    const told = {}, chips = signsOf(S, shown, ctx, told).concat(unseen.reduce((l, e) => l.concat(signsOf(S, [e], ctx, told).map(x => Object.assign({ unseen: true }, x))), []));
     if (loan) chips.push(owing(S, loan.n));
     Object.assign(ctx, { card: c.id, choice: o.id, took: labels[o.id], title });
     S.outcome = { id: c.id, k: o.id, title, scene: sceneOf(S, d, ctx), speaker: who.id, said, text, chips, more, council };
@@ -348,7 +358,7 @@ function speakerOf(S, d, ctx) {
   const id = (typeof d.speaker === 'function' ? ask(() => d.speaker(S, ctx), S, ctx, 'none') : d.speaker) || 'none', p = SEATS.indexOf(id) >= 0 ? holder(S, id) : null;
   const own = d.speakerName ? words(S, ctx, d.speakerName) : '';
   const name = own || (p ? p.name + ', ' + SEAT_TITLE[id] : SEATS.indexOf(id) >= 0 ? cap1(deputy(S, id)) :
-    HOUSE[id] ? cap1(leaderOf(S, id)) : { liora: 'Liora, your sister', ashwalker: 'The Ashwalker', herald: 'A herald' }[id] || '');
+    HOUSE[id] ? cap1(leaderOf(S, id)) : { liora: 'Liora, your sister', ashwalker: 'The hermit', herald: 'A herald' }[id] || '');
   return { id, name };
 }
 // Why this has come: the earlier answer behind it. Nothing for what follows in the same season (the ruler was there), and
@@ -367,10 +377,10 @@ export function matterInfo(S, i) {
   const list = {
     i, id: c.id, kind: d.kind, title: words(S, ctx, d.title), scene: sceneOf(S, d, ctx), speaker: who.id, speakerName: who.name,
     text: words(S, ctx, d.text), urgent: !!c.urgent, cause: causeOf(S, d, ctx),
-    done: gone.length ? { chips: counted(describeEffects(S, gone, ctx)), warn: grave } : null, came: proven(S, d), story: false,
+    done: gone.length ? { chips: counted(signsOf(S, gone, ctx)), warn: grave } : null, came: proven(S, d), story: false,
     options: d.options.map(o => {
       const lend = off[o.id] ? lent(S, o, ctx) : null, B = lend ? withLoan(S, lend.n) : S, shown = settled(B, own(o), ctx, Object.assign({}, left));
-      return { id: o.id, label: words(S, ctx, o.label), hint: o.hint ? words(S, ctx, o.hint) : '', chips: counted(describeEffects(S, off[o.id] && !lend ? own(o) : shown, ctx).concat(lend ? owing(S, lend.n) : [])),
+      return { id: o.id, label: words(S, ctx, o.label), hint: o.hint ? words(S, ctx, o.hint) : '', chips: counted(signsOf(S, off[o.id] && !lend ? own(o) : shown, ctx).concat(lend ? owing(S, lend.n) : [])),
         warn: off[o.id] && !lend ? [] : foresee(B, gone.concat(shown), ctx).filter(w => !grave.some(g => g.text === w.text)), off: off[o.id] || null, lend, more: onItsWay(S, o, ctx), urged: urged[o.id] || [], expects: expects[o.id] || [], story: false };
     }),
   };

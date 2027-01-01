@@ -47,6 +47,9 @@ export const READY = {
   host: { max: 25, text: 'Those who will fight', chip: 'host', icon: 'army' }, folk: { max: 20, text: 'The realm behind you', chip: 'people', icon: 'commons' },
   allies: { max: 15, text: 'Friends', chip: 'friends', icon: 'envoy' },
 };
+// An answer whose line is full helps the next one. The sign says so, or nobody would know why soldiers fill the stores.
+export const FULL = { walls: 'Your walls are as good as they can be', grain: 'Your stores are full', host: 'Your soldiers are as ready as they can be', folk: 'Your people are behind you already', allies: 'Your friends have promised all that they have' };
+export const INSTEAD = { walls: 'the walls', grain: 'the stores', host: 'your soldiers', folk: 'your people', allies: 'your friends' };
 // How it is counted: seasons of bread that fill the line; between which hearts an estate begins to stand with you and does so wholly;
 // how many times their number the host line wants;
 // thousands of people brought south for one point, and the most points they bring; the most points that answers at court can add to a
@@ -72,15 +75,18 @@ export const SAY = {
     // {n}: "three companies of your army", or "two more companies of your army" where some stand already; {g}: what does not count beside them
     men: '{n} there{g} would still keep it out.', guard: ', besides the town\'s own guard,',
     take: 'It would take {n} there to keep it out{g}.', none_: ' None can march there in time', some: ' Only {k} can march there in time', raise: ', but you can raise enough soldiers there now', next: ', but there is time to raise soldiers next door and march them in', fight: ' If it comes, whoever stands there will have to fight.',
-    tower: 'A Watchtower begun there now would still keep it out.', stone: 'A Wardstone there would still keep it out.', ward: 'Ward the Border would still keep it out.',
-    only: 'Nothing you could send there in time will keep it out, but Ward the Border still would.',
+    tower: 'A Watchtower begun there now would still keep it out.', stone: 'A Wardstone there would still keep it out.', ward: 'A miracle would still keep it out: Ward the Border, on the Realm page.',
+    only: 'Nothing you could send there in time will keep it out, but a miracle still would: Ward the Border, on the Realm page. Without it, whoever stands there will have to fight.',
     none: 'Nothing that can be there in time will keep it out by itself. If it comes, whoever stands there will have to fight.',
   },
   never: ' What it has taken has never come back.',
   back: 'The mist did not come into {p}. What you did there has kept it out.',
-  soonHall: 'The mist will come to Cinderfell when this season ends. If your castle falls, your reign is over.',
+  soonHall: 'The mist will come to Cinderfell, your capital, when this season ends. If your castle falls, your reign is over.',
+  stillHall: 'The mist did not get to Cinderfell, your capital, this time. It will try again when this season ends. If your castle falls, your reign is over.',
   fell: 'No word comes out of {p} any more. The mist lies over the roads, and nobody who went to look has come back.',
   fellToo: 'No word comes out of {p} any more, either. The mist has taken it too.',
+  armyAway: '{a} was camped outside {p} when the mist came. Your soldiers ran, and all of them got away. They are in {q} now.',
+  armyGone: '{a} was camped outside {p} when the mist came. Nobody has heard from it since.',
   notYours: 'It was not your town. You don\'t have to do anything.',
   fellFirst: 'No word comes out of {p} any more. The mist has taken the town. A carter got as far as the first houses. He turned around, and he can\'t say why.',
   crowd: 'Families have fled from {p}, and some of them have come to {q}.',
@@ -94,6 +100,6 @@ export const SAY = {
   more: 'The cold ones are on their way. After this season there are {n} more, and then they are here.', next: 'The cold ones are close. After this season there is one more, and then they are here.', last: 'This is the last season. When it ends, the cold ones will be at your walls.',
   firstHeld: 'Lastlight held out. More than half of the cold ones were stopped there. The others are still coming to you.',
   firstLost: 'Lastlight has fallen. Your people fought until they had no more arrows, and they stopped many of the cold ones.',
-  home: 'Lastlight is empty. Its people are standing on your wall tonight, and all of the cold ones are coming here.',
+  home: 'The soldiers of Lastlight are standing on your wall tonight. The village up there has shut its gate, and all of the cold ones are walking past it, to you.',
   none: 'There is nobody at Lastlight to stop the cold ones. All of them are coming here.',
 };

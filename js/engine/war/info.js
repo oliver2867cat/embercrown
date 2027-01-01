@@ -8,7 +8,7 @@ import { NOTE, TRAITS } from '../data/battle-lines.js';
 import { ECON, TAKEN } from '../data/buildings.js';
 import { PROVINCES, SEAT } from '../data/provinces.js';
 import { isMany } from '../data/houses.js';
-import { CHOICES, EMPTY, KNOWN, KNOWN_EMPTY, GRADES, WAR_NUM } from '../data/war.js';
+import { CHOICES, EMPTY, KNOWN, KNOWN_EMPTY, KNOWN_YOURS, YOURS, GRADES, WAR_NUM } from '../data/war.js';
 import { remark } from '../forecasts.js';
 import { finished } from '../battle.js';
 import { STEPS, armyLimits, caps, clerks, done, friendly, goldIncome, grainNeed, heldIds, ledger, lvl, manpowerRegen, mine, unrestTarget, upkeep } from '../ledger.js';
@@ -203,7 +203,7 @@ function summary(S) {
   const who = foeName(S, f.foe || 'rebels'), up = r.units[us].filter(u => u.tierUp && u.src !== null);
   for (const u of up.slice(0, 3)) chips.push(chip(companyName(u.type) + ' are now ' + (GRADES[u.xp] || GRADES[1]), 'good', 'army'));
   if (r.ember[us]) chips.push(chip(r.ember[us] + ' Ember spent', 'neutral', 'ember'));
-  const text = f.kind === 'stand' ? (won ? 'Nobody has got over the wall. Nobody out there is leaving, either.' : 'The gate is down, and they are coming in. They are not hurrying.') : won ? (f.takes ? placeOf(f.at) + ' is yours to deal with.' : f.gates ? 'The field is yours. The walls are not, yet.' : 'The field at ' + where + ' is yours.')
+  const text = f.kind === 'stand' ? (won ? ((B.set.lines || [])[1] > 0 ? 'They have broken the gate, and stopped in the yard. None of them is leaving.' : (B.set.lines || []).some(x => x > 0) ? 'They have got over the wall, and stopped in the streets. None of them is leaving.' : 'Nobody has got over the wall. Nobody out there is leaving, either.') : 'The gate is down, and they are coming in. They are not hurrying.') : won ? (f.takes ? placeOf(f.at) + ' is yours to deal with.' : f.gates ? 'The field is yours. The walls are not, yet.' : 'The field at ' + where + ' is yours.')
     : f.kind === 'defend' && f.gar === 'me' && f.how !== 'raid' ? placeOf(f.at) + ' cannot be held against ' + who + '.' + (beside ? ' ' + cap1(foeName(S, beside.owner)) + ' came for it as well, found another flag over the gate, and turned round.' : '') : f.story ? 'The day belongs to ' + who + '.' : 'Your army must fall back.';
   return {
     kind: 'battle', won, title: r.title, sub: where, text, line: r.line, why: r.why || null, turns: r.turns || [], scene: won ? 'field' : 'burning', chips: chips.concat((B.about && B.about.spoils) || []), losses: lossesOf(r),
@@ -224,12 +224,12 @@ export function aftermathInfo(S) {
   const p = A.p, pr = S.prov[p], from = foeName(S, A.from), only = choicesAt(p);
   const gold = Math.round(12 * pr.pop + 40 * (lvl(pr, 'market') + lvl(pr, 'port')) + 60 * pr.fort + (PROVINCES[p].features.indexOf('bank') >= 0 ? 400 : 0) + (PROVINCES[p].features.indexOf('freecity') >= 0 ? 300 : 0));
   const sign = (n, word, icon) => (n ? [chip(word + ' ' + (n > 0 ? '+' : '-') + Math.abs(n), n > 0 && word !== 'Dread' ? 'good' : word === 'Dread' ? 'neutral' : 'bad', icon)] : []);
-  const dead = A.from === 'grey', L = dead ? mistNote(S, p) : null;
+  const dead = A.from === 'grey', own = PROVINCES[p].owner === 'player', L = dead ? mistNote(S, p) : null;
   const options = only.map(k => {
-    const T = TAKEN[k], N = bringsIn(S, p, k), sure = c => Object.assign(c, { sure: true }), money = [sure(moneyChip(N))], says = (dead ? KNOWN_EMPTY : KNOWN)[k], expects = remark(S, { p }, says[0], says[1]);       // sure: the chancellor can count it beforehand
+    const T = TAKEN[k], N = bringsIn(S, p, k), sure = c => Object.assign(c, { sure: true }), money = [sure(moneyChip(N))], says = (dead ? KNOWN_EMPTY : own ? KNOWN_YOURS : KNOWN)[k], expects = remark(S, { p }, says[0], says[1]);       // sure: the chancellor can count it beforehand
     if (dead) return { k, label: EMPTY[k].label, hint: EMPTY[k].hint, off: null, warn: [], expects, chips: [chip('About ' + Math.max(1, Math.round(10 * mistPeople(S, p, k))) + '00 people come back', 'neutral', 'people')].concat(k === 'sack' ? [sure(chip('+' + INTO.strip + ' gold', 'good', 'gold')), sure(chip('+' + INTO.strip + ' materials', 'good', 'mat'))] : !L.left && Object.keys(L.b || {}).length ? [chip('One building still stands', 'good', 'build')] : [], money) };
     return {
-      k, label: CHOICES[k].label, hint: CHOICES[k].hint, off: null, expects, warn: k === 'sack' ? [chip('Every other house ' + TAKEN.sack.others, 'warn', 'eye')] : k === 'spare' && A.from !== 'rebels' ? [sure(chip('Without a company there, its lord may open the gates to ' + from, 'warn', 'lords'))] : k === 'occupy' ? [sure(chip('Unrest +' + TAKEN.occupy.alone + ' while no company stands there', 'warn', 'unrest'))] : [],
+      k, label: (own ? YOURS : CHOICES)[k].label, hint: (own ? YOURS : CHOICES)[k].hint, off: null, expects, warn: k === 'sack' ? [chip('Every other house ' + TAKEN.sack.others, 'warn', 'eye')] : k === 'spare' && A.from !== 'rebels' ? [sure(chip('Without a company there, ' + (own ? 'somebody' : 'its lord') + ' may open the gates to ' + from, 'warn', 'lords'))] : k === 'occupy' ? [sure(chip('Unrest +' + TAKEN.occupy.alone + ' while no company stands there', 'warn', 'unrest'))] : [],
       chips: money.concat(k === 'sack' ? [sure(chip('+' + gold + ' gold', 'good', 'gold')), sure(chip('+' + Math.round(2 * pr.pop) + ' materials', 'good', 'mat')), chip('One in four dead or fled', 'bad', 'people')] : []).concat(sign(T.honor, 'Honour', 'honour'), sign(T.dread, 'Dread', 'dread'),
         [chip('Unrest ' + T.unrest, T.unrest > 30 ? 'bad' : 'neutral', 'unrest')], A.from === 'rebels' ? [] : [chip(cap1(from) + ' ' + T.rel, 'bad', A.from)]),
     };

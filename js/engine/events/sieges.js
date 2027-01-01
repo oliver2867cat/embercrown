@@ -1,7 +1,7 @@
 // Before the walls, and leaving. SPOILERS in tone, none in fact.
 //
 //   siege_day    raised once a season for as long as a siege of yours lasts, with ctx { p, army } (war/season.js).
-//                Six faces, one after another; a reign begins with a different one by its seed.
+//                Six faces, one after another, and none of them twice; a reign begins with a different one by its seed.
 //   town_given   raised by towns.js when you give a province up and bring its people south, with ctx { p, people, to }.
 //   taken_alive  raised after a battle you won, when somebody with a name fell into your hands, with ctx { h, p, who, lead } (war/fight.js):
 //                lead is true for the head of a house. Each of the five great ones has a face, the first time. Flag taken_<house> counts,
@@ -9,7 +9,7 @@
 //                A captain who is kept leaves flag kept_<house>_<i> (war/armies.js), and leads nobody until there is peace.
 //
 // The custom effect { do: 'siege', n } is the siege clock: -1 a season sooner, 1 a season later, 'open' the gate stands open.
-// { inc: 'siege_days' } and { inc: 'given_up' } count the days and the towns, so that no face comes twice running.
+// { inc: 'siege_days' } and { inc: 'given_up' } count the days and the towns. When every face has been told, no card comes any more.
 // Told again on the closing pages (data/epilogue_more.js): beacon_left, seed_stored, inn_letter, keys_hung, keys_truth, danced_twice.
 import { tell } from '../core.js';
 import { decision } from '../events.js';
@@ -20,6 +20,8 @@ import { WAR_NUM } from '../data/war.js';
 import { theName } from '../data/places.js';
 import { faced } from './places.js';
 
+// what you are besieging, for somebody who has never heard the name: "Highdelve, which belongs to the Stonekin,"
+const goal = (S, c) => { const o = S.prov && S.prov[c.p] && S.prov[c.p].owner; return town(c) + (HOUSE[o] && HOUSE[o].name !== town(c) ? ', which belongs to ' + HOUSE[o].name : '') + ','; };
 const at = (list, n) => list[((n % list.length) + list.length) % list.length];
 const here = 'ctx', town = c => theName(c.p);
 // what the council expects of an answer stands with the face, like everything else: { seat: [right, wrong, why] }
@@ -29,7 +31,7 @@ const guesses = (pick, faces) => id => (S, c) => { const f = faces[(c || {}).fac
 const DAYS = {
   ditch: {
     title: 'Three hundred people in the ditch', by: 'marshal',
-    text: (S, c) => `Your army is besieging ${town(c)}, and nobody can get in or out. Yesterday the town pushed out three hundred people who can't fight: old people, and women with babies. Your soldiers won't let them through either. So now they are sitting in the ditch, between the town wall and your camp.\nThe town has done it to save bread. "If we feed them, we're feeding the town," says {marshal}, your marshal.`,
+    text: (S, c) => `Your army is besieging ${goal(S, c)} and nobody can get in or out. Yesterday the town pushed out three hundred people who can't fight: old people, and women with babies. Your soldiers won't let them through either. So now they are sitting in the ditch, between the town wall and your camp.\nThe town has done it to save bread. "If we feed them, we're feeding the town," says {marshal}, your marshal.`,
     a: {
       soft: { label: 'Let them through and feed them', hint: 'They will live. It is exactly what the town is hoping for.', line: "They are old people and babies, child. I don't care whose bread it saves.",
         effects: [{ grain: -14, scale: true }, { honor: 8 }, { do: 'siege', n: 1 }],
@@ -47,7 +49,7 @@ const DAYS = {
   },
   market: {
     title: 'Your soldiers trade with the enemy', by: 'marshal', scene: 'camp',
-    text: (S, c) => `Your army is besieging ${town(c)}. {marshal}, your marshal, has found out why it is so quiet on Friday nights. Your soldiers and theirs meet in the ditch and hold a market. Yours bring bread, and theirs bring wine. A man whom both sides trust holds the scales.\nIt has been going on for weeks, and it helps the town to hold out. But while the market lasts, they leave a side gate open.`,
+    text: (S, c) => `Your army is besieging ${goal(S, c).replace(/,$/, '')}. {marshal}, your marshal, has found out why it is so quiet on Friday nights. Your soldiers and theirs meet in the ditch and hold a market. Yours bring bread, and theirs bring wine. A man whom both sides trust holds the scales.\nIt has been going on for weeks, and it helps the town to hold out. But while the market lasts, they leave a side gate open.`,
     a: {
       soft: { label: 'Let them have their market', hint: 'Some of your bread goes into the town. Nobody dies on Fridays.', line: "They sell each other onions, child. It's the only good thing in this whole war.",
         effects: [{ honor: 5 }, { unrest: -12, p: here }, { do: 'siege', n: 1 }],
@@ -56,7 +58,7 @@ const DAYS = {
       hard: { label: 'Attack through the side gate', hint: 'Twenty men with knives, on Friday, in the middle of the market.',
         effects: [{ honor: -14 }, { dread: 6 }, { loyalty: -5, seat: 'marshal', why: 'He has to lead an army that is ashamed of itself.' }, { do: 'siege', n: 'open' }],
         outcome: `The man with the scales dies first. It is over in a few minutes, and the gate is yours. The next day the rest of your army walks past the twenty who did it. Nobody will sit down to eat with them.`,
-        council: { marshal: ["It will work. But our own men won't thank us for it. They have friends down there.", "The whole army will be proud of it. Every man wants to go home.", "Half of your army had traded in that ditch. They knew the man with the scales by name."] } },
+        council: { marshal: ["It will work. But our own men won't thank us for it. They have friends down there.", "The whole army will be proud of it. Every man wants to go home.", "Half of your army had traded in that ditch. They knew those people by name."] } },
       third: { label: 'Forbid the market', hint: 'No more bread for the town, and no more wine for your men.', line: "That's our bread, {grace}. We carry it here for fifty miles, and then they eat it.",
         effects: [{ loyalty: 3, seat: 'marshal', why: 'He had wanted to put an end to it for weeks.' }, { commons: -3, why: 'Your soldiers had liked their Fridays.' }, { do: 'siege', n: -1 }],
         outcome: `The order is read out on Thursday. On Friday your archers are standing along the ditch. But some of the people from the town haven't heard of it, and they come down as always, with their wine. One of them holds up his empty hand. Your archers shoot.`,
@@ -65,11 +67,11 @@ const DAYS = {
   },
   chapel: {
     title: 'Children are sleeping above it', by: 'petitioner', name: 'The master of your miners', scene: 'mine',
-    text: (S, c) => `Your army is besieging ${town(c)}. Your miners have dug a tunnel under the town wall. When they burn the wooden props in it, the wall will fall. But they went the wrong way, and the tunnel ends under a chapel.\n"It would still bring the wall down," says the master of the miners. He rubs his neck. They can hear singing down there, he says. The town's children sleep in that chapel, safe from your stones.`,
+    text: (S, c) => `Your army is besieging ${goal(S, c).replace(/,$/, '')}. Your miners have dug a tunnel under the town wall. If they burn the wooden props, the wall will fall. But they went the wrong way, and the tunnel ends under a chapel.\n"It would still bring the wall down," says the master of the miners. He rubs his neck. They can hear singing down there, he says. The town's children sleep in that chapel, safe from your stones.`,
     a: {
       soft: { label: 'Warn the town', hint: 'They will save the children. Then they will find your tunnel.', line: "There are children singing down there, child. What is there to think about?",
         effects: [{ honor: 8 }, { manpower: -1 }, { loyalty: -6, seat: 'marshal', why: 'His men dug that tunnel for weeks, and you gave it away.' }, { do: 'siege', n: -1, why: 'A town gives up sooner to somebody who does that.' }],
-        outcome: `A boy with a white shirt on a stick shouts it up to the gate. That night the children are taken out. Then the town floods the tunnel, and two of your miners drown. The commander sends you one word: "Thanks." Soon after, he asks for your terms.`,
+        outcome: `A boy with a white shirt on a stick shouts it up to the gate. That night the children are taken out. Then the town floods the tunnel, and two of your miners drown. The commander sends you one word: "Thanks." Inside, people begin to talk of giving up.`,
         council: { whisperer: ["We will lose the tunnel. But they won't fight to the last man against somebody like that.", "They'll think that it's a trick, and they'll leave the children where they are.", "You had told them where your own tunnel was. Nobody gives that away for a trick."] } },
       hard: { label: 'Burn the props now', hint: 'The wall will fall. So will the chapel, with everybody in it.',
         effects: [{ honor: -18 }, { dread: 14 }, { commons: -8, why: 'Everybody at home has heard what stood above the tunnel.' }, { do: 'siege', n: 'open' }],
@@ -83,7 +85,7 @@ const DAYS = {
   },
   stream: {
     title: 'The water is killing your army', by: 'petitioner', name: 'The camp doctor', scene: 'camp',
-    text: (S, c) => `Your army is besieging ${town(c)}, and more soldiers have died of sickness than of arrows. The camp doctor has drawn a map, with a cross for every dead man. All the crosses lie along the stream from which you drink.\nYou would have to move the camp to the other side of the hill. But then the road into the town would be open for a day. They have cattle waiting for that, says {marshal}, your marshal.`,
+    text: (S, c) => `Your army is besieging ${goal(S, c)} and more soldiers have died of sickness than of arrows. The camp doctor has drawn a map, with a cross for every man. All the crosses lie along the stream from which you drink.\nYou would have to move the camp to the other side of the hill. Then the road into the town would be open for a day. They have cattle waiting, says {marshal}, your marshal.`,
     a: {
       soft: { label: 'Move the camp', hint: 'Your men will have clean water. The road will be open for a day.', line: "Your own men are dying there, child. Get them away from that water.",
         effects: [{ honor: 3 }, { do: 'siege', n: 1 }],
@@ -101,7 +103,7 @@ const DAYS = {
   },
   wedding: {
     title: 'A wedding during the siege', by: 'petitioner', name: 'A letter tied to an arrow', scene: 'wall',
-    text: (S, c) => `Your army is besieging ${town(c)}. This morning an arrow came over the wall with a letter tied to it. It is from a saddle maker. His daughter is getting married on Saturday, in the chapel beside the tower that your machines are shooting at.\nHe asks you not to shoot on that day. He would wait for the end of the war, he writes, but the goose isn't getting any fatter. He has enclosed an invitation for you.`,
+    text: (S, c) => `Your army is besieging ${goal(S, c).replace(/,$/, '')}. This morning an arrow came over the wall with a letter tied to it. It is from a saddle maker. His daughter is getting married on Saturday, beside the tower that your machines are shooting at.\nHe asks you not to shoot on that day. He would wait for the end of the war, he writes, but the goose isn't getting any fatter. He has enclosed an invitation for you.`,
     a: {
       soft: { label: 'Don\'t shoot on Saturday', hint: 'A quiet day for them, and one for your own soldiers.', line: "It's one Saturday, child. The wall will still be there on Sunday.",
         effects: [{ honor: 5 }, { commons: 3, why: 'Your soldiers write home about the wedding.' }, { unrest: -10, p: here }],
@@ -115,12 +117,12 @@ const DAYS = {
       third: { label: 'Go to the wedding', hint: 'You need a present. You could see how much food they still have.', line: "A present for a bride costs less than another month of war, {grace}.",
         effects: [{ gold: -15, scale: true }, { honor: 4 }, { lords: -6, why: 'You danced with the enemy while your lords were sleeping in tents.' }, { do: 'siege', n: -1 }], hidden: [{ flag: 'danced_twice' }],
         outcome: `They put you beside the bride's grandmother, because nobody else dares to sit there. You dance with her twice. She tells you how much flour is left, and who is hiding it. "I'm eighty-four," she says. "I'd like this to be over while I can still chew."`,
-        council: { whisperer: ["You'll come back with more than a piece of goose. People talk at weddings.", "They will take you prisoner before the soup is cold.", "He had invited you. Nobody in that town would have touched a guest."] } },
+        council: { whisperer: ["You'll come back with more than a piece of goose. People talk at weddings.", "They will take you prisoner before the soup is cold.", "The saddle maker had invited you. Nobody in that town would have touched a guest."] } },
     },
   },
   lantern: {
     title: 'A man who would sell his town', by: 'petitioner', name: 'A man from inside the walls', scene: 'wall',
-    text: (S, c) => `Your army is besieging ${town(c)}. Last night a man came down the wall in a basket. On Thursday, at three in the morning, he would open the east gate for you. A light in the third window would show you that it is done.\nThe captain of that gate is his wife's brother, and even lets him hold the lantern. For his help the man wants two things: the captain's house, and the captain hanged.`,
+    text: (S, c) => `Your army is besieging ${goal(S, c).replace(/,$/, '')}. Last night a man came down the wall in a basket. On Thursday, at three in the morning, he would open the east gate for you. A light in the third window would show you that it's done.\nThe captain of that gate is his wife's brother, and even lets him hold the lantern. For this the man wants two things: the captain's house, and the captain hanged.`,
     a: {
       soft: { label: 'Warn the captain of the gate', hint: 'You give the gate away. He should know who holds his lantern.', line: "He would hang his wife's brother for a house, child. Don't shake that man's hand.",
         effects: [{ honor: 9 }, { unrest: -14, p: here }, { loyalty: -6, seat: 'marshal', why: 'He could have had that gate on Thursday.' }, { do: 'siege', n: -1, why: 'The captain has begun to talk to you.' }],
@@ -130,17 +132,17 @@ const DAYS = {
         effects: [{ honor: -8 }, { dread: 3 }, { do: 'siege', n: 'open' }],
         outcome: `At three the gate opens without a sound. He has oiled it. In the third window his wife is holding up a light and waving to him. Then she sees how many soldiers are coming in behind him, and she begins to call for her brother.`,
         council: { marshal: ["He'll open it, and nobody will have to climb a ladder. It won't be a pretty sight.", "It's a trap. There will be archers behind that gate.", "There was no trick in it. He had wanted that house for years."] } },
-      third: { label: 'Accept it, and then hang him', hint: 'You get the gate and keep the house. He did keep his word.', line: "He sells whoever trusts him, {grace}. One day he would sell us, too.",
+      third: { label: 'Accept it, and then hang him', hint: 'You get the gate, and keep the house. You would be breaking your word.', line: "He sells whoever trusts him, {grace}. One day he would sell us, too.",
         effects: [{ honor: -4 }, { dread: 8 }, { lords: 3, why: 'No lord likes a man who opens gates at night.' }, { do: 'siege', n: 'open' }],
         outcome: `He does exactly what he promised, and the captain dies at the gate. "But I opened it for you!" the man shouts under the gallows. The next day his wife comes to ask for the body. You ask her which one. Nobody had told her about her brother.`,
         council: { marshal: ["We'll have the gate, and the whole army will be glad to see him hang.", "He will smell it, and he won't come on Thursday.", "He had never thought of it. You had given him your word, and he believed you."] } },
     },
   },
 };
-const DAY = Object.keys(DAYS), dayOf = S => at(DAY, (S.seed || 0) + (flag(S, 'siege_days') || 0)), dayGuess = guesses(dayOf, DAYS);
+const DAY = Object.keys(DAYS), daysTold = S => flag(S, 'siege_days') || 0, dayOf = S => at(DAY, (S.seed || 0) + daysTold(S)), dayGuess = guesses(dayOf, DAYS);
 faced({
   id: 'siege_day', kind: 'chain', fired: 'engine', once: false, cooldown: 0, scene: 'field',
-  setup: (S, c) => (S.prov[c.p] && S.prov[c.p].owner !== 'player' ? { face: dayOf(S) } : null),
+  setup: (S, c) => (daysTold(S) < DAY.length && S.prov[c.p] && S.prov[c.p].owner !== 'player' ? { face: dayOf(S) } : null),
   options: ['soft', 'hard', 'third'].map((id, i) => ({ id, advocate: ['warden', 'marshal', 'chancellor'][i], council: dayGuess(id), hidden: [{ inc: 'siege_days' }] })),
 }, dayOf, DAYS);
 
@@ -163,12 +165,12 @@ const GIVEN = {
   },
   harrowdale: {
     title: 'They brought nothing but seed', by: 'petitioner', name: 'The old man who leads them',
-    text: `You have given up Harrowdale, your farming valley, and today its people arrive at your gate. They have left even their beds behind. Their carts are full of seed for next year's fields, and they have walked beside them for three days.\n"You can sleep on a floor," says the old man who leads them. "You can't sow one." He asks you which fields they may have. You have none to spare. And people in your town are hungry.`,
+    text: `You have given up Harrowdale, your farming valley, and today its people arrive at your gate. They have left even their beds behind. Their carts are full of seed for next year's fields, and they have walked beside them for three days.\n"You can sleep on a floor," says the old man who leads them. "You can't sow one." He asks you which fields they may have. You have none to spare. And all of them will need bread.`,
     a: {
       one: { label: 'Give them your deer park', hint: 'It is good land. Your lords have always hunted there.', effects: [{ commons: 9, why: 'Three days after they lost their valley, they are farmers again.' }, { lords: -6, why: 'They have nowhere to hunt now.' }],
         outcome: `By evening the deer are gone, and the first field has been ploughed. The old man walks up and down on it, and tastes the earth. "It'll do," he says. Then he goes behind a cart for a while, so that nobody sees him cry.`,
         council: { chancellor: ["They'll have it ploughed in no time. The lords won't forget their hunting, though.", "Nothing will grow there but grass and thistles. It's a park, and not a farm.", "Nobody had ever ploughed it. After a hundred years of deer it was the best soil that you had."] } },
-      two: { label: 'Bake bread from it', hint: 'It would feed the hungry now. Next year there would be nothing to sow.', effects: [{ grain: 30, scale: true }, { commons: -9, why: 'They had left everything else behind for that seed.' }],
+      two: { label: 'Bake bread from it', hint: 'Bread for a while. Next year there would be nothing to sow.', effects: [{ grain: 30, scale: true }, { commons: -9, why: 'They had left everything else behind for that seed.' }],
         outcome: `It makes eleven days of bread, and it is good bread. The people from Harrowdale stand in line for it with everybody else, and don't say a word. But each of them has kept back a handful of seed. You can see them holding it in their pockets.`,
         council: { chancellor: ["We'll have bread for a week or two. They'll never forgive us for it.", "They'll be hungry as well by tomorrow, and then they'll understand.", "They were hungry already. They had walked for three days beside all that grain."] } },
       three: { label: 'Keep it until they can go home', hint: 'You promise them that you will win their valley back.', effects: [{ honor: 4 }, { commons: 3, why: 'They believe your promise.' }], hidden: [{ flag: 'seed_stored' }, { flag: 'swore_back', v: 'harrowdale' }, { flag: 'swore_harrowdale' }],
@@ -185,7 +187,7 @@ const GIVEN = {
         council: { warden: ["The old ones will live, child. The others will look back at that bridge the whole way.", "They'll see that you're right, child, and they'll leave their dead in peace.", "They lit a candle on every coffin. People don't do that for something that they have let go."] } },
       two: { label: 'Load the barley first', hint: 'The dead don\'t eat. Everybody else does.', effects: [{ grain: 22, scale: true }, { commons: -7, why: 'You left their dead on a bridge, for some sacks of grain.' }, { honor: -3 }],
         outcome: `Nobody argues. They lift the coffins down very carefully, and they lift the sacks up. The man on the first cart takes the reins. After a mile you see that he is holding his hand flat on a sack of barley.`,
-        council: { chancellor: ["It will feed us for weeks. They won't thank us for it.", "They will be grateful as soon as they smell the bread.", "He would rather have gone hungry. He had left his son behind on a bridge."] } },
+        council: { chancellor: ["It will feed us for weeks. They won't thank us for it.", "They will be grateful as soon as they smell the bread.", "They would rather have gone hungry. They had dug up their dead so that they wouldn't have to leave them."] } },
       three: { label: 'Burn the dead here, together', hint: 'Tonight, in the market place. Then none of them will ever walk.', effects: [{ commons: 5, why: 'They don\'t have to be afraid for their dead any more.' }, { keepers: -7, why: 'You burned the dead without a priest, and the shrine\'s benches with them.' }],
         outcome: `They use the benches from the shrine for the fire, and stand around it all night. In the morning everybody takes a cup of ashes along. A boy asks how you know which are yours. "You don't," says the man with the dead son, and holds out his cup.`,
         council: { warden: ["It will comfort them, child. The priests will be beside themselves.", "No mother will let you burn her child in a market place.", "They were more afraid that their dead would get up and walk."] } },
@@ -197,7 +199,7 @@ const GIVEN = {
     a: {
       one: { label: 'Carry them out', hint: 'They would live. It takes sixty soldiers and thirty chairs.', effects: [{ gold: -8, scale: true }, { honor: 3 }, { commons: -3, why: 'Nobody likes to see old people dragged out of an inn.' }],
         outcome: `They are carried out on their chairs, and they shout words at your soldiers that your soldiers have never heard before. Somebody goes back for the ham. By the second day they have drawn up a list of who may sit next to the driver, and for how long.`,
-        council: { marshal: ["They'll curse us for the whole journey. But they'll live.", "It will break their hearts. Half of them won't survive the journey.", "They were far too angry to die. And by the second day they were enjoying it."] } },
+        council: { marshal: ["They'll curse us for the whole journey. But they'll live.", "It will break their hearts. Half of them won't survive the journey.", "They were far too angry to die. And secretly they were enjoying it."] } },
       two: { label: 'Give them the letter', hint: 'You write it yourself. Then you leave without them.', effects: [{ commons: 4, why: 'They were allowed to decide for themselves.' }, { keepers: -5, why: 'The priests say that you left thirty people to the cold.' }], hidden: [{ flag: 'inn_letter' }],
         outcome: `They hang your letter over the bar. A week later a carter goes back for a wheel. There was a light at the inn, he tells you, and singing, and he knocked. Then he began to wonder who would open, and he ran. He asks you if that was right.`,
         council: { liora: ["They'll be happy there, for as long as the wood lasts.", "They will change their minds after the first cold night, and come after us.", "They had carried in the wood of a whole street. They hadn't planned to change their minds."] } },
@@ -208,12 +210,12 @@ const GIVEN = {
   },
   keys: {
     title: 'Four hundred house keys', by: 'petitioner', name: 'A clerk with a heavy box', scene: 'hall',
-    text: (S, c) => `You have given up ${town(c)}. Before its people left, they locked their doors and gave your clerk the keys, four hundred of them. Nobody had asked them to do it. Every key has a label. "Sticks in wet weather." "Lift and push." "Back door only, the front is my sister's."\nThey want them back in spring, when they go home. But nobody will be going home in spring. The clerk asks what he should tell them.`,
+    text: (S, c) => `You have given up ${town(c)}. Before its people left, they locked their doors and gave your clerk the keys, four hundred of them. Nobody had asked them to do it. Every key has a label. "Sticks in wet weather." "Lift and push." "Back door only, the front is my sister's."\nThey want them back when they go home. But nobody will be going home for a long time. The clerk asks what he should tell them.`,
     a: {
       one: { label: 'Hang the keys in your hall', hint: 'They can see them there. You don\'t have to say anything.', effects: [{ commons: 6, why: 'Somebody is looking after their houses, even if it is only the keys.' }, { lords: -3, why: 'They say that your hall looks like a locksmith\'s shop.' }], hidden: [{ flag: 'keys_hung' }],
         outcome: `Every key gets its own nail. When somebody opens the door, they all move a little, and it sounds like rain. People stop on their way out, find their own key, and look at it for a while. Then they go and ask for work.`,
         council: { whisperer: ["It will do them good to see them. The lords will turn up their noses.", "It will only make them homesick. They'll soon stop coming to your hall.", "They were homesick in any case. In your hall they could see that nobody had thrown their key away."] } },
-      two: { label: 'Tell them the truth', hint: 'They won\'t be going back. Not in spring, and perhaps never.', effects: [{ honor: 8 }, { commons: -4, why: 'They had been counting the weeks until spring.' }], hidden: [{ flag: 'keys_truth' }],
+      two: { label: 'Tell them the truth', hint: 'They won\'t be going home soon, and perhaps never.', effects: [{ honor: 8 }, { commons: -4, why: 'They had hoped to be home again in a few weeks.' }], hidden: [{ flag: 'keys_truth' }],
         outcome: `You tell them, and it goes very quiet. Then a woman comes up to the table and asks for her key. She knows that she won't need it, she says. But she has carried it in her apron for thirty years, and the apron doesn't hang straight without it.`,
         council: { liora: ["It will hurt them. But they'll know that you don't lie to them.", "They'll shout at you, and nobody will believe anything that you say any more.", "Most of them had guessed it. They had locked their doors all the same."] } },
       three: { label: 'Melt the keys down', hint: 'Iron is iron. Your army needs spears.', effects: [{ mat: 14, scale: true }, { commons: -7, why: 'You melted the last thing that they had from home.' }],
@@ -222,11 +224,11 @@ const GIVEN = {
     },
   },
 };
-const PLAIN = ['coffins', 'staying', 'keys'], givenOf = (S, c) => (GIVEN[c.p] ? c.p : at(PLAIN, (S.seed || 0) + (flag(S, 'given_up') || 0))), givenGuess = guesses(givenOf, GIVEN);
+const PLAIN = ['coffins', 'staying', 'keys'], townsTold = S => flag(S, 'given_up') || 0, givenOf = (S, c) => (GIVEN[c.p] ? c.p : at(PLAIN, (S.seed || 0) + townsTold(S))), givenGuess = guesses(givenOf, GIVEN);
 faced({
   id: 'town_given', kind: 'chain', fired: 'engine', once: false, cooldown: 0, urgent: true, scene: 'village',
-  setup: (S, c) => ({ face: givenOf(S, c) }),
-  options: ['one', 'two', 'three'].map(id => ({ id, council: givenGuess(id), hidden: [{ inc: 'given_up' }] })),
+  setup: (S, c) => (GIVEN[c.p] || townsTold(S) < PLAIN.length ? { face: givenOf(S, c) } : null),
+  options: ['one', 'two', 'three'].map(id => ({ id, council: givenGuess(id), hidden: [{ inc: 'given_up', if: (S, c) => !GIVEN[c.p] }] })),
 }, givenOf, GIVEN);
 
 // ---------------------------------------------------------------------------------------- somebody of theirs, in your hands
@@ -257,7 +259,7 @@ const HEADS = {
     text: `You have won the battle, and you have caught Queen Seraphine of Dravane, the only ruler who has a dragon. She was fighting on foot, with a broken lance. Your soldiers have locked her in a barn.\nAt dusk her dragon, Nightjar, lands on the roof and looks in at the door. That is all he does. Nobody in the camp goes to bed. "He'll wait for me," the Queen calls through the boards. "But he isn't good at it."`,
     a: {
       sell: { label: 'Ask for a ransom', hint: goesOn('Her kingdom can pay a lot.'), effects: [{ gold: 150, scale: true, sure: true }],
-        outcome: `Her treasurer brings the gold himself. He counts it out under the edge of the roof, and doesn't look up. There is something extra for the barn. "What's wrong with the barn?" asks your marshal. Then the Queen leaves, and the dragon goes with her. So does the roof.`,
+        outcome: `Her treasurer brings the gold himself. He counts it out under the edge of the roof, and doesn't look up. There is something extra for the barn. "What's wrong with the barn?" asks {marshal}, your marshal. Then the Queen leaves, and the dragon goes with her. So does the roof.`,
         council: { chancellor: ["They will pay at once. Nobody wants that dragon to lose its patience.", "They'll let us wait. There are lords at her court who would like her chair.", "Somebody would have had to explain the delay to the dragon."] } },
       home: { label: 'Open the barn door', hint: goesOn(FREE), effects: [{ honor: 8 }, { rel: 14, house: 'ctx' }],
         outcome: `She stops in the doorway and looks at you for a long time. "I wouldn't have let you go," says Seraphine. Then she says one word to the roof. The dragon's shadow passes over your whole camp, and behind it you can hear your soldiers breathe again.`,
@@ -365,7 +367,7 @@ const takenOf = (S, c) => (c.lead ? headOf(S, c) : 'captain'), TAKEN = Object.as
 faced({
   id: 'taken_alive', kind: 'house', fired: 'engine', urgent: true, once: false, scene: 'field', when: (S, c) => !!status(S, c.h),
   // the house has just lost its last town, and there is nobody left to make terms with
-  leaves(S, c, ev) { const t = `${cap(c.who)} was bought free by friends, for ${WAR_NUM.ransom} gold. There is no house left to ask.`; S.res.gold += WAR_NUM.ransom; tell(ev, t, 'good', 'gold'); },
+  leaves(S, c, ev) { const t = `${cap(c.who)} was your prisoner, and is free now. Friends came and paid ${WAR_NUM.ransom} gold, because the family has nothing left to pay with.`; S.res.gold += WAR_NUM.ransom; tell(ev, t, 'good', 'gold'); },
   speaker: (S, c) => c.h || 'none', speakerName: (S, c) => cap(c.who || ''),
   options: ['sell', 'home', 'sign'].map(id => ({ id, council: takenGuess(id), hidden: HOUSES.flatMap(h => ['', '_heir'].map(x => ({ inc: 'taken_' + h + x, if: (S, c) => !!c.lead && c.h === h && heir(S, h) === x })).concat(
     id === 'sign' ? HOUSE[h].captains.map((name, i) => ({ flag: 'kept_' + h + '_' + i, if: (S, c) => !c.lead && c.h === h && c.who === name && status(S, h) === 'war' })) : [])) })),

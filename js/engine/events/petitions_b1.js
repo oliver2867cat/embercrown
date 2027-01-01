@@ -5,6 +5,7 @@ import { chose, emberSpent, flag, home, owns, revealed, status, winter } from '.
 const has = (S, p) => owns(S, p);
 
 // ---------------------------------------------------------------------------------------- Joss
+const sis = S => home(S) && !!chose(S, 'late_for_it');        // nobody has met her before she comes home
 decision({
   id: 'market_orphans', kind: 'petition', act: [1, 2], title: 'The girl who stole your crown', scene: 'council', speaker: 'petitioner', speakerName: 'Joss, leader of the orphans',
   when: S => S.t >= 1 && S.t <= 18,
@@ -16,10 +17,10 @@ decision({
       why: "Everyone in the city knows that you took money for children." }], hidden: [{ later: 'joss_mill', in: 2 }],
       advocate: 'chancellor', outcome: `The miller takes all forty and hands Joss a contract. She reads every word. Then she writes something on the back and makes him sign there too. He doesn't ask what it says. He can't read, and he won't admit it to a child.`,
       council: { chancellor: ["The miller will pay us well. People will say that we sold children to him.", "They'll be fed and indoors. People will be glad that somebody took them in.", "Half the city has worked in that mill, and they know what it does to small hands."] } },
-    { id: 'beds', label: 'Give them beds and bread', hint: S => (home(S) ? 'In the house for the poor, with your sister Liora. You pay for everything.' : 'In the house for the poor. They are safe there, and you pay.'),
+    { id: 'beds', label: 'Give them beds and bread', hint: S => (sis(S) ? 'In the house for the poor, with your sister Liora. You pay for everything.' : 'In the house for the poor. They are safe there, and you pay.'),
       effects: [{ gold: -25, scale: true }, { commons: 6,
       why: "The whole market has seen those children sleep in doorways." }],
-      outcome: S => `The boys get one room and the girls another. By midnight they have pushed all the beds into one room, with the little ones in the middle. In the morning ` + (home(S) ? `your sister Liora` : `the housekeeper`) + ` finds them asleep like that. The smallest boy is wearing your crown.`,
+      outcome: S => `The boys get one room and the girls another. By midnight they have pushed all the beds into one room, with the little ones in the middle. In the morning ` + (sis(S) ? `your sister Liora` : `the housekeeper`) + ` finds them asleep like that. The smallest boy is wearing your crown.`,
       council: { chancellor: ["It will cost us money every month. The people will love you for it, though.", "They'll take the blankets and the spoons, and be back in their attic by Sunday.", "They had only ever stolen because they were hungry. Now they weren't."] } },
     { id: 'hire', label: 'Hire them as your spies', hint: 'A child fits into a chimney and hears everything. The youngest is six.',
       effects: [{ gold: -16, scale: true }, { honor: -3 }], hidden: [{ later: 'joss_chimney', in: 3 }],
@@ -60,7 +61,7 @@ decision({
       outcome: `Denholm's servants pull Ivo out by the feet, black and coughing and alive. The next day every lord in the land has his chimneys searched. Only Lord Farrant, the richest of them, finds nobody. He writes to ask why he isn't worth spying on.`,
       council: { whisperer: ["The boy will live. After that no lord will say a word near his own fireplace.", "Lord Denholm will be too embarrassed to tell anybody. Nobody likes to have been spied on.", "Denholm was more angry than embarrassed. He had told every other lord before breakfast."] } },
     { id: 'rope', label: 'Send Joss over the roof', hint: 'She can pull Ivo up. If she is caught, you don\'t know her.',
-      effects: [{ gold: -12, scale: true }, { honor: -3 }], hidden: [{ later: 'joss_stool', in: 4 }],
+      effects: [{ gold: -12, scale: true, why: 'Four people saw her on the roof. They wanted money to forget it.' }, { honor: -3, why: 'You had told her: if they catch you, I don\'t know you.' }], hidden: [{ later: 'joss_stool', in: 4 }],
       advocate: 'whisperer', outcome: `Joss climbs over the wet roofs with a clothesline and pulls Ivo up, minutes before the fire is lit. He is coughing up soot, but he won't go to bed until he has told you everything he heard. Then he asks if he did well.`,
       council: { whisperer: ["Joss got into your bedroom through a bolted door. She'll have him out before the fire is lit.", "Wet roofs, in the dark? We'll lose two children tonight, and not just one.", "Joss has slept on roofs since she was seven. Rain is nothing new to her."] } },
     { id: 'straw', label: 'Let Denholm light the fire', hint: 'Nobody will ever know that Ivo was yours. He is eight.',
@@ -89,7 +90,7 @@ decision({
       why: "You sent soldiers after the children who were listening to them." }, { dread: 4 }, { commons: -6,
       why: "Soldiers were sent at midnight to catch children." }],
       outcome: `At midnight your guards storm the attic of the market hall. Sixty beds are empty, and the blankets are cold. In the morning your bedroom door is still bolted, and nothing is missing. But while you slept, somebody put your crown on your head.`,
-      council: { marshal: ["Your lords will be grateful. But that girl hears everything, and she'll be gone before we come.", "Sixty children in one attic with one door. By morning we'll have them all.", "She has a spy in every great house, and yours is one of them."] } },
+      council: { marshal: ["Your lords will be grateful. But that girl hears everything, and she'll be gone before we come.", "Sixty children in one attic with one door. By morning we'll have them all.", "Joss has a spy in every great house, and yours is one of them."] } },
   ],
 });
 decision({
@@ -118,7 +119,7 @@ decision({
 decision({
   id: 'night_market', kind: 'petition', act: [1, 2], title: 'Bread at ten times the price', scene: 'village', speaker: 'marshal', weight: 3,
   when: S => S.t >= 2 && (S.res.grain < 25 || !!(S.laws && S.laws.rations === 2)),
-  text: `Your people are going hungry, but there is bread in the capital after all. A baker called Griet sells it at night, in a back yard, for ten times the price. That is against the law.\nThe rich stand in one line and pay. With that money Griet feeds two hundred poor people in the other line, for free. Your marshal can arrest her tonight, if you give the order.`,
+  text: `Your people are going hungry, but there is bread in the capital after all. A baker called Griet sells it at night, in a back yard, for ten times the price. That is against the law.\nThe rich stand in one line and pay. With that money Griet feeds two hundred poor people in the other line, for free. {marshal}, your marshal, can arrest her tonight, if you give the order.`,
   options: [
     { id: 'raid', label: 'Arrest her and take the bread', hint: 'Your stores get the flour. Two hundred people get nothing.',
       effects: [{ grain: 12, scale: true, sure: true }, { lords: 5,
@@ -175,7 +176,7 @@ decision({
       effects: [{ grain: 10, scale: true }, { lords: -8 }, { commons: -3,
       why: "It helps them next year. This month they are hungry." }],
       advocate: 'chancellor', outcome: `Your men go through the books of every lord. Farrant's books say that he sold all his grain a week before the fire. Huck Illing had burned an empty barn. By the first frost your own store is full, and Huck guards it with a pitchfork.`,
-      council: { chancellor: ["We'll have a store of our own by winter. Your lords will hate us for reading their books.", "The lords will grumble, and then they'll pay. They have nothing to hide.", "Farrant had something to hide. It was in the first book that we opened."] } },
+      council: { chancellor: ["Soon we'll have a store of our own. Your lords will hate us for reading their books.", "The lords will grumble, and then they'll pay. They have nothing to hide.", "Farrant had something to hide. It was in the first book that we opened."] } },
     { id: 'speech', label: 'Make Huck explain it to them', hint: 'He started this, so he can answer for it. It feeds nobody.',
       effects: [{ lords: 6,
       why: "They enjoyed watching the hero of last winter run out of words." }, { commons: -6 }, { honor: 2 }],
@@ -219,7 +220,7 @@ decision({
     { id: 'pick', label: 'Have the black grains picked out', hint: 'Every pair of small hands will help. They might miss a few.',
       effects: [{ gold: -14, scale: true }, { unrest: 6, p: 'seat',
       why: "Three people are dead, and now the city is afraid of its bread." }],
-      advocate: 'chancellor', outcome: (S, c) => `Every child in the valley sits and picks for two weeks. They find nearly all of it. But in one house by the river three people dance themselves to death. ` + (c.k === 'keepers' ? `In the spring Ishbel writes again from her cell. She only asks how many it was.` : `After that Ishbel goes through every sack again herself, at night, with a candle.`),
+      advocate: 'chancellor', outcome: (S, c) => `Every child in the valley sits and picks for two weeks. They find nearly all of it. But in one house by the river three people dance themselves to death. ` + (c.k === 'keepers' ? `A month later Ishbel writes again from her cell. She only asks how many it was.` : `After that Ishbel goes through every sack again herself, at night, with a candle.`),
       council: { chancellor: ["We'll save nearly all of the rye. But we'll only find nearly all of the poison.", "Small fingers and sharp eyes. They'll find every black grain, and we'll keep our bread.", "There was one black grain in a hundred, in a whole valley of rye. Everybody gets tired."] } },
     { id: 'nicely', label: 'Let her ask them, politely', hint: 'They would burn it for somebody they liked. She has insulted them all.',
       effects: [{ grain: -10, scale: true }, { commons: 2,
@@ -336,7 +337,7 @@ decision({
       why: "A wife who kills her husband has to hang. They all agree on that." }, { keepers: 4,
       why: "Gideon has a proper grave now, and a prayer over it." }, { commons: -6 }],
       outcome: `Your men find Gideon under the henhouse, with his belt still wound round his fist. Everyone who sees it knows what the belt was for. The law doesn't care. Halla hangs on Friday, and not one woman in the village comes to watch.`,
-      council: { marshal: ["We'll find him, and then she'll have to hang. That village won't thank us for it.", "We'll find some old chicken bones. Husbands do run away.", "She had built that henhouse in the same week that he left."] } },
+      council: { marshal: ["We'll find him, and then she'll have to hang. That village won't thank us for it.", "We'll find some old chicken bones. Husbands do run away.", "Halla had built that henhouse in the same week that her husband left."] } },
     { id: 'ask', label: 'Ask her what happened', hint: 'She will tell you the truth. Then you will know it too.',
       effects: [{ honor: 4 }, { commons: 2,
       why: "She came home alive, and the whole village saw it." }, { lords: -5,
@@ -380,7 +381,7 @@ decision({
     { id: 'gates', label: 'Put a gate at each end', hint: 'The bridge is hers, but both banks are yours. Everyone pays you twice.',
       effects: [{ gold: 48, scale: true, sure: true }, { commons: -7 }],
       advocate: 'chancellor', outcome: `Now people pay to get onto the bridge, then they pay Gudrun, and then they pay to get off. The inn is full of people who can't afford to leave. In the spring a farmer takes the old basket out of his barn and oils the rope.`,
-      council: { chancellor: ["It will bring in a lot of money. The farmers will pay it, though, and not Gudrun.", "Gudrun will lose all her customers, and she'll hand us the bridge within a month.", "The people who got onto her bridge couldn't pay to get off again, so they took a room."] } },
+      council: { chancellor: ["It will bring in a lot of money. The farmers will pay it, though, and not Gudrun.", "Gudrun will lose all her customers, and she'll hand us the bridge within a month.", "She has an inn on that bridge. Whoever can't pay to leave has to stay the night."] } },
     { id: 'guard', label: 'Send in the guards', hint: 'Twelve men, to fetch one thief. You signed that it is her land.',
       effects: [{ lords: 5,
       why: "They were tired of hearing that a pie shop is above the law." }, { dread: 3 }, { honor: -5 }],
@@ -422,7 +423,7 @@ decision({
     { id: 'cost', label: 'Sell it for what it cost you', hint: 'Your neighbours can eat. You earn next to nothing.',
       effects: [{ gold: 14, scale: true }, { grain: -14, scale: true }, { rel: 14, house: 'lanternford' }, { honor: 3 }],
       outcome: `Odile Tarn, who leads the city, writes to thank you. All of Lanternford has voted on her letter, she says. It was passed with only two votes against it, from people who thought that it was too friendly.`,
-      council: { chancellor: ["We'll earn next to nothing. But that whole city will know who fed it.", "They'll take it, and they'll have forgotten it by summer. Nobody is grateful to a shop.", "In Lanternford they write down every favour, so that nobody can forget it."] } },
+      council: { chancellor: ["We'll earn next to nothing. But that whole city will know who fed it.", "They'll take it, and in a month they'll have forgotten it. Nobody is grateful to a shop.", "In Lanternford they write down every favour, so that nobody can forget it."] } },
     { id: 'list', label: 'Sell only to the ninety-seven', hint: 'The second man has brought a list. The others burned their bread.',
       effects: [{ gold: 42, scale: true, sure: true }, { grain: -12, scale: true }, { rel: -4, house: 'lanternford',
       why: "You made them all lie about how they had voted." }],
@@ -463,7 +464,7 @@ decision({
     { id: 'in', label: 'Let the cheap cloth in', hint: 'Warm coats for everyone. Your own weavers will have to give up.', agenda: 'merrow',
       effects: [{ gold: 38, scale: true, sure: true }, { rel: 6, house: 'merrow', why: "You opened the gate to their cloth." }, { commons: -5,
       why: "Three hundred families have lost their work." }], hidden: [{ later: 'cloth_dear', in: 5 }],
-      outcome: `It's a hard winter, and for once even the poor have warm red shawls. One after another the looms in your city go quiet. In January people put them out into the street. Then they fetch them in again, because the old wood burns so well.`,
+      outcome: `For once even the poor have warm red shawls. But one after another the looms in your city go quiet. People put them out into the street. Then they fetch them in again, because the old wood burns so well.`,
       council: { chancellor: ["Everybody will be warm, and we'll earn from it. But once our weavers are gone, they're gone.", "Cloth will stay cheap, everybody will be warm, and the weavers will find other work.", "Merrow had sold at a loss, and waited until there was nobody left to sell cheaper.", 'cloth_dear'] } },
     { id: 'toll', label: 'Put a tax on the foreign cloth', hint: 'It will cost as much as ours, so warm coats get dear again.',
       effects: [{ gold: 18, scale: true, sure: true }, { commons: 4 }, { rel: -10, house: 'merrow' }],
@@ -471,7 +472,7 @@ decision({
       council: { chancellor: ["It will save the weavers, and Merrow will be angry. Some of that cloth will still get in.", "When it costs as much as ours, nobody will want it. That will be the end of it.", "Half the price is still half the price. The smugglers started on the same evening."] } },
     { id: 'buy', label: "Buy a year's cloth yourself", hint: "The weavers keep their work. You'll own two miles of cloth.",
       effects: [{ gold: -58, scale: true }, { commons: 9 }], hidden: [{ later: 'cloth_brown', in: 4 }],
-      outcome: `They cheer you and go back to work, and you can hear the looms all night. In the autumn the cloth starts to arrive. It's brown, all two miles of it. By the first snow it is piled so high that nobody can get into the chapel.`,
+      outcome: `They cheer you and go back to work, and you can hear the looms all night. A month later the cloth starts to arrive. It's brown, all two miles of it. Soon it is piled so high that nobody can get into the chapel.`,
       council: { chancellor: ["The weavers will love you for it. I don't know what we'll do with all that cloth.", "We'll sell it again in the spring, and get all our money back.", "Nobody had told them which colour. They had used the cheapest one, and nobody wants to buy it."] } },
   ],
 });
@@ -495,12 +496,12 @@ decision({
       why: "They don't like an old woman who tells a ruler what to shout." }, { commons: -5,
       why: "Soldiers carried the last loom away from the last weaver." }],
       outcome: `Gerda hands it over without a word. It has two hundred and six parts, and she has put them all into one sack. Your carpenters try for a month to put it together. Then they use the wood for a fence.`,
-      council: { marshal: ["We can fetch it in an hour. She won't help us, and the street will be angry.", "Our carpenters will copy it, and by spring we'll have fifty of them.", "No carpenter in the city had ever seen the inside of a loom, and she didn't offer to help."] } },
+      council: { marshal: ["We can fetch it in an hour. She won't help us, and the street will be angry.", "Our carpenters will copy it, and in two months we'll have fifty of them.", "No carpenter in the city had ever seen the inside of a loom, and she didn't offer to help."] } },
   ],
 });
 decision({
   id: 'cloth_brown', kind: 'chain', small: true, title: 'The soldiers nobody could see', scene: 'field', speaker: 'marshal',
-  text: S => `You bought two miles of brown cloth to save your weavers, and nobody wants it. As a joke, your marshal dressed a company of soldiers in it. Last night ` + (status(S, 'varkald') === 'war' ? `forty of Baron Ulric's horsemen came to hunt for them, and rode right past them.` : `Lord Farrant, your richest lord, rode home right through the middle of them.`) + ` He saw nobody. It looked like a ploughed field.\nArmies have always worn bright colours. In brown, yours would be hard to see and hard to hit. But your lords say that only cowards hide.`.replace('He saw nobody', status(S, 'varkald') === 'war' ? 'They saw nobody' : 'He saw nobody'),
+  text: S => `You bought two miles of brown cloth to save your weavers, and nobody wants it. As a joke, {marshal}, your marshal, dressed a company of soldiers in it. Last night ` + (status(S, 'varkald') === 'war' ? `forty of Baron Ulric's horsemen came to hunt for them, and rode right past them.` : `Lord Farrant, your richest lord, rode home right through the middle of them.`) + ` He saw nobody. It looked like a ploughed field.\nArmies have always worn bright colours. In brown, yours would be hard to see and hard to hit. But your lords say that only cowards hide.`.replace('He saw nobody', status(S, 'varkald') === 'war' ? 'They saw nobody' : 'He saw nobody'),
   options: [
     { id: 'army', label: 'Dress the whole army in brown', hint: 'No more red coats. From now on your soldiers hide.',
       effects: [{ manpower: 3,
@@ -512,10 +513,10 @@ decision({
       effects: [{ gold: 52, scale: true, sure: true }, { rel: 6, house: 'varkald' }],
       outcome: `Baron Ulric takes all of it, and dresses his tax men in it. A week later your farmers come to complain. In the old days they could at least see the Baron's men from far away, and take another road.`,
       council: { marshal: ["He'll pay well. But sooner or later he'll find out what it's good for.", "He'll make sacks out of it. He likes his men to look rich.", "His tax men had begged him for years to be less easy to see."] } },
-    { id: 'give', label: 'Give it all to the poor', hint: 'Nobody has to freeze this winter. You earn nothing.',
+    { id: 'give', label: 'Give it all to the poor', hint: 'Nobody in the poor streets would freeze any more. You earn nothing.',
       effects: [{ commons: 8 }, { gold: -8 }, { lords: -4,
       why: "Their wives have been giving money to false monks." }],
-      outcome: `By January everybody in Tallow Row, your poorest street, is wearing brown. A visiting lady takes them for monks and gives them money. Word gets round. Now the whole street has learned to walk slowly and hum.`,
+      outcome: `Soon everybody in Tallow Row, your poorest street, is wearing brown. A visiting lady takes them for monks and gives them money. Word gets round. Now the whole street has learned to walk slowly and hum.`,
       council: { chancellor: ["It will be the warmest winter the poor have ever had. We won't see a penny for it.", "They'll have sold it all for brandy within a week.", "For most of them it was the first new coat of their lives. They found a better use for it."] } },
   ],
 });
@@ -562,7 +563,7 @@ decision({
       effects: [{ keepers: 6,
       why: "They had wanted her gone from the first day." }, { rel: -6, house: 'lanternford',
       why: "They had hoped that you would keep her." }],
-      outcome: S => `She isn't surprised, and she has already packed. ` + (status(S, 'lanternford') && status(S, 'merrow') ? `In the spring Lanternford lends her to Lady Ysolde, who owns the bank. The letter says that Lady Ysolde may keep her for as long as she likes.` : `In the spring you get a letter from a town that you have never heard of. A famous doctor has been lent to them, and they would like to know if she is any good.`),
+      outcome: S => `She isn't surprised, and she has already packed. ` + (status(S, 'lanternford') && status(S, 'merrow') ? `A few months later Lanternford lends her to Lady Ysolde, who owns the bank. The letter says that Lady Ysolde may keep her for as long as she likes.` : `A few months later you get a letter from a town that you have never heard of. A famous doctor has been lent to them, and they would like to know if she is any good.`),
       council: { chancellor: ["It will stop here. Lanternford won't be happy to have her back.", "Lanternford will keep her at home now. Nobody lends out a doctor who kills people.", "They had known about it all the time. That was why they had lent her to you."] } },
   ],
 });
@@ -578,7 +579,7 @@ decision({
       why: "This week it is the bakers. Next week it could be them." }, { keepers: -2,
       why: "Thirty years of Brother Hilary's work are worth a penny a page now." }], hidden: [{ later: 'press_obituary', in: 4 }],
       outcome: `The first thing that he sells is a list of what a loaf of bread really weighs at every baker's in the city. The bakers get together and buy every copy, to burn them. Jasper thanks them and prints a thousand more.`,
-      council: { whisperer: ["People will love it. Everybody with something to hide will hate it, and that's mostly your lords.", "Hardly anybody can read. He'll be out of business by winter.", "One person in every street could read. The others stood around and listened."] } },
+      council: { whisperer: ["People will love it. Everybody with something to hide will hate it, and that's mostly your lords.", "Hardly anybody can read. In a month he'll be out of business.", "One person in every street could read. The others stood around and listened."] } },
     { id: 'licence', label: 'Let him print what you allow', hint: 'He pays you for it, and you have to read every page first.',
       effects: [{ gold: 28, scale: true, sure: true }, { commons: -2,
       why: "They can tell that something has been left out." }, { lords: 2,
@@ -638,7 +639,7 @@ decision({
       why: "You burned the list before anybody could read their names on it." }, { rel: -5, house: 'dravane',
       why: "Her buyer came home on foot, without one horse." }],
       outcome: `Gervase can't resist a good price. He sells you all ten, even the one he came on, and has to walk home. But his saddlebag is still in your stable. In it is a list: every stable you own, and which of your lords are short of money.`,
-      council: { whisperer: ["He'll be angry, and so will his Queen. But we may learn what he is really doing here.", "He's only a dealer. He'll sell, we'll have a few more horses, and that will be all.", "A dealer doesn't write down which lords are short of money."] } },
+      council: { whisperer: ["He'll be angry, and so will his Queen. But we may learn what he is really doing here.", "He's only a dealer. He'll sell, we'll have a few more horses, and that will be all.", "A dealer has no use for a list like that. A queen who is planning something does."] } },
   ],
 });
 decision({
@@ -653,8 +654,8 @@ decision({
     { id: 'pay', label: 'Buy her back', hint: 'He wants what he paid for her: twice what she is worth.',
       effects: [{ gold: -16, scale: true }, { commons: 4, why: "You paid to save a stable boy's horse." }, { lords: -4,
       why: "You knew what the horses were for, and you didn't warn Lord Farrant." }],
-      outcome: `Gervase is very friendly about it, and counts the money twice. But he was sent for twenty horses, he says, and now he has nineteen. On the way home he stops at Lord Farrant's stable and buys a fat white pony. It belonged to Farrant's little daughter.`,
-      council: { chancellor: ["He'll take the money. But he was sent for twenty, and he'll find the last one somewhere.", "He'll take the money and go home, and that will be the end of it.", "The dragon eats one horse a day, and Gervase can count."] } },
+      outcome: `Gervase is very friendly about it, and takes the money. But he was sent for twenty horses, he says, and now he has nineteen. On the way home he stops at Lord Farrant's stable and buys a fat white pony. It belonged to Farrant's little daughter.`,
+      council: { chancellor: ["He'll smile and take it. Then he'll find his last horse somewhere else.", "He'll take the money and go home, and that will be the end of it.", "The dragon eats one horse a day, and Gervase can count."] } },
     { id: 'lie', label: "Say that you haven't seen her", hint: 'Gervase is standing at the door of the shrine. She is ten steps away.',
       effects: [{ commons: 6,
       why: "The whole town knew where the mare was, and nobody told him." }, { honor: -3 }, { rel: -8, house: 'dravane',
@@ -773,7 +774,7 @@ decision({
     { id: 'bend', label: 'Build the road around it anyway', hint: 'You asked them, and they answered. You would do the opposite.',
       effects: [{ commons: 4, why: "The oak is still there, and everybody who drives past it is glad." }, { honor: -4 }, { lords: -2,
       why: "They ask themselves what your word to a lord is worth." }],
-      outcome: `The eighty-five climb down, singing. The eighty-six go home without a word, and pack. By spring there are two villages. The new one stands half a mile up the road, in the middle of an empty field, without a single tree.`,
+      outcome: `The eighty-five climb down, singing. The eighty-six go home without a word, and pack. A few months later there are two villages. The new one stands half a mile up the road, in the middle of an empty field, without a single tree.`,
       council: { chancellor: ["Half of them will be happy. The other half will never believe you again.", "They'll be angry for a week. Nobody leaves home because of a bend in a road.", "It wasn't about the bend. They had won, and it didn't count."] } },
   ],
 });

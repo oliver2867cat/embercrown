@@ -30,13 +30,14 @@ export const HOUSE_NUM = {
   proud: 1.5,                              // beaten and poorer by a province, it asks for a truce unless its host is this much larger than yours
   patience: 5,                             // seasons a house that asked for a truce waits, unhurt, before the war simply stops
   word: 6,                                 // seasons for which a peace made at court holds a house back
+  rest: 6,                                 // seasons before a house that has let a war drop begins anything again
   vassalWeak: 0.8, vassalRel: -30, vassalArrears: 2,
   refused: -10, bow: -15, others: -5,      // relation: a demand refused, a demand met, everybody else when you begin a war
   honour: { none: -5, pact: -15, truce: -20, ally: -25, wed: -25, vassal: -15, call: 3 },
   aid: 3,                                  // companies a called ally or vassal sends
   plunder: 80, plunderUnrest: 15,          // what the Baron takes the first time he has Cinderfell at his mercy
   reavers: { grain: 8, gold: 10, weak: 60, from: 5 },     // the Fens in autumn; under `weak` muster value they come up the river as well
-  quiet: 2, quietMost: 3, doing: 0.6, again: 24,           // how long the map may be still before somebody does something; how soon a deed may come again
+  quiet: 2, quietMost: 3, doing: 0.6, again: 60,           // how long the map may be still before somebody does something; how soon a deed may come again
 };
 // A neighbour picks a province, says so without meaning to, and comes for it a season later (ai.js). gap: how many quiet seasons
 // before somebody may, and by when somebody must; chance: in between, each season. rel: nobody who likes you this much does it.
@@ -49,6 +50,7 @@ export const EYE = {
   party: { least: 80, bring: 1.95, more: 2.8 },   // what they send for one province, against what guards it and half your best army
   small: 4, patient: 18,                   // a realm of so few provinces is robbed before it is conquered, until this season
   large: -6, largeMost: -30,               // what every province from the fifth on does to your neighbours' regard
+  kind: { from: 10, for: 4 },              // a kindness at court worth so much holds them back for so many seasons, and sends home an army that is on its way
 };
 export const FRONT = { from: 16, last: 10, tired: 30, lands: ['redwater', 'candlemarch'], base: 0.10, low: 0.05, high: 0.30, sided: 1.25 };
 // what a relation leans towards (systems.md 9.3)
@@ -93,8 +95,17 @@ export const SAY = {
     dravane: '{leader} asks you for {n} gold a season. She gives no reason.', sarn: 'The Luminary of Sarn asks you for a holy gift of {n} gold a season. His army is standing behind him while he asks.', sarnHeir: '{leader} of Sarn asks you for a holy gift of {n} gold a season. Her army is standing behind her while she asks.',
     lanternford: 'The free city of Lanternford has voted that you must pay {n} gold a season for the roads. It was decided by one vote.', stonekin: 'The Stonekin say that you owe them {n} gold a season. They won\'t say what it is for.', fens: '{leader} offers not to rob you, if you pay {n} gold a season.',
   },
-  yields: '{h} has counted your soldiers again, and thought better of it. It has dropped its demand.',
-  grudge: '{leader} has not forgotten what you asked for. {h} is calling up every soldier.',
+  yields: '{h} has counted your soldiers again, and thought better of it. They have dropped their demand.',
+  calms: '{h} has counted your soldiers again, and thought better of it. They have sent their own home.',
+  grudge: '{leader} has not forgotten that you asked for tribute. {h} is calling up every soldier.',
+  unpaid: '{leader} has not forgotten the gold that you had promised. {h} is calling up every soldier.',
+  // why a house begins a war, told with the news of it. After a joke or a present (answer 'reply' of house_demand) by house, or `again`
+  why: {
+    no: 'You refused to pay the {n} gold a season that they asked you for.', none: 'You never answered when they asked you for {n} gold a season.', still: 'They still want the {n} gold a season that they asked you for.',
+    varkald: 'They laughed about your dog. They still want the {n} gold a season.', merrow: 'They offered you a discount on the {n} gold a season, and they are still waiting for it.', dravane: 'She liked your ox. Her treasurer still wants the {n} gold a season.',
+    sarn: 'The Luminary liked your sixteen pages. His captain still wants the {n} gold a season.', lanternford: 'They have looked at your road again. They still want the {n} gold a season.', again: 'Their messenger liked your soup. They still want the {n} gold a season.',
+    grudge: 'They have not forgotten that you asked them for tribute.', owed: 'You never paid them the gold that you had promised.', eye: 'They want {p}.', back: 'They want {p} back.',
+  },
   war: {
     varkald: '{leader} has declared war on you. The herald brought a drum, so that everybody would hear it.', merrow: 'House Merrow has declared war on you, in a very polite letter. A bill for the war is enclosed.', dravane: '{leader} has declared war on you. Her army, the Black Host, is on the road.',
     sarn: 'The holy city of Sarn has declared war on you. Its priests say that they will pray for you.', lanternford: 'The free city of Lanternford has voted for war against you.', stonekin: 'The Stonekin have come up out of the mountain. They say that you owe them something.', fens: 'The robbers of the Drowned Fens have declared war on you. They stole your messenger\'s horse, and sent him home with the news.',
@@ -104,19 +115,23 @@ export const SAY = {
   eyeWinter: { war: '{host} is gathering in {at}, one march from {p}. They will attack in the summer, when the roads are open, unless something changes their mind.', raid: 'Riders from {h} have been seen above {p}, counting the barns. In the summer they will come back to rob them.' },
   together: '{h} and {x} have joined forces against you. They say that your kingdom has grown too large.',
   off: {
-    pact: 'You have a pact with {h} now. {host} has left the border of {p} and gone home.', gift: 'Your gift reached {h} in time. {host} will not come to {p}.', wall: '{host} has seen the new wall at {p}, and gone home.',
+    pact: 'You have a pact with {h} now. {host} has left the border of {p} and gone home.', gift: 'Your gift reached {h} in time. {host} will not come to {p}.', kind: '{h} has not forgotten what you did for them. {host} has gone home from the border of {p}.', wall: '{host} has seen the new wall at {p}, and gone home.',
     men: '{host} has counted the spears at {p} again, and gone home.', else: '{host} has decided not to attack {p}, and gone home.',
   },
-  refusedIt: 'You have not paid {h} the gold that it demanded. In the spring that may mean war.',
-  offRaid: 'The riders from {h} have not come back to {p}. They have found a place that is easier to rob.',
+  refusedIt: 'You have not paid {h} the gold that they asked you for. That may mean war in the summer.',
+  grudgeIs: '{h} is calling up every soldier. That may mean war in the summer.',
+  offRaid: {
+    pact: 'You have a pact with {h} now. Their riders will not come back to {p}.', gift: 'Your gift reached {h} in time. Their riders will not come back to {p}.', kind: '{h} has not forgotten what you did for them. Their riders will not come back to {p}.',
+    else: 'The riders from {h} have not come back to {p}. They have found a place that is easier to rob.',
+  },
   camp: '{host} is camped before the walls of {p}. The town can hold out for {n}. Then it will have to open its gates, unless somebody drives them off.',
   again: '{leader} has sold the family silver to hire more soldiers. You beat the army of Varkald once. Now it is coming back.',
   burns: 'On their way, riders of {leader} burned down a farm at {p}.',
   robbedYou: '{h} robbed {p}. They carried off {n} gold and {grain} grain.',
   robbedNot: '{h} tried to rob {p}, and went home with nothing.',
   fedOther: ['{host} has gone home from Cinderfell with {n} gold and everything that stood in your lower yard. You have a truce.', '{host} has gone home from Cinderfell. You had no gold, so they took everything that stood in your lower yard. You have a truce.'],
-  comes: '{leader} is at the gates of {p} with every man he has. You can hear them singing.',
-  comesHeir: '{leader} is at the gates of {p} with every man that Varkald has. Nobody is singing.',
+  comes: '{leader} is at the gates of {p}, your capital, with every man he has. You can hear them singing.',
+  comesHeir: '{leader} is at the gates of {p}, your capital, with every man that Varkald has. Nobody is singing.',
   fed: ['The Baron\'s army has gone home from Cinderfell, with {n} gold, your cattle and the good gate. You have a truce.', 'The Baron\'s army has gone home from Cinderfell. You had no gold, so they took your cattle and the good gate. You have a truce.'],
   home: '{host} has given up on {p} and gone home.',
   ask: {
@@ -129,7 +144,8 @@ export const SAY = {
   soon: { truce: 'The truce with {h} runs out at the end of this season.', pact: 'Your pact with {h} runs out at the end of this season.' },
   tributeEnds: '{h} has paid you the last of the tribute.',
   breaks: '{h} has broken its oath to you. It will not pay you or follow you any more.',
-  dues: 'You could not pay {h} the gold that you had promised. In the spring they will come for it.',
+  dues: 'You could not pay {h} the gold that you had promised. After the winter they may come for it.',
+  duesLast: 'You could not pay {h} the gold that you had promised. They will not forget it.',
   duesEnd: 'You have made the last payment that you had promised to {h}.',
   reavers: '{leader}\'s boats came up to {p} in the night. {grain} grain and {n} gold went down the river with them.',
   boats: 'Flat boats have been seen below {p}. The robbers of the Drowned Fens are looking at what you have.',

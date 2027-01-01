@@ -56,7 +56,7 @@ export function canBuild(S, id, b) {
   if (B.terrain && B.terrain.indexOf(PROVINCES[id].terrain) < 0) return B.where;
   if (L === 1 && Object.keys(p.b).length >= PROVINCES[id].slots) return 'There is no room left in ' + nameOf(id) + ' for another kind of building.';
   if (L === MAX_LEVEL && B.l3 && !done(S, B.l3)) return 'The third level needs a great work first: ' + WORK[B.l3].name + '.';
-  if (p.how === 'spare' && p.held < 4) return 'Its own lords still hold the land. You may build here in ' + seasonsText(4 - p.held) + '.';
+  if (p.how === 'spare' && p.held < 4) return (has(id, 'core') ? 'You have only just won it back.' : 'Its own lords still hold the land.') + ' You may build here in ' + seasonsText(4 - p.held) + '.';
   return lacking(S, buildPrice(S, id, b));
 }
 export function canFortify(S, id) {
@@ -143,8 +143,8 @@ export function crewInfo(S, id) {
 function statusText(S, id, p) {
   if (p.how === 'core') return has(id, 'core') ? 'Your own land, all of it.' : 'Crown land. It answers to you as the old provinces do.';
   const T = TAKEN[p.how] || TAKEN.core, i = T.integ, soon = p.held < i[1] ? ' For ' + seasonsText(i[1] - p.held) + ' more, then ' + Math.round(i[2] * 100) + '%.' : '';
-  let s = T.name + '. ' + Math.round(integ(p) * 100) + '% of what it makes reaches you.' + soon;
-  if (p.withhold) s += ' Its lord is sending you no gold until the Lords are happier.';
+  let s = (p.how === 'spare' && has(id, 'core') ? 'Won back, and nobody was punished' : T.name) + '. ' + Math.round(integ(p) * 100) + '% of what it makes reaches you.' + soon;
+  if (p.withhold) s += (has(id, 'core') ? ' It' : ' Its lord') + ' is sending you no gold until the Lords are happier.';
   if (p.how === 'occupy') {
     const n = (done(S, 'census') ? BECOMES_CORE.withSurvey : BECOMES_CORE.seasons) - p.held;
     s += n > 0 ? ' It can become crown land in ' + seasonsText(n) + ', once unrest is under 30.' : ' It becomes crown land as soon as unrest is under 30.';

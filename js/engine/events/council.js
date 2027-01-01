@@ -2,7 +2,7 @@
 // Spoilers throughout. See docs/spec/story.md, section 4. The guilty seat is S.traitor.seat, from the seed.
 import { on } from '../core.js';
 import { decision, wall } from '../events.js';
-import { home, flag, who, chose, seen, rel, status, owns } from '../data/storylib.js';
+import { home, flag, who, chose, seen, rel, status, owns, shutIn } from '../data/storylib.js';
 import { PERSON } from '../data/people.js';
 import { HOUSE } from '../data/houses.js';
 import { PROVINCES } from '../data/provinces.js';
@@ -72,7 +72,7 @@ decision({
 decision({
   id: 'ilse_key', kind: 'clue', title: "A key to your father's room", scene: 'council', speaker: 'whisperer', order: 8,
   trigger: S => open(S) && S.t >= turn(S, 2) && S.t <= 9 && sits(S, 'whisperer', 'ilse'),
-  text: S => `Somebody burned all of your father's letters. Now Ilse, your spy, has come to you without being asked. She puts a small key on the table. It opens your father's room.\n"It was me, {grace}," she says. "He gave me that key in the autumn. If anything happened to him, I was to go up and burn every paper he had.` +
+  text: S => `Somebody burned all of your father's letters. Now Ilse, your spy, has come to you without being asked. She puts a small key on the table. It opens your father's room.\n"It was me, {grace}," she says. "He gave me that key in his last autumn. If anything happened to him, I was to go up and burn every paper he had.` +
     (flag(S, 'grate_swept') ? ` Later I swept the fireplace, too.` : ``) + ` He told me not to read them. I read one line."`,
   options: [
     { id: 'line', label: 'Ask her about that line', hint: 'It may be all that is left of his letters.',
@@ -95,9 +95,9 @@ decision({
   trigger: S => open(S) && S.t === 8,
   setup: S => ({ seat: T(S) }),
   text: S => by(S, {
-    chancellor: `A merchant from Heron's Quay, the harbour of House Merrow, wants to buy your barley. He offers you a price for all one thousand one hundred and forty sacks. You never told him how much you have. That night you go down with a candle and count. It takes until three in the morning. There are exactly 1,140.\nOnly your council knows that number. One of them is selling your secrets to the Merrow Bank.`,
-    marshal: `A soldier has run away from Queen Seraphine's army. He is seventeen, half starved, and tells you what they are training for. "They've built a gate in a field," he says. "Just the gate. We run at it in the dark. You have to lift it on the left, because it sticks."\nThat night you try your own back gate. You have to lift it on the left. Only your council knows that. One of them has told the Queen.`,
-    whisperer: `The Luminary of Sarn, the holy man, has written you a very kind letter. Many young rulers have bad dreams about a staircase, he writes. It will pass. He is praying for you.\nYou have never told anybody about that dream. You said it out loud only once, alone in your bedroom, in the middle of the night, to your dog. Somebody was listening. Only your council may enter that part of the castle.`,
+    chancellor: `A merchant from Heron's Quay, the harbour of House Merrow, wants to buy your barley. He offers you a price for all one thousand one hundred and forty sacks. You never told him how much you have. That night you go down with a candle, and count until three in the morning. There are exactly 1,140.\nOnly {chancellor}, {marshal} and {whisperer} know that number. One of them is selling your secrets to the Merrow Bank.`,
+    marshal: `A soldier has run away from Queen Seraphine's army. He is seventeen, half starved, and tells you what they are training for. "They've built a gate in a field. Just the gate. We run at it in the dark. You have to lift it on the left, because it sticks."\nThat night you try your own back gate. You have to lift it on the left. Only {chancellor}, {marshal} and {whisperer} know that. One of them has told the Queen.`,
+    whisperer: `The Luminary of Sarn, the holy man, has written you a very kind letter. Many young rulers have bad dreams about a staircase, he writes. It will pass. He is praying for you.\nYou have never told anybody about that dream. You said it out loud only once, alone in your bedroom, in the middle of the night, to your dog. Somebody was listening. Only {chancellor}, {marshal} and {whisperer} may enter that part of the castle.`,
   }),
   options: [
     { id: 'trap', label: 'Tell each of them a different lie', hint: 'Then wait, and see which of the three lies comes back to you.',
@@ -131,7 +131,7 @@ const WAIT = {
     whisperer: `From now on you tell your dog a lot of things at night, loudly and clearly. You tell him which door you are going to sit beside at the Feast. It's the wrong door. The dog is a good listener. So is the wall.`,
   }),
 };
-const TWO_FACES = 'You smile at somebody every day, and you lie to them.', BELIEVED = 'By now your lords have heard that story as well, and they believe it.';
+const TWO_FACES = 'You smile at somebody every day, and you lie to them.', BELIEVED = 'The lie is going round at other courts now, and some of your lords believe it.';
 decision({
   id: 'one_comes_back', kind: 'chain', title: 'One of your lies has come back', scene: 'council', speaker: 'none', order: 2, urgent: true, cause: false,
   when: S => open(S),
@@ -203,7 +203,7 @@ const INQ = {
     again: `There is nothing new about Sir Brannoch. He has been down at the gate again. The boy shakes his head now before Brannoch can ask. He still gets his penny.`,
     ask: S => (flag(S, 'wenna') === 'seen' ? `"I've seen her now, {grace}," says Brannoch. He looks down at his coat. "She says that I've got fat." You have never seen him so pleased about anything.`
       : `"She'll be busy," says Brannoch. "They keep them busy there." ` + (chose(S, 'three_days') ? `You ask him how it was, when he stood at the Queen's gate. He thinks about it for a long time. "It's a very well kept gate," he says.`
-        : `You have never asked him about her before. He holds out his hand, to show you how tall she was when they took her. She must be nearly twenty now.`)),
+        : `You have never asked him about her before. He holds out his hand, to show you how tall she was when they took her. She must be almost grown up by now.`)),
     go: `Your man has asked about it at the Queen's castle. All of Brannoch's letters are there, in a box in the steward's office, tied up in bundles. Nobody has ever given them to Wenna. They have told her that her father doesn't write.`,
   },
   // she has come home (three_days)
@@ -413,14 +413,14 @@ decision({
 // the chair at your right hand (feast_seat in story_act1.js), and the doors (feast_door)
 const guest = S => flag(S, 'feast_seat');
 const GUEST_PR = { dravane: 'her', merrow: 'her', sarn: 'his', hollin: 'his' };
-const BEGUN = `The Feast has begun. In an hour you have to stand up and speak. `;
+const begun = S => (shutIn(S) ? `The Feast has begun. Even the army outside let the guests pass. In an hour you have to speak. ` : `The Feast has begun. In an hour you have to stand up and speak. `);
 decision({
   id: 'feast_table', alone: true, kind: 'story', title: S => ({ dravane: 'Queen Seraphine', merrow: 'Lady Ysolde', sarn: 'The Luminary', hollin: 'Thane Rowan' }[guest(S)] || 'Nobody') + ' sits beside you', scene: 'feast', speaker: S => guest(S) || 'hollin', order: -1, urgent: true, first: true, long: true,
   trigger: S => S.t >= 10 && S.t <= 11 && !!S.traitor && !S.traitor.struck && !!GUEST_PR[guest(S)] && !!status(S, guest(S)) && status(S, guest(S)) !== 'war',
   setup: S => ({ h: guest(S) }),
-  text: S => BEGUN + ({
+  text: S => begun(S) + ({
     dravane: `Queen Seraphine of Dravane has the chair beside you. Her dragon is looking in at the window behind her, and there is only room for one of his eyes. "He won't bite," she says. "He likes to see people." She looks along your table. "Merrow is counting your spoons. Sarn is blessing them. Thane Rowan won't take off his coat, because he's afraid of your fires. And which of us are you afraid of?"`,
-    merrow: `Lady Ysolde of Merrow, who owns the bank, has the chair beside you. She is small and grey, and has brought her own cup. She isn't looking at the food, but at the floor. "The stone is warm," she says. "Is it like that everywhere? In the winter, too?" Everywhere, you say. It's the magic fire. You can see her going through your whole castle in her head, room by room. "And do you know what it costs you?" she says.`,
+    merrow: `Lady Ysolde of Merrow, who owns the bank, has the chair beside you. She is small and grey, and has brought her own cup. She is looking at the floor. "The stone is warm," she says. "Is it like that everywhere?" Everywhere, you say. It's the magic fire. You can see her going through your whole castle in her head, room by room. "And do you know what it costs you?" she says.`,
     sarn: `The Luminary, the holy man from Sarn, has the chair beside you. He is seventy-two, and thin, and has a cold. People keep coming up to show him what he has healed: a hand, a knee, a little girl who can talk now, and doesn't stop. He remembers every name. "Your father never asked me for anything," he says to you. "Your mother lay dying, and he never asked. I have often wondered why."`,
     hollin: `Thane Rowan of Hollin, who rules the forest people, has the chair beside you. He has moved it twice, to get farther from the fireplace, and he won't take off his coat. He has brought his own bread. He breaks it, gives you the bigger half, and waits to see if you will eat it. "Your father came up to us every spring," he says. "Did he never tell you what for?"`,
   }[guest(S)] || `The chair beside you is empty. Somebody has put out a plate there all the same.`),
@@ -454,8 +454,8 @@ decision({
 decision({
   id: 'feast_toast', kind: 'story', title: 'Your speech at the Feast', scene: 'feast', speaker: 'none', order: 0, urgent: true, first: true,
   trigger: S => S.t >= 10 && S.t <= 11 && !!S.traitor && !S.traitor.struck,
-  text: S => `Two hundred people have come, from all the great houses, and there are nine kinds of pie. Your father planned this Feast in the autumn before he died. He was going to stand up tonight, in front of everybody, and tell them a secret. ` +
-    (S.traitor && S.traitor.exposed ? `He was killed for it.` : flag(S, 'ledger_open') ? `Somebody killed him, so that he couldn't.` : `He didn't live to do it.`) + `\nNow you stand up, with your cup in your hand. The whole hall goes quiet. What do you say?`,
+  text: S => `Two hundred people have come, from all the great houses` + (shutIn(S) && !chose(S, 'feast_table') ? `. The army outside has let them through: nobody fights on the night of the Feast. ` : `, and there are nine kinds of pie. `) + `Your father planned this Feast in the autumn before he died. He was going to stand up tonight, in front of everybody, and tell them a secret. ` +
+    (S.traitor && S.traitor.exposed ? `${FIRST[T(S)]} killed him before he could do it.` : flag(S, 'ledger_open') ? `Somebody killed him before he could do it.` : `He didn't live to do it.`) + `\nNow you stand up, with your cup in your hand. The whole hall goes quiet. What do you say?`,
   options: [
     { id: 'father', label: 'Drink to your father', hint: 'Many of them laughed at him. They called him the Cold.',
       effects: [{ honor: 4, why: 'You stood up for him, in front of everybody who had laughed at him.' }, { rel: 5, house: 'hollin' }], hidden: STRIKE(),
@@ -520,6 +520,7 @@ const beside = (S, o) => (guest(S) === PATRON[T(S)] ? o.patron : flag(S, 'guest_
 const north = (S, o) => (flag(S, 'doors_counted') ? o[flag(S, 'feast_door')] || `` : ``);
 const warned = S => !!flag(S, 'traitor_warned') && flag(S, 'pointed') !== 'right' && !taken(S);
 const two = (...l) => l.filter(Boolean).slice(0, 2).join('');       // the scene has room for two of these, the weightier first
+const one = (...l) => l.filter(Boolean).slice(0, 1).join('');       // and for one, where the trap that you had set is told as well
 // a story battle at your own seat, in three strengths: the captains alone win about nine in ten, two in three, and two in five of them.
 // why: what is different about fighting here and not there; what losing it brings is the same everywhere (feast_lost)
 const TAKE = ' If you lose, the attackers take gold and burn a market, but your crown is not at stake.';
@@ -536,15 +537,15 @@ const STRUCK = [{ do: 'expose' }, { do: 'struck' }, { rel: -30, house: 'patron',
 const debts = S => (S.debt && S.debt.owed > 0 ? `your debts` : `your father's old debts`);
 decision({
   id: 'strike_c', kind: 'chain', title: S => (taken(S) ? 'The bank\'s men stand at every door' : 'The bank locks the doors'), scene: 'feast', speaker: 'none', order: 0, urgent: true, long: true,
-  text: S => `Mister Sallow, from the Merrow Bank, stands up with the dessert and reads ${debts(S)} aloud. ` + (taken(S)
-    ? `At the third one he looks around for Osric, who isn't there any more. Then he looks at ` + (flag(S, 'feast_door') === 'chancellor' ? `the hired guards. ` : `his own sixty clerks. `) + `They were going to lock you in now, and Osric was going to give them the keys.\nSo they have no keys. But there are ` + (flag(S, 'feast_door') === 'chancellor' ? `forty` : `sixty`) + ` of them, and they are standing in front of every door.`
-    : `While he reads, ` + (flag(S, 'feast_door') === 'chancellor' ? `the hired guards` : `sixty of his clerks`) + ` lock all the doors from the inside. Your gold is already on a wagon to the river.` +
-      two(warned(S) && ` You had told Osric that you knew, so he sent for more.`,
+  text: S => `Mister Sallow, from the Merrow Bank, stands up at dessert and reads ${debts(S)} aloud. ` + (taken(S)
+    ? `At the third one he looks around for Osric, who isn't there any more. Then he looks at ` + (flag(S, 'feast_door') === 'chancellor' ? `the hired guards. ` : `his own sixty clerks. `) + `They were going to lock you in now, and Osric was going to give them the keys.\nSo they have no keys. But there are ` + (flag(S, 'feast_door') === 'chancellor' ? `forty of them, and they are standing in front of every door.` : `sixty of them, five to every door, and they have pushed your own guards aside.`) + ` Outside, others are loading your gold onto a wagon.`
+    : `While he reads, ` + (flag(S, 'feast_door') === 'chancellor' ? `the hired guards lock all the doors from the inside. ` : `sixty of his clerks draw swords, overpower ` + ({ marshal: `the soldiers`, whisperer: `Ilse's people`, own: `your cooks and grooms` }[flag(S, 'feast_door')] || `the guards`) + ` at the doors, and lock everybody in. `) + ((S.res && S.res.gold) < 20 ? `What is left of your gold` : `Your gold`) + ` is already on a wagon to the river.` +
+      two(warned(S) && ` You had told Osric that you knew, so he sent for more men.`,
         flag(S, 'fed_lies') && ` They think that half your guards are at the coast. They aren't.`,
         north(S, { marshal: ` Only the north door is still open. Quince is standing in it.`, whisperer: ` Only the north door is still open. The soup girl is standing in it.`, own: ` Only the north door is still open. Jem is standing in it.`,
           chancellor: ` Only the man at the north door hasn't turned his key. He is looking at you.` }),
         beside(S, { patron: ` Lady Ysolde is looking at her plate.`, dravane: ` "How very rude," says the Queen beside you.`, sarn: ` The Luminary asks them, please, to remember that they are guests.`, hollin: ` Beside you Thane Rowan takes off his coat at last.` })) +
-      `\nOsric gave them the keys. He has sold you to the bank, and it was he who killed your father.`),
+      `\nOsric gave them the keys. He has sold you to the bank. So he is the one in your council who killed your father.`),
   options: [
     { id: 'doors', label: 'Fight for the doors', hint: 'Your guards against theirs, here between the tables.',
       effects: fight('merrow', 'hall', { why: 'All of them, here in the hall, against your household guard.' }), hidden: STRUCK,
@@ -554,9 +555,9 @@ decision({
       council: { marshal: ["They'll take it and go. But your lords will never forget that you paid.", "They'll take your gold, and then they'll do it all the same.", "They had been paid for one evening, and you simply paid better."],
         whisperer: ["Nobody will die tonight, {grace}. But everybody here will know how you can be beaten.", "They'll ask you for more, and more. People like that always do.", "They were glad to get out. They had been paid to shut a door, not to die in front of it."] },
       outcome: S => `It takes every coin in the castle, and ` + (flag(S, 'silver_sold') ? `the candlesticks` : `your mother's silver`) + `. They count it on the high table, in between the plates, and one of them says thank you. Then they ` + (taken(S) ? `step away from the doors` : `unlock the doors again`) + `, as if nothing had happened.` },
-    { id: 'wagon', label: 'Leave, and catch the wagon', hint: 'Your gold is on it. Your guests would stay here, locked in.',
+    { id: 'wagon', label: 'Leave, and catch the wagon', hint: S => (taken(S) ? 'Your gold is on it. Your guests would stay here with those men.' : 'Your gold is on it. Your guests would stay here, locked in.'),
       effects: [{ rel: -5, house: 'all', why: 'You left them in there with the men from the bank.' }].concat(fight('merrow', 'road', { k: 0.8, why: 'Only the ones with the wagon, so there are fewer to beat.' })), hidden: STRUCK,
-      council: { marshal: ["Fewer of them to fight. But your guests won't forget who left them behind.", "We'll be back before anybody has noticed that you were gone.", "You went out through the kitchen, and two hundred guests were watching you."] },
+      council: { marshal: ["Fewer of them to fight. But your guests won't forget who left them behind.", "We'll be back before anybody has noticed that you were gone.", S => (taken(S) ? "Two hundred guests saw your empty chair, and those men at the doors." : "Two hundred guests saw the empty chair, and then the locked doors.")] },
       outcome: `You get out through the kitchen, with six riders and somebody else's horse. Behind you there is a noise like a great many plates.` },
   ],
 });
@@ -568,11 +569,11 @@ decision({
       ? `Black flags are coming up the hill in the dark. Four hundred of Queen Seraphine's soldiers are at your back gate. They lift it on the left, as they have practised, and it jams. You had it turned round. Sir Brannoch stands in the yard with a third of your army, and listens.`
       : (flag(S, 'pointed') === 'right' ? `Four minutes later black flags are coming up the hill in the dark. The back gate is open, as he said, and four hundred of Queen Seraphine's soldiers are marching in. ` : `Black flags are coming up the hill in the dark. Somebody has opened the back gate, and four hundred of Queen Seraphine's soldiers are marching in. `) +
         `In the yard Sir Brannoch is waiting for you, in your father's old coat, with a third of your army behind him.`) +
-      two(warned(S) && ` You had told him that you knew, so he sent for more.`,
+      (flag(S, 'fed_lies') ? one : two)(warned(S) && ` You had told him that you knew, so he sent for more men.`,
         north(S, { marshal: ` Quince has run from the north door to tell you, holding on to his helmet.`, whisperer: ` The soup girl has locked the north door, all by herself.`, own: ` Jem is holding the north door with his pitchfork.`,
           chancellor: ` All the hired guards have run away, except the one at the north door.` }),
         beside(S, { patron: ` The Queen's chair is empty.`, merrow: ` Lady Ysolde has found your treasury, and is sitting on it.`, sarn: ` The Luminary rolls up his sleeves and asks for hot water.`, hollin: ` Thane Rowan takes off his coat at last.` })) +
-      `\nBrannoch has sold you to the Queen, and it was he who killed your father.`),
+      `\nBrannoch has sold you to the Queen. So he is the one in your council who killed your father.`),
   options: [
     { id: 'gate', label: 'Hold the gate', hint: "It's only wide enough for six men at a time.",
       effects: fight('dravane', 'gate', { why: 'All of them, at the gate. People from the town help you to hold it.' }), hidden: STRUCK,
@@ -584,7 +585,7 @@ decision({
       outcome: `The inner gate comes down. People are still arriving on the other side of it. You make yourself stand where you can see them, and where they can see you.` },
     { id: 'price', label: 'Ask what they want', hint: 'Gold, certainly. And you would have to go out there and ask.',
       effects: [{ gold: -110, scale: true }, { honor: -7, why: 'You went down on your knees to an enemy.' }, { lords: -5, why: 'You went down on your knees to an enemy.' }, { rel: 10, house: 'dravane' }], hidden: STRUCK.concat([{ flag: 'knelt' }, { later: 'feast_paid', in: 0 }]),
-      council: { chancellor: ["They'll take your gold and go home. But they'll make you pay with more than gold.", "Gold is all that they want, {grace}. Nobody will think the worse of you for it.", "An army that goes home with nothing to tell is laughed at. They wanted to see you kneel."],
+      council: { chancellor: ["They'll take your gold and go home. But they'll make you pay with more than gold.", "Gold is all that they want, {grace}. Nobody will think the worse of you for it.", "An army that goes home with nothing but gold is laughed at. They needed a story to tell."],
         whisperer: ["The Queen will like you better for it. Your lords won't.", "She won't stop now for gold, {grace}. She has waited too long for this.", "A battle would have cost her two hundred soldiers. This cost her nothing."] },
       outcome: `You walk out to them over the grass, in your good shoes. The Queen's captain wants gold, and he wants to see you kneel. You do both, and they go home. He couldn't have been kinder about it. It's a long way back, with wet knees.` },
   ],
@@ -596,13 +597,13 @@ decision({
     ? `Half of the candles go out, and a man near the door begins to sing. It's a holy song from Sarn. You know the tune, because Ilse always hummed it. Nobody joins in, and you can hear him decide to go on alone. Believers from Sarn are coming up the hill, with torches and knives.\nIlse was going to open the doors for them, and lead them to you. She isn't here any more, and they don't know where to go.`
     : (flag(S, 'pointed') === 'right' ? `Now it's dark in the whole hall. ` : `All nine hundred candles go out at once. `) + `Somewhere a man begins to sing. It's a holy song from Sarn, and you know the tune. Ilse, your spy, always hums it. ` +
       (flag(S, 'fed_lies')
-        ? `Forty believers with knives run to the north door, and find three musicians and a harp. You had told your dog that you would sit there.`
-        : `There are believers from Sarn in your hall, with knives, and more of them are coming up the hill with torches.`) +
-      two(warned(S) && ` You had told Ilse that you knew, so she sent for more.`,
+        ? `Forty of the waiters run to the north door with knives, and find three musicians and a harp. You had told your dog that you would sit there.`
+        : `You hear knives being drawn. Some of the waiters are believers from Sarn, and more are coming up the hill with torches.`) +
+      (flag(S, 'fed_lies') ? one : two)(warned(S) && ` You had told Ilse that you knew, so she sent for more.`,
         north(S, { marshal: ` "I've shut the north door, {grace}!" shouts Quince. His voice cracks.`, whisperer: ` At the north door something crashes, like a soup bowl on somebody's head.`, own: ` "Which ones do I hit?" shouts Jem.`,
           chancellor: ` Somebody is leaning against the north door, and holds it shut.` }),
         beside(S, { patron: ` The Luminary's chair is still warm, and it's empty.`, dravane: ` Behind the Queen a yellow eye opens. It gives good light.`, merrow: ` "Don't move," says Lady Ysolde in your ear. "I've counted the steps."`, hollin: ` Somewhere on your right a man is taking off his coat.` })) +
-      `\nIlse let them in, and it was she who killed your father.`),
+      `\nIlse had hired the waiters. So she is the one in your council who killed your father.`),
   options: [
     { id: 'dark', label: 'Fight in the dark', hint: "You know this hall. They don't.",
       effects: fight('sarn', 'hall', { why: 'All of them, here in the hall, against your household guard.' }), hidden: STRUCK,
@@ -624,7 +625,6 @@ decision({
   ],
 });
 const NEXT = [{ later: 'one_question', in: 0, if: S => !flag(S, 'judged') }];
-const AGAIN = 'It was the first time since he died that somebody sat in it.';
 decision({
   id: 'feast_won', kind: 'chain', title: 'Forty-one people are dead', scene: 'feast', speaker: 'none', order: 0, urgent: true, long: true,
   text: S => (chose(S, 'strike_c') === 'wagon' ? `You have won, and the wagon with your gold is back before midnight. ` : T(S) === 'whisperer' && !taken(S) ? `You have won. It was over before anybody had found a light. ` : `You have won. It was over before the candles had burned down. ` + (T(S) === 'chancellor' ? `The wagon with your gold had got stuck at the river. ` : ``)) +
@@ -637,12 +637,12 @@ decision({
       council: { warden: ["It will take you all night, child. But people will remember that you did it.", "Nobody will thank you for it, child. Go to bed.", "In the morning the whole town knew about it, and some of them came to read the list."] },
       outcome: `It takes until three in the morning. There is one man that nobody knows. He has a clean collar, and a letter in his pocket, which says that his cow is better. So you write: "A man with a brown beard. His cow is better."` },
     { id: 'play', label: 'Ask them to play', hint: 'Two hundred guests want to see how you take it.',
-      effects: [{ lords: 6, why: 'You had just fought for your life, and you asked for music.' }, { dread: 3, why: 'You had just fought for your life, and you asked for music.' }], hidden: NEXT,
+      effects: [{ lords: 6, why: 'You had just fought for your life, and you asked for music.' }, { dread: 3, why: 'Nobody who saw your face that evening has forgotten it.' }], hidden: NEXT,
       council: { chancellor: ["The lords will admire it, {grace}. They'll talk about it for years.", "They'll say that you have no heart.", "They were all very frightened, and they were glad to see somebody who wasn't."],
         marshal: ["They'll be a little afraid of you after this. That does no harm.", "They'll be ashamed, {grace}, and go home.", "Nobody wanted to be the first to get up and leave."] },
       outcome: `They play the song that they were going to play anyway. The lords sit up straight and eat their pudding. They will tell their grandchildren about this evening. Not one of them will be able to say what the pudding was.` },
     { id: 'chair', label: "Sit down in your father's chair", hint: 'You have been on your feet since noon.',
-      effects: [{ keepers: 3, why: AGAIN }, { lords: 3, why: AGAIN }], hidden: NEXT,
+      effects: [{ keepers: 3, why: "The blessing is always spoken from that chair. Since he died there hadn't been one." }, { lords: 3, why: 'They had wondered if you would ever dare to sit in it.' }], hidden: NEXT,
       outcome: `It's a very uncomfortable chair. You never knew that about him. He sat in it for thirty years, and people always said how stern he looked.` },
   ],
 });
@@ -651,10 +651,11 @@ const TOOK = { gold: -45, scale: true, why: 'What they took with them, before yo
 decision({
   id: 'feast_lost', kind: 'chain', title: 'What they took', scene: 'ashes', speaker: 'none', order: 0, urgent: true, long: true,
   text: S => `You couldn't stop them. ` + by(S, {
-    chancellor: `The bank's men have emptied your treasury, down to the shelves. Then they swept the floor, and left you a receipt. `,
-    marshal: `For an hour the Queen's soldiers held your gate, and then they went. They took your horses, and every spear in the armoury, and the armoury door. `,
+    chancellor: `The bank's men have taken all the gold that their wagon could carry. Then they swept the floor of your treasury, and left you a receipt. `,
+    marshal: `For an hour the Queen's soldiers held your gate, and then they went. They took your horses, your gold, and the armoury door. `,
     whisperer: `The believers from Sarn took your gold, but it was paper that they had come for. They have burned your father's desk, and half of your library. `,
-  }) + `They had orders not to hurt you. You know that from a boy whom they left behind, with a broken shoulder. He is about fifteen. He would like you to know that he was only there to hold a torch.`,
+  }) + north(S, { marshal: `They tied Quince to the north door with his own belt. He won't stop saying sorry. `, whisperer: `They locked the soup girl into the pantry. She bit two of them first. `, own: `Jem has a black eye. His pitchfork is gone, and so is the napkin. `,
+    chancellor: `The man from the north door is gone. He left his key on your plate. ` }) + `They had orders not to hurt you. You know that from a boy whom they left behind, with a broken shoulder. He is about fifteen. He would like you to know that he was only there to hold a torch.`,
   options: [
     { id: 'boy', label: 'Get a doctor for him', hint: 'He came here tonight with the people who robbed you.',
       effects: [TOOK, STALLS, { gold: -25, scale: true, why: 'What the doctor asked.' }, { honor: 4 }], hidden: NEXT,
@@ -687,7 +688,7 @@ decision({
 decision({
   id: 'one_question', kind: 'chain', title: S => `${FIRST[T(S)]} killed your father`, scene: 'council', speaker: 'none', order: 0, urgent: true, long: true,
   text: S => by(S, {
-    chancellor: `Osric has put his chain of office on the table. "Nobody pushed him, {grace}," he says. "I put poppy juice in his milk, and it makes you sleep. He thanked me for it. Then he went down to his fire, as he always did, and fell asleep on the stairs. He was going to put that fire out. The Merrow Bank had lent us all its money on it, and we'd have lost the kingdom in one night. I asked him why, four times. He said that I'd hear it at the Feast."`,
+    chancellor: `Osric has put his chain of office on the table. "Nobody pushed him, {grace}," he says. "I put poppy juice in his milk, and it makes you sleep. ` + (chose(S, 'osric_cup') === 'maid' ? `At eleven I washed the cup. ` : `He thanked me for it. `) + `Then he went down to his fire, and fell asleep on the stairs. He was going to put that fire out. The Merrow Bank lends to us because of that fire. They told me to stop him, or they'd take the whole kingdom. I asked him why, four times. He said that I'd hear it at the Feast."`,
     marshal: `They have let Sir Brannoch sit down, because of his bad knee. "I've buried four thousand men for your family," he says. "Then Queen Seraphine offered me a war without a battle. Just one man, who went down those stairs alone every night. She would get the kingdom, and nobody else would have to die. And I'd get my daughter back. Wenna." He looks at his hands. "So I sent the guard away, and waited in the dark," he says. "I didn't push him hard."`,
     whisperer: `Ilse has laid her hands on the table, where everybody can see them. "He thought that I had come to light his way," she says. "He gave me his arm. Those stairs are steep." When she was four, and nearly dead, the temple in Sarn took her in. She has only ever worked for them, and never for you. "He was going to tell everybody something about the fire," she says. "A priest told it to a village once. I was there. They burned down the shrine, with the sick still in it."`,
   }),
@@ -735,7 +736,7 @@ decision({
       outcome: S => by(S, {
         chancellor: `In the spring some account books come up from his cell. You hadn't asked for them. They are all finished, and correct to the last penny. This time nothing is hidden in them.`,
         marshal: `You give him the cell with a window onto the yard. After a month or so you hear him through the bars. He is telling one of the new soldiers what is wrong with his elbows.`,
-        whisperer: `The jailers don't gossip outside her door any more. In the spring she sends you a note, the only one she ever writes. Could they please be allowed to start again?`,
+        whisperer: `You have told the jailers not to say a word in front of her. In the spring she sends you a note, the only one she ever writes. She doesn't ask to be let out. She asks if they could please be allowed to gossip.`,
       }) },
     { id: 'patron', label: S => by(S, { chancellor: 'Send him back to the bank', marshal: 'Send him back to the Queen', whisperer: 'Send her back to Sarn' }), hint: 'Alive, and through the front gate.',
       effects: [{ rel: 6, house: 'patron' }, { commons: 3, why: 'People in the town are glad when nobody has to die.' }, { lords: -6, why: 'You let a murderer go home.' }], hidden: [{ flag: 'judged', v: 'patron' }, { do: 'seat_falls', seat: 'traitor', fate: 'exiled' }],
@@ -764,8 +765,8 @@ decision({
     { id: 'sorry', label: 'Say that you are sorry', hint: 'A ruler hardly ever does that.',
       effects: [{ loyalty: 12, seat: 'all' }, { lords: -3, why: 'A servant heard you say it, and so the lords have heard it, too.' }], hidden: [{ flag: 'said_sorry' }],
       outcome: `Neither of them knows what to say. In the end one of them remarks that it looks like rain. All three of you agree about that, very warmly, until it's time to go to bed.` },
-    { id: 'again', label: 'Say that you would do it again', hint: "It's true.",
-      effects: [{ dread: 4, why: 'You don\'t trust anybody, and you say so.' }, { lords: 4, why: 'You don\'t trust anybody, and you say so.' }, { loyalty: -3, seat: 'all' }], hidden: [],
+    { id: 'again', label: "Say that you'd suspect them again", hint: "It's true.",
+      effects: [{ dread: 4, why: 'You don\'t trust anybody, and you say so.' }, { lords: 4, why: 'They like a ruler who can\'t be fooled twice.' }, { loyalty: -3, seat: 'all' }], hidden: [],
       outcome: `"Good," says one of them. "So you should." But they don't sit as close to you that evening. From then on somebody always leaves the door of the council room a little open.` },
     { id: 'drink', label: "Open your father's best bottle", hint: 'He was saving it. He never said what for.',
       effects: [{ loyalty: 7, seat: 'all' }, { gold: -10, why: 'Three more bottles, after the first one.' }], hidden: [{ flag: 'good_bottle' }],
@@ -867,10 +868,13 @@ const vacant = (S, seat) => !!S.council && !!S.council[seat] && !S.council[seat]
 const from = (S, h) => (!status(S, h) ? (owns(S, HOUSE[h].seat) ? `You hold ${PROVINCES[HOUSE[h].seat].name} now. Nobody there will come to yours.` : 'There is nobody left there to ask.') : status(S, h) === 'war' ? `You are at war with ${HOUSE[h].name}.` : null);
 // Brother Ansel went out into the snow (cut_page, by_heart in north.js), and the night porter has his coat
 const noAnsel = S => !!flag(S, 'ansel_went') || !!chose(S, 'by_heart');
+// the chair was empty before the Feast, so it was she who hired the forty men that the bank had sent
+const fooled = S => known('chancellor')(S) && !!S.traitor.struck && flag(S, 'feast_door') === 'chancellor' && !!S.council && !!S.council.chancellor && S.council.chancellor.t <= seen(S, 'feast_door');
 decision({
-  id: 'new_chancellor', kind: 'story', title: 'Who will look after your money?', scene: 'council', speaker: 'petitioner', speakerName: 'Mara Quill, a clerk', order: 8, urgent: true,
+  id: 'new_chancellor', kind: 'story', long: true, title: 'Who will look after your money?', scene: 'council', speaker: 'petitioner', speakerName: 'Mara Quill, the treasury clerk', order: 8, urgent: true,
   trigger: S => vacant(S, 'chancellor'),
-  text: S => `You have no chancellor any more. Mara Quill, a clerk, has simply been doing his work, because nobody told her not to. She has found six years of rent that nobody had asked for, and a goat that has been paid a pension since your grandfather's time. "I'd like the chair," she says. "And I'd like it moved closer to the window."` +
+  text: S => `You need a new chancellor. For now your treasury clerk, Mara Quill, has been doing the work` + (fooled(S) ? `. ` : `, because nobody told her not to. `) + `She has found six years of rent that nobody had asked for, and a goat that has been paid a pension since your grandfather's time. ` +
+    (fooled(S) ? `She also hired the guards for the Feast. She had no idea that they were the bank's men, and she wants her money back. ` : ``) + `"I'd like the chair," she says. "And I'd like it moved closer to the window."` +
     (from(S, known('chancellor')(S) ? 'lanternford' : 'merrow') ? `` : known('chancellor')(S) ? `\nThe merchants of Lanternford would send you somebody, too, if you asked them.` : `\nBut Lady Ysolde, who owns the Merrow Bank, has offered you her nephew.`),
   options: [
     { id: 'mara', label: 'Give Mara the chair', hint: 'She will tell you when you are wrong. Out loud.',
@@ -892,16 +896,18 @@ decision({
       outcome: `You had forgotten that you were good at this. About midnight you notice that you are pushing your papers straight against the edge of the desk. You know who used to do that.` },
   ],
 });
+// he has had to do with you before: you hired his men, gave them land, or sent them away
+const metCorwin = S => (flag(S, 'corwin_road') ? `, who guards your north road,` : flag(S, 'corwin_settled') ? `, whose men got land from you,` : flag(S, 'corwin_hired') ? `, whose men you have hired before,` : chose(S, 'corwin_offer') === 'road' ? `, whom you once sent away,` : ``);
 decision({
   id: 'new_marshal', kind: 'story', title: 'Who will lead your army?', scene: 'field', speaker: 'petitioner', speakerName: 'Red Corwin, a captain for hire', order: 8, urgent: true,
   trigger: S => vacant(S, 'marshal'),
   text: S => (flag(S, 'corwin_hunted')
-    ? `You have no marshal any more, and nobody wants to be the next one. All the captains know what became of Red Corwin: you had him hunted down, for the sake of a few carts. His sword hangs in your hall, with the contract still tied to it. {marshal} has been giving the orders, and has asked you twice now, very politely, whose orders they are.`
-    : `You have no marshal any more, and Red Corwin would like to be the next one. He is forty-nine, and fights for money. He has fought for eleven rulers, and nine of them paid him. "I won't tell you that I'm loyal, {grace}," he says. "You've had loyal." He puts a contract on the table, and smooths it out with his hand. "That says what I'll do for you. And it says when I stop."`),
+    ? `You need a new marshal, and nobody wants to be the next one. All the captains know what became of Red Corwin: you had him hunted down, for the sake of a few carts. His sword hangs in your hall, with the contract still tied to it. {marshal} has been giving the orders, and has asked you twice now, very politely, whose orders they are.`
+    : `You need a new marshal. {marshal} is only standing in, and Red Corwin` + metCorwin(S) + ` would like the job. He is forty-nine, and fights for money. He has fought for eleven rulers, and nine of them paid him. "I won't tell you that I'm loyal, {grace}," he says. "You've had loyal." He puts a contract on the table, and smooths it out. "That says what I'll do for you. And it says when I stop."`),
   options: [
     { id: 'corwin', label: 'Give Corwin your army', hint: 'He stops when your money stops.', req: S => (flag(S, 'corwin_hunted') ? 'He is dead. You had him hunted down.' : null),
       effects: [{ gold: -40, scale: true }, { unit: 'sellswords', why: 'His own men come with him.' }, { lords: -5, why: "They won't take orders from a man who fights for money." }], hidden: [{ appoint: 'corwin', seat: 'marshal' }],
-      council: { whisperer: ["Your soldiers will stay awake, {grace}. Your lords will be insulted.", "He'll be gone by spring, and the silver with him.", "He has been called many things. But he has never left before the date in the contract."],
+      council: { whisperer: ["Your soldiers will stay awake, {grace}. Your lords will be insulted.", "In a month he'll be gone, and the silver with him.", "He has been called many things. But he has never left before the date in the contract."],
         chancellor: ["He'll be worth it, {grace}. The lords won't say so.", "The lords won't mind. They like anybody who wins.", "They like to win. They don't like to be told how by a man without a coat of arms."] },
       outcome: `On his first night he walks along the wall, and finds three guards asleep. He doesn't shout. He takes their left boots. In the morning they have to ask him for their boots, in front of everybody.` },
     { id: 'dravane', label: S => (known('marshal')(S) ? 'Ask Hollin for a captain' : 'Ask the Queen for a captain'), hint: S => (known('marshal')(S) ? "The forest people don't like armies. But they may know somebody." : 'Seraphine has the best army in the land. She would know somebody good.'),
@@ -921,7 +927,7 @@ decision({
 decision({
   id: 'new_whisperer', kind: 'story', title: 'The girl who brings your soup', scene: 'kitchen', speaker: 'petitioner', speakerName: 'Tansy, a kitchen maid', order: 8, urgent: true,
   trigger: S => vacant(S, 'whisperer'),
-  text: S => `You have no spy any more. ` + (flag(S, 'feast_door') === 'whisperer' && flag(S, 'doors_counted') && chose(S, 'feast_won') ? `A new girl brings your soup these days, and tonight she doesn't go away again.` : `Tonight the girl who brings your soup doesn't go away again.`) + ` She is called Tansy, and she is seventeen. "There's a man coming tomorrow, {grace}, about the spy's job," she says. "He'll tell you that he's cheap. He's cheap because somebody else is paying him, too." She puts down the bowl, and doesn't spill a drop. "Nobody ever looks at who brings the soup."`,
+  text: S => `You need a new spy. {whisperer} is standing in, and everybody knows it. ` + (flag(S, 'feast_door') === 'whisperer' && flag(S, 'doors_counted') && chose(S, 'feast_won') ? `A new girl brings your soup these days, and tonight she doesn't go away again.` : `Tonight the girl who brings your soup doesn't go away again.`) + ` She is called Tansy, and is seventeen. "There's a man coming tomorrow, {grace}, about the spy's job," she says. "He'll tell you that he's cheap. He's cheap because somebody else is paying him, too." She puts down the bowl, and doesn't spill a drop. "Nobody ever looks at who brings the soup."`,
   options: [
     { id: 'tansy', label: 'Give Tansy the job', hint: 'She is seventeen, and has been listening for four years.',
       effects: [{ commons: 4, why: 'One of their own sits at your table now.' }, { lords: -4, why: 'A kitchen maid sits at your table, and knows what they said at dinner.' }], hidden: [{ appoint: 'tansy', seat: 'whisperer' }],
@@ -952,10 +958,16 @@ const OTHERS = [
       effects: [{ keepers: -3, why: 'They think that this is work for a priest.' }, { honor: 3 }, { lords: -2, why: 'They have to go down to the cellar now if they want to see you.' }], hidden: [{ flag: 'own_fire' }],
       outcome: `You take a chair down there, and your letters. The fire settles. After a week or two you notice that you have been moving your chair, a little every evening, so that you never have your back to it.` },
 ];
+// the same two ways out, when Brother Ansel is no longer there and you are asked a second time
+const SECOND_TIME = [
+    Object.assign({}, OTHERS[0], { hint: 'They have trained priests for it. Yours are afraid of the fire now.',
+      council: { chancellor: ["They'll burn it higher than we ever did. And they'll write down everything they see.", "They'll be too proud to come. We should have asked them years ago.", "They had been waiting to be asked. Their bags were packed."] } }),
+    Object.assign({}, OTHERS[1], { hint: 'Your father used to sit down there, too.' }),
+];
 decision({
-  id: 'new_warden', kind: 'story', title: 'Who will look after the fire?', scene: 'hearth', speaker: 'petitioner', speakerName: 'Brother Ansel, a young priest', order: 28,
+  id: 'new_warden', kind: 'story', title: 'Who will look after the fire?', scene: 'hearth', speaker: 'petitioner', speakerName: 'Brother Ansel, the youngest priest', order: 28,
   trigger: S => vacant(S, 'warden') && !noAnsel(S),
-  text: `Nobody has been looking after your magic fire. So Brother Ansel has been going down there every evening, with a rake, and a book about raking. He has already lost an eyebrow. "I should tell you first that I don't think I'm holy," he says. "I've checked. But somebody has to be there, {grace}. It doesn't like to be left alone. It gets a sort of look."`,
+  text: `You need somebody to look after your magic fire. For now Brother Ansel, the youngest priest, goes down there every evening, with a rake, and a book about raking. He has already lost an eyebrow. "I should tell you first that I don't think I'm holy," he says. "I've checked. But somebody has to be there, {grace}. It doesn't like to be left alone. It gets a sort of look."`,
   options: [
     { id: 'ansel', label: 'Give him the keys', hint: "He is afraid of it. Perhaps that's a good thing.",
       effects: [{ keepers: 4, why: 'He is young and honest, and they all like him.' }, { honor: 2, why: 'You gave it to somebody who doesn\'t think that he deserves it.' }], hidden: [{ appoint: 'ansel', seat: 'warden' }],
@@ -966,12 +978,12 @@ decision({
 decision({
   id: 'porter_rake', kind: 'story', title: 'The night porter tends the fire', scene: 'hearth', speaker: 'petitioner', speakerName: 'The night porter', order: 28,
   trigger: S => vacant(S, 'warden') && noAnsel(S) && !flag(S, 'sarn_warden') && !flag(S, 'own_fire'),
-  text: `Nobody has been looking after your magic fire. So the night porter has been going down there. He is wearing the coat that Brother Ansel gave away on the night he died. It doesn't meet in the middle. He has Ansel's book about raking, too, and he can't read it. "He told me that it doesn't like to be left alone, {grace}," says the porter. "It gets a sort of look, he said. I've seen it now."`,
+  text: `Since Brother Ansel died, the night porter has been raking your magic fire, because somebody has to. He is wearing the coat that Ansel gave him that night. It doesn't meet in the middle. He has Ansel's book about raking, too, and he can't read it. "He told me that it doesn't like to be left alone, {grace}," says the porter. "It gets a sort of look, he said. I've seen it now."`,
   options: [
     { id: 'porter', label: 'Give him the rake', hint: 'He is up all night anyway.',
       effects: [{ keepers: 3, why: 'At least somebody is there again.' }, { commons: 3, why: 'He is one of them, and his mother tells everybody about it.' }], hidden: [{ flag: 'porter_rake' }],
       outcome: `Somebody has taught him the first page. When you walk past, you can hear him reading it to the fire, the same page every night, with his finger under the words. It burns low, and very quietly.` },
-  ].concat(OTHERS),
+  ].concat(SECOND_TIME),
 });
 
 // ------------------------------------------------------------------- the last evening

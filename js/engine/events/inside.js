@@ -12,12 +12,15 @@
 // home, 'thin' one in five of theirs is gone (war/actions.js). { do: 'stand', n } makes ctx.p harder for the mist, this season only (grey.js).
 import { decision, wall } from '../events.js';
 import { flag, owns, status, winter } from '../data/storylib.js';
+import { HOUSE } from '../data/houses.js';
 import { bankStands } from '../ledger.js';
 import { armiesOf, besiegers, hostile, siegeLeft } from '../war/armies.js';
-import { coming, stands } from '../north/gloom.js';
+import { coming, builtInTime, stands } from '../north/gloom.js';
 import { faced } from './places.js';
 
 const SEAT = 'cinderfell';
+const vowed = S => (S.oaths || []).some(o => o.id === 'vow_shield');                               // the promise of the first day, kept or not
+const theirs = c => ((c || {}).h && HOUSE[c.h] ? 'The army of {h}' : 'An enemy army');              // rebels have no name
 const ringOf = (S, p) => besiegers(S, p).filter(a => a.owner !== 'player' && hostile(S, a.owner, 'player'));
 const ringed = (S, c) => owns(S, c.p) && ringOf(S, c.p).length > 0;
 // a season less is only an answer while there is one to lose
@@ -30,7 +33,7 @@ const fed = S => !!(S.houses && S.houses.varkald && S.houses.varkald.flags.fed);
 const RING = {
   stairs: {
     title: 'A man is selling your stairs', by: 'petitioner', name: 'A man with a map', scene: 'hall',
-    text: `An enemy army has surrounded your capital. The gates have been shut for nine days, and three thousand people have fled into your castle. They sleep on the stairs. A man with a map sells the places there, for a penny a night.\nNow he has come to you because his customers complain. One floor is still empty, and it's yours. And there is something worse: your food was never meant for three thousand.`,
+    text: (S, c) => `${theirs(c)} has surrounded your capital. The gates have been shut for nine days, and three thousand people have fled into your castle. They sleep on the stairs. A man with a map sells the places there, for a penny a night.\nNow he has come to you because his customers complain. One floor is still empty: yours. And there is something worse: your food was never meant for three thousand.`,
     a: {
       soft: { label: 'Open your own floor to them', hint: 'Room for three hundred. You will sleep among them.',
         effects: [{ commons: 9, why: 'Three hundred people sleep in a dry place, and you sleep beside them.' }, { lords: -5, why: 'Some of them had their rooms on that floor.' }], hidden: [{ flag: 'stairs_man' }],
@@ -53,7 +56,7 @@ const RING = {
       soft: { label: 'Pay the Baron\'s bill', hint: 'The siege ends today. He may come back another year.',
         effects: [{ gold: -60, scale: true, if: S => !fed(S) }, { gold: -130, scale: true, if: fed }, { lords: -5, why: 'They were ready to fight, and you paid for his straw.' }, { do: 'siege', n: 'lift' }], hidden: [{ flag: 'ring_bill' }],
         outcome: `Within an hour the tents are down, folded and counted. The Baron sends in the receipt on a cushion. Under "Paid in full" he has written something in his own hand. He had a very pleasant time, he says, and he hopes to come again.`,
-        council: { warden: ["People will sleep tonight, child. And that man will remember how easy it was.", "Then it's over, child. Even that man has had enough of sleeping in a tent.", "He had never earned so much by sleeping in a tent."] } },
+        council: { warden: ["People will sleep tonight, child. And that man will remember how easy it was.", "Then it's over, child. Even that man has had enough of sleeping in a tent.", "The Baron had never earned so much by sleeping in a tent."] } },
       hard: { label: 'Send him a bill in return', hint: 'For the noise, and for the dent in your gate.',
         effects: [{ commons: 6, why: 'They hadn\'t laughed since the gates were shut.' }, { lords: 4, why: 'They like a ruler who doesn\'t bow to the Baron.' }], hidden: [{ flag: 'ring_bill' }],
         outcome: `Two days later the clerk is back. The Baron has checked your bill line by line. He won't pay for the noise, because noise is part of a siege. But sixpence is a fair price for the dent. Your soldiers nail the sixpence to the gate.`,
@@ -66,7 +69,7 @@ const RING = {
   },
   arrows: {
     title: 'The children who fetch arrows', by: 'marshal', scene: 'wall',
-    text: `Your capital is under siege, and your archers are running out of arrows. So you pay the children in the castle a penny for every arrow that they find. This week they brought in more than the enemy had shot.\nYour marshal has found out how. There is a drain under the north wall, too narrow for a grown man. At dusk nine children crawl out and collect arrows in front of the enemy's camp. The youngest is five.`,
+    text: (S, c) => `${theirs(c)} is besieging your capital, and your archers are running out of arrows. So you pay the children a penny for every arrow that they find. This week they brought more than the enemy had shot.\n{marshal}, your marshal, has found out how. There is a drain under the north wall, too narrow for a grown man. At dusk nine children crawl out and collect arrows in front of the enemy's camp. The youngest is five.`,
     a: {
       soft: { label: 'Put an iron grating on the drain', hint: 'Nobody crawls out there again. You will be short of arrows.',
         effects: [{ honor: 6, why: 'You would rather lose time than one of them.' }, { commons: 3, why: 'Their mothers hadn\'t known about the drain.' }, { do: 'siege', n: -1, if: spare, why: 'Your archers run short of arrows, and the wall is harder to hold.' }], hidden: [{ flag: 'no_farthings' }],
@@ -93,7 +96,7 @@ const RING = {
       hard: { label: 'Dig down and kill them there', hint: 'In the dark, on your knees, with short knives.',
         effects: [{ loseMen: 0.06 }, { dread: 4 }, { do: 'siege', n: 1, why: 'Without that tunnel they can\'t bring down your tower.' }],
         outcome: `Nobody can see anything down there. They fight by touch. In the morning the tunnel is closed, and those who come back don't want to talk about it. They only ask if a lamp could burn in their room all night. Cook lets them sleep beside the oven.`,
-        council: { marshal: ["We'll close that tunnel. I'll lose good men in it, and the others won't sleep for a while.", "We'll come from above, and they don't expect us. It will be over by breakfast.", "There is no above in a tunnel. Two men meet in the dark, and both of them have a knife."] } },
+        council: { marshal: ["We'll close that tunnel. I'll lose good men in it, and the others won't sleep for a while.", "We'll come from above, and they don't expect us. It will be over by breakfast.", "We had to dig down to them, and they heard us coming. They were waiting in the dark, with knives."] } },
       third: { label: 'Flood the tunnel with beer', hint: 'You can\'t spare the water. It will take all nine hundred gallons.',
         effects: [{ commons: -6, why: 'It was all the beer in the castle.' }, { do: 'siege', n: 1 }],
         outcome: `It takes all night. The whole castle comes to watch the beer go, and men take off their hats. Toward dawn the knocking gets slower. Then it stops. The enemy will have to start again from the beginning. Much later somebody under the floor begins to sing.`,
@@ -102,7 +105,7 @@ const RING = {
   },
   piper: {
     title: 'The piper in the enemy\'s camp', by: 'marshal', scene: 'camp',
-    text: `An enemy army is camped around your capital. Every night one of them plays the pipe. He knows one song, and he always makes the same mistake. For twelve nights your soldiers have sat on the wall and waited for him to get it right.\nLast night he didn't play. There must be sickness in the camp. Your soldiers ask if somebody could go and see how he is. {marshal}, your marshal, wonders how many of them can still stand.`,
+    text: (S, c) => `${theirs(c)} is camped around your capital. Every night one of them plays the pipe. He knows one song, and always makes the same mistake. For twelve nights your soldiers have sat there and waited for him to get it right.\nLast night he didn't play. There must be sickness in the camp. Your soldiers ask if somebody could go and see how he is. {marshal}, your marshal, wonders how many of them can still stand.`,
     a: {
       soft: { label: 'Send him soup and a blanket', hint: 'One man with a lantern and a white flag, in the enemy\'s camp.',
         effects: [{ honor: 7, why: 'He was an enemy, and you asked how he was.' }, { grain: -6, scale: true }, { loyalty: 4, seat: 'marshal', why: 'The soldiers had asked for it, and you listened to them.' }], hidden: [{ flag: 'played_back' }],
@@ -115,7 +118,7 @@ const RING = {
       third: { label: 'Play his song back to him', hint: 'The barrel maker\'s son can do it. The whole camp will hear.',
         effects: [{ commons: 6, why: 'For one evening nobody was afraid.' }, { unrest: -6, p: 'seat' }], hidden: [{ flag: 'played_back' }],
         outcome: `The barrel maker's son plays it from the north tower, and everybody holds their breath. For a long time there is no answer. Then somebody in one of the tents joins in, very quietly, and makes the mistake. They cheer on both sides of the wall.`,
-        council: { chancellor: ["It costs nothing. And for one evening nobody in this castle will think about the siege.", "The man is dead. We'll play to a silent camp, and our people will be sadder than before.", "He only had a fever, and he still had his pipe."] } },
+        council: { chancellor: ["It costs nothing. And for one evening nobody in this castle will think about the siege.", "The man is dead. We'll play to a silent camp, and our people will be sadder than before.", "The piper only had a fever, and he still had his pipe."] } },
     },
   },
   hen: {
@@ -163,7 +166,7 @@ wall({ who: 'The seven hens', when: S => !!flag(S, 'seven_hens'), text: 'The sev
 decision({
   id: 'ring_letter', kind: 'crisis', fired: 'engine', title: 'A letter from inside a siege', scene: 'window', speaker: 'petitioner', speakerName: 'The captain at {p}',
   when: ringed,
-  text: `An enemy army is camped around {p}, one of your towns. This morning a pigeon came in from {p}, on foot, with a hole in its wing and a letter round its leg. "We can see their cooks from here," the captain writes. "They're having mutton."\n"If you're coming to help us, please say when. If you aren't, please say that. People would like to know if it's still worth finishing the roofs."`,
+  text: (S, c) => `${theirs(c)} is camped around {p}, one of your towns. This morning a pigeon came in from {p}, on foot, with a hole in its wing and a letter round its leg. "We can see their cooks from here," the captain writes. "They're having mutton."\n"If you're coming to help us, please say when. If you aren't, please say that. People would like to know if it's still worth finishing the roofs."`,
   options: [
     { id: 'come', label: 'Swear that you are coming', hint: 'They will hold on for it. They will also remember it.', effects: [{ oath: 'relief' }, { do: 'siege', n: 1 }],
       advocate: 'warden', outcome: `Your letter is read out in the market, and then once more for the people at the back. That same day they begin to cut the bread thinner. From now on there is always somebody at the window of the mill, from first light, looking down the road.`,
@@ -182,7 +185,7 @@ decision({
 decision({
   id: 'bare_floor', kind: 'crisis', title: 'The granary is empty', scene: 'waste', speaker: 'petitioner', speakerName: 'The man who keeps the granary', urgent: true, order: 2,
   trigger: S => S.t >= 2 && S.hungry > 0 && !S.flags.last_season,
-  text: `Your granary is empty. The man who looks after it has swept the floor, and he has brought you what he found, in a twist of paper. It's all that is left, and it's enough for one slice of bread. In thirty-one years he had never seen that floor before.\n"I sent people home without bread this morning," he says. "Tomorrow they won't go home." You need food for a whole country, and you need it this week.`,
+  text: S => `Your granary is empty. The man who looks after it has swept the floor, and he has brought you what he found, in a twist of paper. It's all that is left, and it's enough for one slice of bread. ` + (vowed(S) ? `\n"On your first day you promised that nobody would go hungry," he says. "This morning I sent people home without bread. Tomorrow they won't go home."` : `In thirty-one years he had never seen that floor before.\n"I sent people home without bread this morning," he says. "Tomorrow they won't go home."`) + ` You need food for a whole country, and you need it this week.`,
   options: [
     { id: 'barns', label: 'Take the grain from your lords', hint: 'Their barns are full, and they don\'t even hide it.', effects: [{ grain: 34, scale: true, sure: true }, { commons: 5,
     why: "Bread from the lords' barns tastes very good." }, { lords: -12, why: "You sent soldiers to empty their barns." }],
@@ -191,7 +194,7 @@ decision({
     { id: 'bank', label: 'Buy grain from the Merrow Bank', hint: 'On credit. Lady Ysolde, who owns the bank, always has some to sell.', effects: [{ grain: 40, scale: true, sure: true }, { debt: 90 }],
       req: S => (!bankStands(S) ? 'There is no bank any more.' : status(S, 'merrow') === 'war' ? 'You are at war with the bank.' : null),
       advocate: 'chancellor', outcome: `On Thursday the wagons are at your gate. They must have set out before you wrote. Lady Ysolde has sent a letter with them, in her own hand. She was so very sorry to hear of your trouble. The letter is dated the week before last.`,
-      council: { chancellor: ["It will be here within the week. She has been waiting for us to ask since the harvest.", "It will take a month at least. Nobody can load that many wagons in a few days.", "They had been standing there, loaded, since the harvest."] } },
+      council: { chancellor: ["It will be here within the week. She has only been waiting for us to ask.", "It will take a month at least. Nobody can load that many wagons in a few days.", "They had been standing there for weeks, loaded, until you asked."] } },
     { id: 'bowl', label: 'One bowl a day for everybody', hint: 'For you and your lords as well. People will look at yours.', effects: [{ grain: 16, scale: true }, { commons: 7 }, { lords: -6,
     why: "Lord Cade had never in his life eaten from a wooden bowl." }],
       advocate: 'warden', outcome: `Everybody eats at noon, at long tables, with the doors open, so that people can come in and look at your bowl. It's as small as theirs. After a week {chancellor}, your chancellor, is thinner, and has found a mistake in last year's books.`,
@@ -206,11 +209,11 @@ decision({
 
 // ---------------------------------------------------------------------------------------- the mist, a season away
 const AT = ['lastlight', 'harrowdale'];
-const near = S => AT.concat(Object.keys(S.prov)).filter(p => p !== SEAT && owns(S, p) && coming(S, p))[0] || null;
+const near = S => AT.concat(Object.keys(S.prov)).filter(p => p !== SEAT && owns(S, p) && coming(S, p) && !builtInTime(S, p))[0] || null;
 const LAMPS = { stand: 15, oil: 25, small: 6 };
 decision({
   id: 'lantern_wall', kind: 'omen', aside: true, title: 'One lantern every four feet', scene: 'wall', speaker: 'petitioner', speakerName: 'A letter from {p}', order: 8,
-  trigger: S => !!near(S) && S.t < 28, when: (S, c) => owns(S, c.p) && coming(S, c.p),
+  trigger: S => !!near(S) && S.t < 28, when: (S, c) => owns(S, c.p) && coming(S, c.p) && !builtInTime(S, c.p),
   setup: S => { const p = near(S); return p ? { p } : null; },
   text: `The Grey, the dead cold mist from the north, will reach {p} before the season is over. The people there have written to you. They don't ask for soldiers. They have a plan of their own.\nIf everybody stands on the town wall with a lantern, even the children, there will be a light every four feet. They tried it once. Your scout saw it from the hill. "It looked like a birthday," he says, and he can't go on.`,
   options: [
@@ -223,7 +226,7 @@ decision({
     { id: 'small', label: 'Take the children away first', hint: 'They go south in carts. There will be gaps in the line.', effects: [{ do: 'stand', n: LAMPS.small }, { gold: -18, scale: true }, { commons: 5,
     why: "Every mother up there knows that hers are safe." }, { honor: 5, why: "You thought of the smallest first." }],
       advocate: 'whisperer', outcome: `The carts leave at noon, with a lantern on each. That night there is a gap on the wall for every child. At midnight a mother hangs her son's coat in one of them, with a light inside. Then the others do the same. By morning no gap is left.`,
-      council: { whisperer: ["Their parents will bless you. But every gap in that line is a door for the mist.", "They'll stand better without the children. Nobody will have to look brave any more.", "They had been brave because of the children. All that evening they looked at the gaps."] } },
+      council: { whisperer: ["Their parents will bless you. But all night they'll stand beside the gaps where their children were.", "They'll stand better without the children. Nobody will have to look brave any more.", "They had been brave because of the children. All that evening they looked at the gaps."] } },
   ],
 });
 wall({ who: 'The lantern wall', when: S => !!flag(S, 'lantern_wall'), text: 'The people who stood on their own town wall with lanterns are here, too. They\'ve put the small ones in front.' });

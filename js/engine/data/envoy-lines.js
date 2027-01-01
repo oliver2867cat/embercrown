@@ -4,13 +4,13 @@
 export const LINES = {
   varkald: {
     yes: {
-      gift: 'Baron Ulric opened the chest in front of all his guests, and counted the money twice. "Look at that," he said. "Somebody was brought up well." He is telling everybody that you sent double.',
+      gift: 'Baron Ulric opened the chest in front of all his guests, and counted the money aloud. "Look at that," he said. "Somebody was brought up well." He is telling everybody that you sent double.',
       pact: '"I like you better than I like the long walk to your castle," says Baron Ulric. So your people trade now, and his soldiers stay at home. He spat into his hand before he shook on it. Your envoy is still washing.',
       alliance: 'Baron Ulric hit your envoy on the back so hard that he fell into the soup. "If anybody attacks you, write to me," he says. "And write the name of the place nice and large. Last time I rode to the wrong war."',
       marriage: 'Baron Ulric cried, and then he sang, and then your envoy had to sing too. The wedding is at midwinter. You have to bring your own chair. He has invited four hundred people, and he owns sixty chairs.',
       tribute: 'The Baron read your letter, walked round the table, and read it again. "I know a toll when I see one," he said. "I have just never had to pay one." The first cart of gold left the same night.',
       submit: 'Baron Ulric took off his fur hat, for the first time that anybody can remember. He is bald. "I keep my castle, and you give the orders," he said. "But I go on singing." Your envoy said that this was allowed.',
-      truce: '"At last!" said the Baron. "I mean: very well, if you insist." For two years nobody attacks anybody. Then he asked how your marshal\'s knee was, and sent some ointment for it.',
+      truce: '"At last!" said the Baron. "I mean: very well, if you insist." For two years nobody attacks anybody. Your envoy had to stay for supper, and the Baron sang.',
       again: '"You again!" said the Baron, quite pleased. His clerk had kept the paper from the last truce, so they only had to change the date. For two years nobody attacks anybody.',
       call: '"A war!" said Baron Ulric. "Wonderful! Against whom?" He had both boots on before your envoy could tell him.',
     },
@@ -233,6 +233,103 @@ export const LINES = {
     war: '"You didn\'t have to write," says Cutter Maud. "We would have come anyway."',
   },
 };
+// After the bank has closed its doors (flag bank_broke) Lady Ysolde is the same woman, without a bank.
+LINES.ysolde = {
+  yes: Object.assign({}, LINES.merrow.yes, {
+    gift: 'Lady Ysolde took your gold out to the people who lost their savings in her bank. It was enough for eleven of them. She has sent you their names.',
+    pact: '"I have no bank any more, but I still have ships," writes Lady Ysolde. "So yes. Let us trade." She has signed it in pencil, to save the ink.',
+    marriage: 'Lady Ysolde asked to see your accounts first, and read them for two evenings. "I find that I should like to," she writes. She hasn\'t said that about anything since the bank closed.',
+    submit: '"Everybody who used to be afraid of me has lost his money with me," said Lady Ysolde. Then she signed. She keeps her castle, and you give the orders.',
+    call: '"My word is the last thing I own that is still worth something," writes Lady Ysolde. From today your enemy is hers too.',
+  }),
+  no: Object.assign({}, LINES.merrow.no, {
+    marriage: '"You told the whole market that I was ruined," said Lady Ysolde. "That isn\'t how one begins a courtship." She was very nice about it. The answer is no.',
+    tribute: '"From what?" asked Lady Ysolde. She took your envoy down to the vault, and let him look. He could hear his own steps in there. She won\'t pay.',
+    submit: '"I have lost a bank," said Lady Ysolde. "I should like to keep my knees." So the answer is no.',
+  }),
+  war: LINES.merrow.war,
+};
+// What they say to the second present and the third, and after that by turns; and when a pact is signed again.
+export const MORE = {
+  varkald: {
+    gift: ['Baron Ulric has had a shelf put up for your presents. "There is room for one more," he told your envoy, and showed him where. He has sent you a cheese. It is a very large cheese.',
+      '"What do they want from me?" asked Baron Ulric, and looked into the chest as if something might jump out. Nothing, said your envoy. The Baron doesn\'t believe it. But he has kept the gold.'],
+    pact: ['Baron Ulric has never kept a pact to the very end before, and he is proud of it. "Three more years," he said. He pressed his seal into the wax so hard that the table cracked.'],
+  },
+  runa: {
+    gift: ['This time Runa Varkald offered your envoy a chair. She didn\'t say anything about it, and neither did he. The gold will go to the widows, she said.',
+      'Runa Varkald has written down what she bought with your last present: eleven roofs, and a cow. She gave your envoy the list. "So that you know," she said.'],
+    pact: ['"It has worked," said Runa Varkald. She sounded surprised. "So we go on." She signed first this time.'],
+  },
+  merrow: {
+    gift: ['Your page in Lady Ysolde\'s book is quite a long one by now. She reads it aloud to other customers, she writes, to encourage them.',
+      'Your envoy called it a present. Lady Ysolde has thought about that word for some time, she writes. She has decided that she likes it.'],
+    pact: ['"With pleasure," writes Lady Ysolde. She had had the new contract copied out already. Only the date was missing, and she had left a space for it.'],
+  },
+  ysolde: {
+    gift: ['Another forty people have got their savings back, writes Lady Ysolde. She is going through the list in order. Her own name is at the very end of it.',
+      'With your gold the list is a page shorter now, writes Lady Ysolde. She has sold the last of the bank\'s chairs as well. She signs the letter standing up.'],
+    pact: ['"You are the only one who still asks me," writes Lady Ysolde. She has signed it, in ink this time.'],
+  },
+  dravane: {
+    gift: ['Queen Seraphine weighed the bag in her hand again. "You are two coins short," she said. She was right. Your envoy had bought himself lunch on the way. She let him keep the two coins.',
+      'Queen Seraphine keeps a list of what you have sent her. Next to it there is a second list, for what she has sent you. It is empty. "It bothers me," she told your envoy.'],
+    pact: ['"You kept the last one," said Queen Seraphine. "I checked." She signed the new one without reading it. Her generals had never seen her do that.'],
+  },
+  hollin: {
+    gift: ['Thane Rowan gave it to the next village along the path. He goes round the whole forest like that, and there are forty-one villages. Your envoy has brought home another trout.',
+      'Your envoy came through the forest without seeing a single archer, and was proud of it. They had seen him. When he knocked, Thane Rowan had already put a second cup on the table.'],
+    pact: ['Thane Rowan showed your envoy his door post. The line that he had cut for you is still there. He took out his knife, and made it a little deeper.'],
+  },
+  sarn: {
+    gift: ['This time the Luminary has bought candles, four hundred of them. They burned for you all night, he writes. He doesn\'t say what he thinks you need them for.',
+      '"So generous," said the Luminary, and held your envoy\'s hand in both of his. "One might almost think that something was troubling them." Nothing was, said your envoy. The Luminary is praying for you anyway.'],
+    pact: ['The Luminary signed it with tears in his eyes. He cries easily. Then he asked how the roofs of your shrines were, and if he could send somebody to look at them.'],
+  },
+  verity: {
+    gift: ['Sister Verity has bought beans with it, and flour, and one new pot. The old one had a hole in it. Two hundred and six people say thank you, she writes. She has counted them.',
+      '"The Luminary would say that the holy fire makes you so generous," writes Sister Verity. "I think that it\'s your conscience." She thanks you either way.'],
+    pact: ['Sister Verity signed it at the kitchen table. The last time she had written the Luminary\'s name on the line. This time she wrote her own.'],
+  },
+  lanternford: {
+    gift: ['The town voted on it for a whole evening. They have built a second bridge, right beside the first one. It doesn\'t lead anywhere yet, says Speaker Tarn. That will be the next vote.',
+      'This time they couldn\'t agree on what to buy. So every house in town got threepence, and had to sign for it. Speaker Tarn has sent you all six hundred receipts.'],
+    pact: ['This time they all voted for you. "The two who are against everything were in bed with a cold," says Speaker Tarn. She admits that she hurried a little.'],
+  },
+  stonekin: {
+    gift: ['The number on the wall has been changed. It took them nine days, says Elder Dagny. First they had to agree on who would hold the chisel.',
+      'Elder Dagny put your gold beside the gold from the last time, and looked at both for a while. "Yours is getting better," she said. Your envoy thinks that it was a joke.'],
+    pact: ['This time it only took two days. "We know you now," said Elder Dagny. For the Stonekin two days are hardly any time at all.'],
+  },
+  fens: {
+    gift: ['"Another one!" says Cutter Maud. "Now I\'ll have to steal something for you, love." Your envoy begged her not to. A week later a very good clock arrived. You have no idea whose it is.',
+      'Cutter Maud had put out a chair for your envoy, and a lamp, so that he could find it in the fog. Nobody stole anything from him. He says that he felt a little left out.'],
+    pact: ['"Is it three years already?" says Cutter Maud. "And nobody broke it? Somebody should have told us." She has signed again. She did it with your envoy\'s own pen, and then she kept the pen.'],
+  },
+};
+// From the fourth present on, and the third pact: nobody has anything new to say about it, and nobody says the old thing again.
+export const STILL_YES = {
+  gift: ['{leader} counted the {n} gold, wrote a receipt for it, and asked your envoy how his children were. They know each other quite well by now.',
+    'Your envoy handed over the {n} gold, and {leader} said thank you. There was nothing new to talk about, he says. He thinks that this is a good sign.',
+    '{leader} took the {n} gold, and sent you warm greetings. Your envoy was home again before anybody had missed him.'],
+  pact: ['{leader} signed it again without reading it. For three more years you will trade, and use each other\'s roads.',
+    'The new pact is the old one with another date on it. {leader} signed it, and asked your envoy to stay for supper.'],
+};
+// When the same offer is turned down once more. Nobody gives his first answer twice.
+export const STILL_NO = {
+  any: ['{leader} let your envoy finish, and then gave him the same answer as the last time, word for word. It is still no.',
+    'Your envoy had learned a new speech by heart for {leader}. He got as far as the second sentence. The answer is still no.'],
+  truce: ['"You have asked me that already," said {leader}. "Nothing has changed since then." The war goes on.',
+    'This time your envoy had to wait in a tent for three days. Then {leader} sent somebody out to him with a piece of paper. There was one word on it: no. The war goes on.'],
+};
+// Who it is that answers, the first time that you write to them.
+// a new pact with whoever broke the last one: all of them answer alike
+export const FAITHLESS = '{leader} read the whole pact aloud, and then one line of it again: the one about keeping it. You had broken the last one. Your envoy looked at the floor. In the end {leader} signed.';
+export const INTRO = {
+  runa: 'Runa Varkald, the Baron\'s wife, leads the house now.', merrow: 'Lady Ysolde leads the house, and owns the bank.', ysolde: 'Lady Ysolde still leads the house. She used to own a bank.', dravane: 'Queen Seraphine rules there.',
+  hollin: 'Thane Rowan is the lord of the forest people.', sarn: 'The Luminary, their holy man, rules the city.', verity: 'Their holy man, the Luminary, is in your castle. Until he comes home, Sister Verity leads the city.',
+  lanternford: 'It is a free town without a lord. Speaker Tarn leads its meetings.', stonekin: 'They are miners and live inside a mountain. Elder Dagny leads them.', fens: 'They are smugglers and live in the marshes. Cutter Maud leads them.', varkald: 'Baron Ulric leads the house.',
+};
 // where each answer is heard
 export const SCENE = { varkald: 'feast', merrow: 'harbour', dravane: 'drake', hollin: 'forest', sarn: 'shrine', lanternford: 'council', stonekin: 'mine', fens: 'marsh' };
 export const LABEL = {
@@ -247,6 +344,6 @@ export const TITLE = {
   no: { pact: 'They don\'t want a pact', alliance: 'They don\'t want to be allies', marriage: 'They don\'t want a wedding', truce: 'They want to go on fighting', call: 'They won\'t join your war', tribute: 'They won\'t pay', submit: 'They won\'t kneel' },
 };
 export const SAID = {
-  gift: 'You sent {n} gold.', pact: 'You offered a pact.', alliance: 'You asked for an alliance.', truce: 'You offered a truce.', call: 'You called an ally to war.', tribute: 'You demanded tribute.', submit: 'You told them to kneel.', war: 'You declared war.',
-  ruler: 'You offered to marry one of them yourself.', liora: 'You offered that your sister Liora would marry one of them. She had agreed to it.',
+  gift: 'You sent {h} {n} gold.', pact: 'You offered {h} a pact.', alliance: 'You asked {h} for an alliance.', truce: 'You offered {h} a truce.', call: 'You called {h} to war.', tribute: 'You demanded tribute from {h}.', submit: 'You told {h} to kneel.', war: 'You declared war on {h}.',
+  ruler: 'You offered {h} a wedding. You would marry one of them yourself.', liora: 'You offered {h} a wedding. Your sister Liora would marry one of them, and had agreed to it.',
 };

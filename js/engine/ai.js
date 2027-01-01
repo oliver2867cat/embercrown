@@ -12,14 +12,17 @@
 import { step, on, raise, seasonOf, tell, clamp, custom } from './core.js';
 import { pick, chance, weighted } from './rng.js';
 import { PROVINCES, neighbours } from './data/provinces.js';
+import { PATRON_OF } from './data/ids.js';
+import { standsIn } from './data/houses.js';
 import { POWER, HOUSE_NUM as N, EYE, FRONT, SAY, sayAs } from './data/powers.js';
 import { DOINGS, TODO } from './data/doings.js';
+import { shutIn as besieged } from './data/storylib.js';
 import { atWar, friendly, garrisonMV, heldIds, lvl, matCap, mine, status, lastEvening } from './ledger.js';
 import { armiesAt, count, fieldMV, foesAt, homeOf, muster } from './war/armies.js';
 import { conquer } from './war/conquest.js';
 import { addRel, beginFeud, endFeud, houseMV, hostTarget, landsOf, living, restOf, seen, setStatus, touches, words } from './houses.js';
 import { conduct, friends, manFront, toPosts } from './ai-war.js';
-import { decide, look, sendParty } from './ai-eye.js';
+import { decide, fond, look, rests, sendParty } from './ai-eye.js';
 
 const line = (S, ev, h, text, more, tone, icon) => { tell(ev, words(S, h, text, more), tone || 'neutral', icon || h); };
 
@@ -71,7 +74,7 @@ function tribute(S, ev) {
     if (!(x.dues > S.t)) continue;
     // the clerks have paid it already with the rest of the season's books (reckon(), step 200), or could not
     const n = x.duesN || 0, books = S.books && S.books.gold && S.books.gold.lines;
-    if (books ? !books.some(l => l.k === 'dues' && l.h === h) && n : S.res.gold < n) { x.dues = 0; addRel(S, h, N.refused); x.flags.broken = S.t; line(S, ev, h, SAY.dues, null, 'bad', 'gold'); continue; }
+    if (books ? !books.some(l => l.k === 'dues' && l.h === h) && n : S.res.gold < n) { x.dues = 0; addRel(S, h, N.refused); x.flags.broken = S.t; line(S, ev, h, lastAct(S) ? SAY.duesLast : SAY.dues, null, 'bad', 'gold'); continue; }
     if (!books) S.res.gold -= n;
     if (x.dues === S.t + 1) line(S, ev, h, SAY.duesEnd, null, 'neutral', 'gold');
   }
@@ -122,15 +125,18 @@ function mayWar(S, h) { const x = S.houses[h]; return x.status === 'peace' && !x
 const lastAct = S => (S.flags.act || 1) >= 3;
 const angry = (S, h) => S.houses[h].flags.grudge !== undefined && POWER[h].aggr >= 60 && houseMV(S, h) >= 0.8 * fieldMV(S);
 
+// They send you gold every year, so that you don't say what they did (name_the_patron, patron_draft): they don't ask you for some of it back.
+const pays = (S, h) => !!S.flags.patron_held && !!S.traitor && PATRON_OF[S.traitor.seat] === h && ['tell', 'let'].indexOf((S.chose || {}).patron_draft) < 0;
 function winter(S, ev) {
   if (lastAct(S) || (atWar(S).length && S.t < 20) || living(S).some(h => S.houses[h].flags.eye)) return;
   for (const h of living(S)) {
     const x = S.houses[h], F = x.flags;
-    if (!mayWar(S, h) || POWER[h].from === null || S.t + 1 < POWER[h].from) continue;
-    if (F.broken !== undefined || angry(S, h)) { delete F.broken; F.demand = { t: S.t + 1, n: 0, ans: 'grudge' }; line(S, ev, h, SAY.grudge, null, 'bad', 'attack'); seen(S); return; }
-    if (x.rel >= 0 || !dares(S, h, borderOf(S, h)) || !chance(S, N.ask)) continue;
+    if (!mayWar(S, h) || POWER[h].from === null || S.t + 1 < POWER[h].from || pays(S, h) || rests(S, h)) continue;
+    const owed = F.broken !== undefined;
+    if (owed || angry(S, h)) { delete F.broken; F.demand = { t: S.t + 1, n: 0, ans: 'grudge', owed }; line(S, ev, h, owed ? SAY.unpaid : SAY.grudge, null, 'bad', 'attack'); seen(S); return; }
+    if (fond(S, h) || x.rel >= 0 || !dares(S, h, borderOf(S, h)) || !chance(S, N.ask)) continue;
     const n = duesOf(S);
-    F.demand = { t: S.t + 1, n, ans: null };
+    F.demand = { t: S.t + 1, n, ans: null, again: !!S.flags['asked_' + h] || (h === 'sarn' && standsIn(S, h)) };      // the same as in the card: who has asked before brings no joke
     line(S, ev, h, sayAs(S, h, SAY.demand), { n }, 'bad', 'attack'); seen(S);
     raise(S, 'house_demand', { h, n }, false, ev);
     return;
@@ -141,11 +147,13 @@ on('answer', (S, x) => {
   const h = living(S).filter(o => S.houses[o].flags.demand && S.houses[o].flags.demand.ans === null)[0];
   if (!h) return;
   const y = S.houses[h], d = y.flags.demand;
-  d.ans = x.k === 'pay' ? 'pay' : 'refuse';
+  d.ans = x.k === 'pay' ? 'pay' : 'refuse'; d.k = x.k;
   if (d.ans === 'pay') { y.dues = S.t + N.dues; y.duesN = d.n; }
 });
 // { do: 'dues' }: the sign for it. What is paid is settled just above, when the answer has been given.
 custom('dues', { describe: (S, e, ctx) => ({ text: '-' + ((ctx && ctx.n) || duesOf(S)) + ' gold a season for ' + N.dues + ' seasons', tone: 'bad', icon: 'gold' }), apply() {} });
+// what they say when they come: that you said no, that they liked your answer and want the gold all the same, or what you owe them
+const reason = (h, d) => SAY.why[d.ans === 'grudge' ? (d.owed ? 'owed' : 'grudge') : !d.ans ? 'none' : d.k !== 'reply' ? 'no' : d.again ? 'again' : SAY.why[h] ? h : 'still'];
 function spring(S, ev) {
   for (const h of living(S)) {
     const x = S.houses[h], d = x.flags.demand;
@@ -153,7 +161,7 @@ function spring(S, ev) {
     delete x.flags.demand;
     const grudge = d.ans === 'grudge';
     if (d.ans === 'pay' || lastAct(S) || !mayWar(S, h)) continue;
-    if (grudge ? angry(S, h) || dares(S, h, borderOf(S, h)) : x.rel < 0 && dares(S, h, borderOf(S, h))) { delete x.flags.grudge; setStatus(S, h, 'war', { by: h, cause: grudge ? 'grudge' : 'demand' }, ev); sendParty(S, h, borderOf(S, h)); } else { delete x.flags.grudge; line(S, ev, h, SAY.yields, null, 'good'); seen(S); }
+    if (grudge ? angry(S, h) || dares(S, h, borderOf(S, h)) : x.rel < 0 && dares(S, h, borderOf(S, h))) { delete x.flags.grudge; setStatus(S, h, 'war', { by: h, cause: grudge ? 'grudge' : 'demand', why: reason(h, d), more: { n: d.n } }, ev); sendParty(S, h, borderOf(S, h)); } else { delete x.flags.grudge; line(S, ev, h, grudge ? SAY.calms : SAY.yields, null, 'good'); seen(S); }
   }
   // those who knelt look at you again when the roads dry
   for (const h of living(S)) {
@@ -182,7 +190,7 @@ function weary(S, h, ev) {
     return;
   }
   const quiet = S.t - Math.max(F.asks, F.struck || 0), inside = (S.armies || []).some(a => a.owner === 'player' && S.prov[a.at].owner === h);
-  if (quiet >= (lastAct(S) ? 1 : N.patience) && !inside) setStatus(S, h, 'peace', { text: words(S, h, lastAct(S) ? SAY.fadesLast : SAY.fades), tone: 'good' }, ev);          // not a truce: nobody gave their word
+  if (quiet >= (lastAct(S) ? 1 : N.patience) && !inside) { setStatus(S, h, 'peace', { text: words(S, h, lastAct(S) ? SAY.fadesLast : SAY.fades), tone: 'good' }, ev); F.faded = S.t; }          // not a truce: nobody gave their word
 }
 
 // The people whom the story asks you to deal with when their halls are taken (decisions.md 1.14)
@@ -216,7 +224,7 @@ function reavers(S, ev) {
   if (friendly(S, 'fens')) return;
   if (armiesAt(S, p).some(a => a.owner === 'player')) { line(S, ev, 'fens', 'The boats saw your spears at {p}, and rowed on.', { p }, 'good', 'army'); seen(S); return; }
   seen(S);
-  raise(S, 'reavers', { p, h: 'fens' }, false, ev);
+  if (!besieged(S)) raise(S, 'reavers', { p, h: 'fens' }, false, ev);      // the ruler meets them on the river bank, and can't get there through an enemy's camp
   if ((S.court || []).some(c => c.id === 'reavers')) return;
   const n = Math.min(S.res.gold, N.reavers.gold), grain = Math.min(S.res.grain, N.reavers.grain);
   S.res.gold -= n; S.res.grain -= grain;

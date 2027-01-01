@@ -162,7 +162,7 @@ decision({
       effects: [{ gold: -35, scale: true }, { lords: 6,
       why: "Nobody will be measuring their land now." }, { honor: -3 }],
       advocate: 'marshal', outcome: `Abigail counts the money and writes you a receipt for two hundred and six maps. A month later Lord Farrant praises your good sense. He mentions that she also made copies. He has just bought his.`,
-      council: { marshal: ["It will prevent a lot of broken heads. I wouldn't swear that it stays a secret.", "That's the end of it. Without the maps, nobody has to know anything.", "A girl who measures two hundred and six farms also makes copies."] } },
+      council: { marshal: ["It will prevent a lot of broken heads. I wouldn't swear that it stays a secret.", "That's the end of it. Without the maps, nobody has to know anything.", "Nobody draws that many maps without keeping a copy."] } },
     { id: 'guild', label: 'Send her away to learn the trade', hint: 'Seven years in the harbour city of Merrow, far from your stones.',
       effects: [{ gold: -20, scale: true }, { rel: 4, house: 'merrow',
       why: 'You sent them the best surveyor in the country.' }, { lords: 4,
@@ -192,7 +192,7 @@ decision({
       why: "The whole valley tells the story of the pony." }, { rel: -8, house: 'varkald',
       why: "He has lost three yards and a pony, and people laugh about it." }],
       outcome: `She rides to the bridge on the pony and does it all again. This time the Baron loses three yards more. She had been careful the first time, she says, because he is a baron. She sends him the new map, and a letter to thank him for the pony.`,
-      council: { chancellor: ["The pony won't change anything. That girl isn't for sale, and the Baron won't like it.", "The pony will do its work. Nobody gives back a pony at the age of twelve.", "She didn't give it back. He had asked her to measure again, so she did."] } },
+      council: { chancellor: ["The pony won't change anything. That girl isn't for sale, and the Baron won't like it.", "The pony will do its work. Nobody gives back a pony at the age of twelve.", "Abigail didn't give it back. The Baron had asked her to measure again, so she did."] } },
   ],
 });
 
@@ -241,7 +241,7 @@ decision({
       effects: [{ gold: -10, scale: true }, { commons: 4,
       why: "Mothers had begun to call their children in when he walked by." }, { lords: -4,
       why: "They would have liked to have that machine." }],
-      advocate: 'warden', outcome: `The clockmaker has never had a better apprentice. At midwinter Bennet sends you a clock that he has made himself. Every hour a little door opens and a wooden bird falls out. It drops on a wire, jerks once, and hangs still.`,
+      advocate: 'warden', outcome: `The clockmaker has never had a better apprentice. A few months later Bennet sends you a clock that he has made himself. Every hour a little door opens and a wooden bird falls out. It drops on a wire, jerks once, and hangs still.`,
       council: { warden: ["He'll be happy there, I think. He'll go on building the same thing, only smaller.", "Among clocks and cuckoos he'll forget the gallows within a year.", "It had never been about the gallows. He loves it when something falls and then stops."] } },
   ],
 });
@@ -262,7 +262,7 @@ decision({
     { id: 'late', label: 'Arrive when it is over', hint: 'The road is bad. Nobody could prove that you were slow.',
       effects: [{ commons: 5 }, { dread: 4 }, { honor: -6 }],
       outcome: `When you ride in, the man is dead, and the whole village is sitting along the wall with the torches out. Nobody looks up. It took longer than half an hour. At the beginning they had let the children watch.`,
-      council: { whisperer: ["They'll do it without you, and they won't blame you. They won't be proud of it, either.", "They'll lose heart when it comes to it. He'll still be alive when you get there.", "Her father was holding the rope."] } },
+      council: { whisperer: ["They'll do it without you, and they won't blame you. They won't be proud of it, either.", "They'll lose heart when it comes to it. He'll still be alive when you get there.", "The girl's own father was holding the rope."] } },
   ],
 });
 
@@ -357,7 +357,7 @@ decision({
 });
 decision({
   id: 'hoard_dug', kind: 'chain', small: true, title: 'A tunnel under your castle', scene: 'wall', speaker: 'marshal',
-  text: (S, c) => `A farmer found a pot of gold, and you ` + (c.k === 'keep' ? `let her keep it` : `took only a third of it`) + `. Since then half the country has been digging for treasure. They have dug up the road and Lord Farrant's lawn. Now they have reached your castle.\nYour marshal shows you a hole at the foot of the south wall. A boy called Clem charges a penny to go in. Inside you can stand up. You are under your own castle. An enemy could be, too.`,
+  text: (S, c) => `A farmer found a pot of gold, and you ` + (c.k === 'keep' ? `let her keep it` : `took only a third of it`) + `. Since then half the country digs for treasure. They have dug up the road and Lord Farrant's lawn. Now they have reached your castle.\n{marshal}, your marshal, shows you a hole at the foot of the south wall. A boy called Clem charges a penny to go in. Inside you can stand up. You are under your own castle. An enemy could be, too.`,
   options: [
     { id: 'fill', label: 'Fill it in and fine the diggers', hint: 'It will take a hundred men a whole week.',
       effects: [{ gold: 25, scale: true }, { lords: 4, why: "Lord Farrant had lost a whole lawn." }, { commons: -7,
@@ -399,12 +399,12 @@ decision({
     { id: 'wood', label: 'Eat from wooden plates', hint: 'The silver goes into a chest. The soldiers have to wait.',
       effects: [{ commons: 7,
       why: "You go without something when they have to." }, { honor: 3 }, { lords: -5, why: "They don't like to eat like farmers." }],
-      advocate: 'chancellor', outcome: `The soldiers grumble, until they see you eat soup from a wooden bowl. By midwinter wood is the fashion. Lord Denholm, one of your lords, has had plates made of rosewood and ivory. They cost him twice as much as his silver.`,
+      advocate: 'chancellor', outcome: `The soldiers grumble, until they see you eat soup from a wooden bowl. Within two months wood is the fashion. Lord Denholm, one of your lords, has had plates made of rosewood and ivory. They cost him twice as much as his silver.`,
       council: { chancellor: ["It doesn't earn us a penny. People will like it, and the lords will have to play along.", "The soldiers will be furious. Nobody has ever been paid with a wooden plate.", "They had eaten from wood all their lives. Now their ruler did it, too."] } },
   ],
 });
 decision({
-  id: 'plate_dinner', kind: 'chain', small: true, title: 'Dinner on your own silver', scene: 'feast', speaker: 'merrow', speakerName: 'Lady Ysolde of Merrow',
+  id: 'plate_dinner', kind: 'chain', outside: true, small: true, title: 'Dinner on your own silver', scene: 'feast', speaker: 'merrow', speakerName: 'Lady Ysolde of Merrow',
   when: S => !!status(S, 'merrow') && status(S, 'merrow') !== 'war',
   text: `You pawned your family's silver to the bank. Now Lady Ysolde, who owns the bank, has invited you and your council to dinner, with twenty other guests. Under the sauce on your plate you find a scratch that you know. You made it with a fork when you were six.\nThese are your own plates. Your silver swan stands in the middle of the table with a lemon in his beak. "Aren't they pretty?" she says, and watches your face.`,
   options: [
@@ -532,7 +532,7 @@ decision({
       effects: [{ commons: 4 }, { grain: 7 }, { lords: -4,
       why: "Good farmland is money, and you leave it under water." }],
       advocate: 'warden', outcome: `Clay rolls up his plans and goes to look for a braver ruler. The marsh families send you a barrel of smoked eels every month. The old woman has carved your name into the post at the landing place. It is spelled wrong.`,
-      council: { warden: ["The families will bless you. The lords will ask what the valley is supposed to eat.", "They won't even notice. People out there don't care who wears the crown.", "Nobody with a crown had ever listened to them before. So they carved your name into a post."] } },
+      council: { warden: ["The families will bless you. The lords will ask what the valley is supposed to eat.", "They won't even notice. People out there don't care who wears the crown.", "Nobody with a crown had ever listened to them before. People like that don't forget it."] } },
     { id: 'give', label: 'Drain it, but give them the land', hint: 'They are fishermen. None of them has ever farmed.',
       effects: [{ gold: -45, scale: true }, { grain: 16, scale: true }, { commons: 5 }, { lords: -5,
       why: "One of them has to pay rent to eel fishermen now." }], hidden: [{ later: 'eel_moat', in: 3 }],
@@ -573,12 +573,12 @@ decision({
       effects: [{ gold: 125, scale: true, sure: true }, { grain: -34, scale: true }, { commons: -7,
       why: "They can count sacks, and they can count the weeks until spring." }], hidden: [{ later: 'grain_barges', in: 2 }],
       outcome: `By dark the barges are gone, so full that the water almost runs in over the sides. She has left you one sack as a present, with a ribbon around it. In the empty barn a farmer's wife is sweeping up what fell on the floor.`,
-      council: { chancellor: ["It's a lot of gold. In spring bread will be expensive, and everyone will know why.", "With that gold we can buy all the grain that we need, whenever we need it.", "She hadn't taken it anywhere. She only waited until you needed it.", 'grain_barges'] } },
+      council: { chancellor: ["It's a lot of gold. In spring bread will be expensive, and everyone will know why.", "With that gold we can buy all the grain that we need, whenever we need it.", "Captain Blythe hadn't taken it anywhere. She only waited until you needed it.", 'grain_barges'] } },
     { id: 'half', label: 'Sell her half of it', hint: 'Good money and a thin winter. She wants to choose the half.',
       effects: [{ gold: 60, scale: true, sure: true }, { grain: -17, scale: true }, { commons: -3,
       why: "Every second cart went down to her barges." }], hidden: [{ later: 'grain_barges', in: 2 }],
       advocate: 'chancellor', outcome: `It turns out that there is a better half, and she knows which one it is. What is left in your barns comes from the wet field at the bottom of the hill. Cook breaks open the first loaf, smells it, and says nothing.`,
-      council: { marshal: ["It'll get us through the winter. But it won't be the good half.", "Half is half. We'll have the gold, and we'll still have good bread.", "She had tasted all of it first. She knows more about barley than we do."] },
+      council: { marshal: ["It'll get us through the winter. But it won't be the good half.", "Half is half. We'll have the gold, and we'll still have good bread.", "Captain Blythe had tasted all of it first. She knows more about barley than we do."] },
       advice: { chancellor: "I like gold, {grace}. But people can't eat it in February." } },
     { id: 'none', label: 'Sell her nothing', hint: 'The barns stay full. Everybody heard what she offered.',
       effects: [{ commons: 5,
@@ -729,7 +729,7 @@ decision({
 });
 decision({
   id: 'witness_books', kind: 'chain', small: true, title: 'Everybody spies on everybody', scene: 'council', speaker: 'whisperer',
-  text: (S, c) => (c.k === 'keepers' ? `Avice Moon wrote down what her neighbours did, you gave her book to the priests, and they praised it in the chapel.` : `Avice Moon wrote down what her neighbours did, and you paid her for it. People heard about that.`) + ` Now everybody does it. Seven hundred books are lying on your council table, one about every window in the capital.\nYour spy has read a hundred of them. Most of it is only supper. Avice Moon is in there, too. The man across the street has noted, to the minute, whenever she wrote something down.`,
+  text: (S, c) => (c.k === 'keepers' ? `Avice Moon wrote down what her neighbours did, you gave her book to the priests, and they praised it in the chapel.` : `Avice Moon wrote down what her neighbours did, and you paid her for it. People heard about that.`) + ` Now everybody does it. Seven hundred books are lying on your council table, one about every window in the capital.\n{whisperer}, your spy, has read a hundred of them. Most of it is only supper. Avice Moon is in there, too. The man across the street has noted, to the minute, whenever she wrote something down.`,
   options: [
     { id: 'burn', label: 'Burn them all in the square', hint: 'In front of everyone. Then nobody can use them.',
       effects: [{ commons: 7 }, { keepers: -5,
@@ -770,7 +770,7 @@ decision({
       why: "The priests like to see a lost sheep come home." }, { rel: 7, house: 'sarn',
       why: "The Luminary is proud of every one that he wins back." }, { commons: -4 }],
       outcome: `Clegg comes home dressed all in white. He is still the same man, only the other way around. In his first week he reports his neighbours, his mother, a mule, and the two priests who had arrested him. They hadn't prayed loudly enough.`,
-      council: { whisperer: ["He'll come back a believer, and Sarn will be pleased. I doubt that he'll be any nicer.", "No whip and no prison, only a month among kind people. Nobody can object to that.", "He did come back a believer, and he was as unpleasant about it as about everything else."] } },
+      council: { whisperer: ["He'll come back a believer, and Sarn will be pleased. I doubt that he'll be any nicer.", "No whip and no prison, only a month among kind people. Nobody can object to that.", "The carter did come back a believer, and he was as unpleasant about it as about everything else."] } },
   ],
 });
 decision({

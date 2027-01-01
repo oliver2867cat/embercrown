@@ -59,7 +59,7 @@ decision({
       effects: [{ rel: 3, house: 'varkald',
       why: "He believes that his son swam ashore, and he thanks you for sending him home." }, { honor: -2, why: "You helped a boy to lie to his father." }], hidden: [{ later: 'osgar_bridge', in: 4 }],
       outcome: `Cook wraps five books about bridges in waxed cloth and ties them under Osgar's shirt. Then she empties a bucket of water over his head, so that he can say he swam ashore. His father weeps for joy, and gives him a new spear.`,
-      council: { whisperer: ["The boy will read them at night. One day his father will find out.", "The Baron will find the books within a week, and burn them.", "He did find one of them. But by then the bridge was already built.", 'osgar_bridge'] } },
+      council: { whisperer: ["The boy will read them at night. One day his father will find out.", "The Baron will find the books within a week, and burn them.", "The Baron did find one of them. But by then the bridge was already built.", 'osgar_bridge'] } },
     { id: 'tell', label: 'Tell his father where he is', hint: 'He is searching the river for his son. Osgar trusted you.',
       effects: [{ rel: 13, house: 'varkald' }, { honor: -5, why: "Osgar had trusted you." }], hidden: [{ later: 'osgar_crack', in: 5 }],
       advocate: 'marshal', outcome: `The Baron comes with thirty riders, wet to the chest. He takes his son's face in both hands and can't speak. Then he ties him to a horse. Osgar doesn't look at you. On the table lies your book about bridges, with a straw to mark his page.`,
@@ -84,7 +84,7 @@ decision({
     { id: 'no', label: 'Shout that you will never free him', hint: 'Then it was a kidnapping, for all the world to hear. Osgar stays.',
       effects: [{ dread: 3 }, { lords: 4,
       why: "They have waited years for somebody to shout at Varkald from that wall." }, { rel: -4, house: 'varkald',
-      why: "In front of his men he has to be angry with you for a while." }], hidden: [{ flag: 'osgar_stays' }],
+      why: "He has to go on being angry with you for a while, or his men will wonder." }], hidden: [{ flag: 'osgar_stays' }],
       outcome: `You shout from the wall that no gold on earth will buy the boy back. The Baron is delighted. He curses you for an hour, in front of his men. Then he rides up close and lowers his voice. "Is his room dry?" he asks.`,
       council: { whisperer: ["It sounds mad, but he'll love it. He can keep his pride.", "He'll take it as an insult, and come back with his army.", "The Baron wanted a son who had been stolen, not one who had run away."] } },
   ],
@@ -98,7 +98,7 @@ decision({
       effects: [{ honor: 5 }, { commons: 5 }, { rel: -6, house: 'varkald',
       why: "He is proud of his son, but he still misses his tolls." }],
       outcome: `The Baron nods. He has read it, with his chaplain's help. Last night he walked to the middle of the bridge and jumped up and down, and it didn't even creak. "My boy built that," he says, and hides his face behind the book. The bridge stays.`,
-      council: { marshal: ["He won't fight over a book. He's too proud of that bridge.", "He has forty men with him. If you tell him that, he'll attack.", "The Baron had already jumped up and down on the bridge. He was proud of his son."] } },
+      council: { marshal: ["He won't fight over a book. He's too proud of that bridge.", "He has forty men with him. If you tell him that, he'll attack.", "The Baron knew the answer before he asked. He only wanted to see if you would lie."] } },
     { id: 'deny', label: 'Say you have never seen the book', hint: "You keep out of it. Osgar's bridge has to manage without you.",
       effects: [{ rel: 5, house: 'varkald' }, { honor: -5, why: "It had your seal in it." }, { commons: -3 }],
       outcome: `Twelve men try for a week to pull the bridge down, and get one handrail off. So the Baron puts a toll gate on it, and the farmers pay again. "When the river is high," his sergeant says, "it's the only bridge I'd stand on."`,
@@ -118,7 +118,7 @@ decision({
       effects: [{ gold: -50, scale: true }, { commons: 6,
       why: "It's their way to market, and they know who paid for it." }, { honor: 3 }],
       outcome: `Your masons mend the bridge in three weeks. It would have fallen in four. The Baron sends you a goose, and a bill for the days when nobody could pay him toll. Osgar sends nothing. He didn't do it for you.`,
-      council: { chancellor: ["It will cost us, and the Baron won't even say thank you.", "He'll pay us back. It's his bridge.", "The Baron sent a goose, and a bill for the days when the bridge was closed."] } },
+      council: { chancellor: ["It will cost us, and the Baron won't even say thank you.", "He'll pay us back. It's his bridge.", "The Baron has never in his life paid for anything that he could send a bill for."] } },
     { id: 'shut', label: 'Close your end of the bridge', hint: 'Your farmers must wade through the river. The Baron will go on crossing.',
       effects: [{ commons: -5 }, { rel: -5, house: 'varkald',
       why: "You knew about the crack, and you closed only your own end." }, { power: -1, house: 'varkald' }],
@@ -151,7 +151,7 @@ decision({
     { id: 'sink', label: 'Refuse to help her', hint: 'She has never had mercy on anybody who was late.',
       effects: [{ rel: -14, house: 'merrow' }, { power: -1, house: 'merrow' }, { lords: 5,
       why: "Every one of them owes her money, and has waited for this day." }], hidden: [{ later: 'storm_sold', in: 2, if: S => owed(S) > 60 && calm(S, 'fens') }],
-      advocate: 'marshal', outcome: `Lady Ysolde isn't surprised. "I would have said the same," she says, and takes the contract with her, because paper costs money. From the window you see her in the yard. She has taken off her rings and counts them in her palm, twice.`,
+      advocate: 'marshal', outcome: `Lady Ysolde isn't surprised. "I would have said the same," she says, and takes the contract with her, because paper costs money. From the window you see her in the yard. She has taken off her rings and counts them in her palm.`,
       council: { marshal: ["She'll have to send some of her soldiers home. She won't forget who refused her.", "She'll be back tomorrow, and she'll beg.", "Lady Ysolde sold her rings and sent soldiers home. She has never begged in her life."] } },
   ],
 });
@@ -164,7 +164,7 @@ decision({
       effects: [{ gold: 150, scale: true, sure: true }, { honor: -7,
       why: "You knew who had paid it, and you kept it." }, { commons: -3,
       why: "In the harbour they know whose pennies those were." }],
-      advocate: 'chancellor', outcome: `Your chancellor needs all night to count it, because it is nearly all pennies. Some of them had been sewn into a dress or a mattress, for bad times, and there is still thread on them. The sum is correct.`,
+      advocate: 'chancellor', outcome: `{chancellor}, your chancellor, needs all night to count it, because it is nearly all pennies. Some of them had been sewn into a dress or a mattress, for bad times, and there is still thread on them. The sum is correct.`,
       council: { chancellor: ["The sum will be right. People will find out where it came from.", "Nobody will ask where it came from. Money is money.", "There was still thread on the pennies. Everybody who touched one knew."] } },
     { id: 'round', label: 'Give it back to the widows', hint: 'Your men do it in front of her own bank. She loses face.',
       effects: [{ gold: 100, scale: true, sure: true }, { commons: 6 }, { rel: -5, house: 'merrow' }],
@@ -186,7 +186,7 @@ decision({
       effects: [{ rel: 16, house: 'merrow' }, { honor: -4,
       why: "You lied to a whole town with a box of horseshoes." }],
       outcome: S => `You and Mister ${clerk(S)} carry the chest past the whole line. He writes you a receipt for two thousand gold, and his hand only shakes at the last zero. By evening everybody has gone home. Lady Ysolde keeps one of the horseshoes on her desk.`,
-      council: { whisperer: ["If nobody looks into the chest, it will work. Fear goes as fast as it comes.", "Somebody will look into the chest, and then it's over for both of you.", "Her clerk wrote you a receipt for two thousand gold, in front of everybody. Nobody asked to look."] } },
+      council: { whisperer: ["If nobody looks into the chest, it will work. Fear goes as fast as it comes.", "Somebody will look into the chest, and then it's over for both of you.", "The bank's own clerk had signed for it, in front of everybody. After that nobody asked to look."] } },
     { id: 'bill', label: 'Say it was only a loan', hint: 'Send her a shameless bill. People trust greed more than gifts.',
       effects: [{ gold: 95, scale: true, sure: true }, { rel: 3, house: 'merrow' }, { commons: -3,
       why: "They liked you better when you gave presents." }],
@@ -194,8 +194,8 @@ decision({
       council: { chancellor: ["They'll believe it. They know greed when they see it, and it calms them.", "It will make everything worse. Now they'll know that she needed money.", "Nobody is afraid of a loan. It was the present that had frightened them."] } },
     { id: 'join', label: 'Take your gift back', hint: 'You get most of it, if you are quick. It may finish the bank.',
       effects: [{ gold: 70, scale: true, sure: true }, { rel: -18, house: 'merrow' }, { power: -1, house: 'merrow' }],
-      outcome: `Your guards push to the front of the line, and your chancellor carries your gold home. Everybody has seen it, and by evening the line is twice as long. Lady Ysolde has to dismiss a company of soldiers to pay them all. She knows who was first.`,
-      council: { marshal: ["We'll get our gold. And everybody behind us will want theirs even more.", "One customer more won't make any difference to her.", "Everybody saw your guards at the front of the line, and thought that the bank was finished."] } },
+      outcome: `Your guards push to the front of the line, and {chancellor}, your chancellor, carries your gold home. Everybody has seen it, and by evening the line is twice as long. Lady Ysolde has to dismiss a company of soldiers to pay them all. She knows who was first.`,
+      council: { marshal: ["We'll get our gold. And everybody behind us will want theirs even more.", "One customer more won't make any difference to her.", "You weren't just one customer more. If the crown wants its money back, everybody thinks that the bank is finished."] } },
   ],
 });
 decision({
@@ -264,7 +264,7 @@ decision({
       why: "It's the first present that anybody has ever given her dragon." }, { grain: -8, scale: true }, { commons: -3,
       why: "They have to walk past a dragon on the way to market." }],
       outcome: `The dragon comes every Monday. He doesn't eat a single sheep. He lies down in the middle of the field, and they climb onto his back, out of the wet grass. Two of the Queen's soldiers come along to look after him. They ask many questions about your roads.`,
-      council: { marshal: ["He'll come every week, and her soldiers with him. They'll see all our roads.", "He'll eat there and nowhere else, and nobody in Harrowdale will have to be afraid any more.", "The dragon didn't come alone. Two of the Queen's soldiers came too, and they can count bridges."] } },
+      council: { marshal: ["He'll come every week, and her soldiers with him. They'll see all our roads.", "He'll eat there and nowhere else, and nobody in Harrowdale will have to be afraid any more.", "The dragon didn't come alone. The men who look after him can count bridges."] } },
   ], speakerName: "A letter from Queen Seraphine",
 });
 decision({
@@ -281,7 +281,7 @@ decision({
       effects: [{ lords: 5,
       why: "You told them. They asked you to lock the box twice." }, { honor: -4,
       why: "You know now that it's a lie, and you go to the play anyway." }, { rel: 3, house: 'dravane', why: "She likes to share a secret with you." }],
-      outcome: `The treaty goes back into its box. "As you like," says the Queen. In summer, on the morning of the play, a wreath arrives for the man who plays the Emperor. On the card, in her own hand, it says: "He never ran." Everybody asks you what that means.`,
+      outcome: `The treaty goes back into its box. "As you like," says the Queen. On the morning of the next play a wreath arrives for the man who plays the Emperor. On the card, in her own hand, it says: "He never ran." Everybody asks you what that means.`,
       council: { marshal: ["She won't tell anybody. But she won't let you forget it.", "She'll have it read out in every market within a month.", "The Queen likes a secret that only you and she know. It's worth more to her."] } },
     { id: 'ask', label: "Ask if she would have you back", hint: 'As a joke between two rulers. Your lords will be listening.', agenda: 'dravane',
       effects: [{ rel: 12, house: 'dravane' }, { pact: 'dravane' }, { lords: -8, why: "They aren't sure that it was a joke." }],
@@ -300,7 +300,7 @@ decision({
       effects: [{ rel: 16, house: 'hollin' }, { honor: 3 }, { lords: -9,
       why: "If you can take his roof, you can take theirs." }],
       outcome: `The beams go back on sixty carts. The forest people don't use them for anything. They lay each one down beside its own stump, the right way round. Lord Orme opens his new hall under the stars, and tells his guests that he had planned it that way.`,
-      council: { whisperer: ["The forest people will never forget it. Neither will any lord who owns a roof.", "Lord Orme will take up arms before he gives up that roof.", "Lord Orme is vain, but he isn't brave. He told his guests that he likes to see the stars."] } },
+      council: { whisperer: ["The forest people will never forget it. Neither will any lord who owns a roof.", "Lord Orme will take up arms before he gives up that roof.", "Lord Orme is vain, but he isn't brave. He would rather look clever than angry."] } },
     { id: 'orme', label: "Send Lord Orme to explain", hint: "He has to face them himself. He takes two servants and a chair.",
       effects: [{ rel: 9, house: 'hollin',
       why: "No lord had ever come to them to explain anything." }, { lords: -5,
@@ -324,7 +324,7 @@ decision({
       effects: [{ rel: 8, house: 'hollin',
       why: "You paid for one bush as if it were an oak." }, { lords: -4,
       why: "They watched a man with leaves in his beard scold you, and you said thank you." }],
-      outcome: `Lord Orme comes to see the bushes planted, and explains to you for an hour how it's done. He only notices his wife when she speaks. After he has gone, there is a chair at the gate. He made it for her, over the winter. One leg is too short.`,
+      outcome: `Lord Orme comes to see the bushes planted, and explains to you for an hour how it's done. He only notices his wife when she speaks. After he has gone, there is a chair at the gate. He has made it for her himself. One leg is too short.`,
       council: { whisperer: ["He'll be pleased with you. He won't go home with her.", "He only wants to be asked nicely. He'll be home for supper.", "Lord Orme has walked that border every night for a year. He had never been so happy."] } },
     { id: 'home', label: "Order Lord Orme home", hint: "His wife gets him back. The forest people lose a friend.",
       effects: [{ lords: 6, why: "They have got one of their own back." }, { rel: -7, house: 'hollin',
@@ -365,10 +365,10 @@ decision({
   when: S => between(S, 3, 15) && !revealed(S) && calm(S, 'sarn'),
   text: `The Luminary of Sarn, the holy man who heals with fire, has sent you a present. It is a bronze fire bowl as big as a hay cart, and it has come two hundred miles without going out. Three priests have come with it.\nThey have been here for an hour. One of them, Brother Osmund, has asked if Cook's niece has had her baby. You didn't know that there was a baby. "You won't even notice us," he says.`,
   options: [
-    { id: 'both', label: "Keep the fire and the priests", hint: "A warm hall all winter, and three friendly strangers in your house.", agenda: 'sarn',
+    { id: 'both', label: "Keep the fire and the priests", hint: "A warm hall, and three friendly strangers in your house.", agenda: 'sarn',
       effects: [{ keepers: 7,
       why: "Three more priests, and a holy fire in the middle of your hall." }, { ember: 1 }, { rel: 9, house: 'sarn', why: "You took everything that he sent." }], hidden: [{ ash: 6 }, { later: 'brazier_letters', in: 3 }],
-      outcome: `It's wonderful. People who haven't taken their coats off since September sit around the fire with their sleeves rolled up, and they begin to talk. Sister Ruth, one of the three priests, hardly says a word. She brings them hot milk, and she remembers everything.`,
+      outcome: `In your hall people have always kept their coats on, even in June. Now they sit around the fire with their sleeves rolled up, and they begin to talk. Sister Ruth, one of the three priests, hardly says a word. She brings them hot milk, and she remembers everything.`,
       council: { whisperer: ["The hall will be full every night. In a month those three will know everybody's troubles.", "They'll sit by the fire, say their prayers and keep to themselves.", "They learned the name and the troubles of everybody in the castle, and wrote all of it home.", 'brazier_letters'] } },
     { id: 'only', label: "Keep the fire, not the priests", hint: "You have people who can look after a fire.",
       effects: [{ commons: 5,
@@ -388,7 +388,7 @@ decision({
 decision({
   id: 'brazier_letters', kind: 'chain', title: "A letter for every servant", scene: 'kitchen', speaker: 'whisperer',
   when: S => calm(S, 'sarn'),
-  text: `Some months ago the Luminary, the holy man of Sarn, sent you a fire for your hall, and three priests to look after it. Now he has written to your servants, all thirty-seven of them, each by name. He asks about the porter's cough. He has paid for the kitchen boy's brother to learn a trade.\nHe doesn't ask for anything. "That's what worries me," says your spy. Cook won't say what is in her letter.`,
+  text: `Some months ago the Luminary, the holy man of Sarn, sent you a fire for your hall, and three priests to look after it. Now he has written to your servants, all thirty-seven of them, each by name. He asks about the porter's cough. He has paid for the kitchen boy's brother to learn a trade.\nHe doesn't ask for anything. "That's what worries me," says {whisperer}, your spy. Cook won't say what is in her letter.`,
   options: [
     { id: 'home', label: "Send the three priests home", hint: "No more letters. But your servants are very fond of them.",
       effects: [{ rel: -9, house: 'sarn',
@@ -401,7 +401,7 @@ decision({
       effects: [{ gold: -8,
       why: "Somebody has to be paid for being Rollo." }, { lords: 4,
       why: "They tell the story of Rollo at every dinner." }, { honor: -2,
-      why: "Half the south is praying for a man who doesn't exist." }],
+      why: "So many prayers, and there is no Rollo." }],
       outcome: `You tell one of the priests about Rollo, your footman, and his bad back. Within a month every shrine in the south is praying for it. Then a man arrives with an ointment. He has walked two hundred miles to see Rollo. So now you have to hire one.`,
       council: { whisperer: ["They'll believe in him. Then we'll know how fast a word travels to Sarn.", "They know all thirty-seven by now. They won't believe in one more.", "They thought that they had forgotten somebody, and they were ashamed of it."] } },
     { id: 'let', label: "Let them write back", hint: "They are only letters. You won't know what is in them.", agenda: 'sarn',
@@ -438,7 +438,7 @@ decision({
       why: "They were on their way to a holy place." }, { commons: -3,
       why: "Every farm in the valley heard them go by." }],
       outcome: `They thank you all the same. The goat is lame, so Rosamund Oake leaves it with your sergeant at the gate, and asks him to be kind to it. For a week, whenever the wind turns, he can still hear them singing. So can the goat.`,
-      council: { chancellor: ["We'll keep our grain. People will know whom we sent away hungry.", "They'll find something on the road. Nobody will hold it against us.", "Two thousand hungry people sang their way past every farm in the valley."] } },
+      council: { chancellor: ["We'll keep our grain. People will know whom we sent away hungry.", "They'll find something on the road. Nobody will hold it against us.", "You can't send that many people away in secret, least of all when they sing."] } },
   ],
 });
 decision({
@@ -533,7 +533,7 @@ decision({
       why: "The city had already written him down as a citizen." }, { commons: -4,
       why: "One day, and one hat. Everybody thinks that it could have been him." }],
       advocate: 'chancellor', outcome: `Rufus walks home on a rope, behind a horse. He doesn't struggle. But he is saying something under his breath, and after a mile the rider leans down to listen. He is counting the days again. He has started at one.`,
-      council: { chancellor: ["Your lords will be pleased. That man will run again, as soon as he can.", "He has had his adventure. Now he'll settle down.", "He was already counting the days again. He had started at one."] } },
+      council: { chancellor: ["Your lords will be pleased. That man will run again, as soon as he can.", "He has had his adventure. Now he'll settle down.", "Rufus had lived as a free man for almost a year. Nobody forgets that."] } },
     { id: 'brick', label: "Let him stand on a city brick", hint: "The city has sent one from its wall. One day on it is enough.",
       effects: [{ rel: 10, house: 'lanternford',
       why: "You took the city's law seriously, and its brick as well." }, { commons: 4,
@@ -550,7 +550,7 @@ decision({
   ],
 });
 decision({
-  id: 'air_master', kind: 'chain', title: "The runaway wants his runaway", scene: 'council', speaker: 'petitioner', speakerName: "Rufus Oat, a free man",
+  id: 'air_master', kind: 'chain', outside: true, title: "The runaway wants his runaway", scene: 'council', speaker: 'petitioner', speakerName: "Rufus Oat, a free man",
   when: S => calm(S, 'lanternford'), cause: "Rufus Oat was one day short of being free, and you helped him.",
   text: `Last year you helped Rufus Oat to his freedom, although he was one day short of it, because of a hat. Now he makes rope in Lanternford, the free city. He is rich, and wears a fur collar.\nHis apprentice has run away from him and is hiding among your carters. The boy is twelve, and has two more years to serve. Rufus has brought the contract. "A rule is a rule," he says. He is wearing the same hat.`,
   options: [
@@ -571,14 +571,14 @@ decision({
       effects: [{ gold: -22, scale: true }, { commons: 3, why: "A boy of twelve, and nobody owns him." }, { rel: 4, house: 'lanternford',
       why: "The contract was paid in full, as it should be in Lanternford." }],
       outcome: `The boy is called Rob. He asks you what he has to do now. He can do what he likes, you tell him. He thinks about that for a long time, because nobody has ever said it to him before. "Until when?" asks Rob.`,
-      council: { chancellor: ["Rufus will take the money. He's a businessman now.", "He'll be ashamed to take it. He knows what it is to be bought and sold.", "Rufus counted it twice. He hasn't refused money since the day he was free."] } },
+      council: { chancellor: ["Rufus will take the money. He's a businessman now.", "He'll be ashamed to take it. He knows what it is to be bought and sold.", "Rufus put it straight into his boot. He hasn't refused money since the day he was free."] } },
   ],
 });
 
 // ---------------------------------------------------------------------------------------- Lanternford: the vote
 const speech = S => S.honor >= 50;
 const deeds = S => (S.dread >= 40 || S.honor < 35 ? 0 : S.honor >= 55 || (S.estates && S.estates.commons >= 60) ? 2 : 1);
-const vote = (odds, on) => ({ do: 'roll', odds, win: 'vote_carried', lose: 'vote_lost', if: on, why: 'If it is carried, Lanternford is on your side from now on. If it is lost, they stay at home, and there is no harm done.' });
+const vote = (odds, on) => ({ do: 'roll', odds, win: 'vote_carried', lose: 'vote_lost', if: on, say: 'The vote', why: 'If it is carried, Lanternford is on your side from now on. If it is lost, they stay at home, and there is no harm done.' });
 decision({
   id: 'lantern_vote', kind: 'house', act: [2], title: "A city votes on you", scene: 'market', speaker: 'lanternford',
   when: S => S.t >= 14 && loose(S, 'lanternford') && rel(S, 'lanternford') > -30,
@@ -635,7 +635,7 @@ decision({
     { id: 'thank', label: "Accept it, and comfort her", hint: "You lose the city's soldiers. Her name won't be printed.",
       effects: [{ rel: 9, house: 'lanternford' }, { honor: 4,
       why: "You lost by mistake, and you were kind about it." }, { mat: 10, scale: true }],
-      outcome: `You tell her about the day when you knighted the wrong man. She laughs, with her nose running. In the autumn a cart comes from Lanternford with two thousand good candles, and no bill. Everybody in her ward has signed the lid: "We were for you."`,
+      outcome: `You tell her about the day when you knighted the wrong man. She laughs, with her nose running. A month later a cart comes from Lanternford with two thousand good candles, and no bill. Everybody in her ward has signed the lid: "We were for you."`,
       council: { whisperer: ["Word will get around. They'll like you better than if you had won.", "They'll think that we never cared how they voted.", "Ottilie told them everything herself, even about the pigs, and how you had comforted her."] } },
   ],
 });
@@ -644,7 +644,7 @@ decision({
 decision({
   id: 'stone_answer', kind: 'house', act: [1, 2], title: "Help that came 60 years late", scene: 'snow', speaker: 'stonekin',
   when: S => between(S, 3, 26) && calm(S, 'stonekin'),
-  text: `Elder Dagny of the Stonekin, the miners in the mountains, is standing at your door with a company of axemen. "Yes," she says. That is her answer. It takes your chancellor half the night to find the question.\nSixty years ago the Baron of Varkald, your neighbour, stood at the gate with his army, and your grandfather wrote to her people: "Will you come?" They went inside to think. Now they have come. "Where shall we stand?" asks Dagny.`,
+  text: `Elder Dagny of the Stonekin, the miners in the mountains, is standing at your door with a company of axemen. "Yes," she says. That is her answer. It takes {chancellor}, your chancellor, half the night to find the question.\nSixty years ago the Baron of Varkald, your neighbour, stood at the gate with his army, and your grandfather wrote to her people: "Will you come?" They went inside to think. Now they have come. "Where shall we stand?" asks Dagny.`,
   options: [
     { id: 'over', label: "Tell her that it's long over", hint: "They have come a long way for nothing.",
       effects: [{ rel: 11, house: 'stonekin' }, { honor: 4,
@@ -663,7 +663,7 @@ decision({
       why: "They had waited sixty years to be useful." }, { commons: 4,
       why: "For a month nobody pays toll on that bridge." }],
       outcome: `They don't hurt anybody. They pick up the Baron's tollhouse, with his men inside, carry it over the river, and put it down facing the other way. Then they go home. The Baron writes to ask what he has done. This week, he means.`,
-      council: { marshal: ["They'll do him some damage, and he'll blame us for it.", "They'll kill every man on that bridge. It will mean war.", "Dagny looked through the tollhouse window first. There were only four men inside, playing cards."] } },
+      council: { marshal: ["They'll do him some damage, and he'll blame us for it.", "They'll kill every man on that bridge. It will mean war.", "Dagny saw four men playing cards, and didn't have the heart to hurt them. Nobody declares war because his tollhouse has moved."] } },
   ], speakerName: "Elder Dagny, of the Stonekin",
 });
 decision({
@@ -790,7 +790,7 @@ voices({
         why: { commons: "Nobody will ever put that crown on a farmer again.", lords: "You wore a crown of straw, in front of Varkald.", rel: "The Baron loves nothing as much as courage." } },
       hard: { label: "Make the Baron's herald run", hint: "He is sixty. He only brought the letter.", effects: [{ dread: 7 }, { honor: -5 }, { lords: 5 }, { rel: -9, house: 'ctx' }],
         outcome: `The herald takes off his gold chain and gives it to your porter to hold. The first time he falls, everybody laughs. But he has to get to the other side, so he keeps getting up, and they keep throwing. After a while nobody is laughing any more.`,
-        council: { marshal: ["The Baron will be furious. And our own people won't enjoy it for long.", "Everybody will have a good laugh, and then we're even.", "He was sixty. Every time he fell, it took him longer to get up."] },
+        council: { marshal: ["The Baron will be furious. And our own people won't enjoy it for long.", "Everybody will have a good laugh, and then we're even.", "The herald was sixty. Every time he fell, it took him longer to get up."] },
         why: { dread: "Nobody wants to bring you a letter now.", honor: "He had done nothing but deliver the post.", lords: "An insult was paid back. They have waited years for that.", rel: "The Baron likes that old man." } },
     } },
   dravane: {
@@ -904,7 +904,7 @@ voices({
         why: { honor: "He had come to warn you, and you sent him back." } },
       use: { label: "Have him plan an attack on her", hint: "How to take the Queen's own castle. He was born beside it.", effects: [{ dread: 4 }, { rel: -5, house: 'ctx' }, { lords: 3 }],
         outcome: `It takes him a month, and it's even better than the other one. He brings it in both hands. Then he sees how pleased you are, and all the colour goes out of his face. In the morning the plan is ashes in the fireplace, and he is gone.`,
-        council: { whisperer: ["He can do it. I don't know if he can live with it.", "He'll be glad to do it. It's his chance to make up for the other one.", "He had run away so that he would never have to do such a thing again."] },
+        council: { whisperer: ["He can do it. I don't know if he can live with it.", "He'll be glad to do it. It's his chance to make up for the other one.", "One plan like that had already cost him his sleep. You had asked him for a second."] },
         why: { honor: "You asked him for the very thing that he had run away from.", dread: "It gets around that you know how to take Drakespire.", lords: "For a whole month they could dream of taking Drakespire.", rel: "The Queen has heard what he was working on." } },
     } },
   sarn: {
@@ -954,7 +954,7 @@ voices({
     } },
   dravane: {
     title: "The Queen has counted your gates", name: "A letter from Queen Seraphine",
-    text: `Queen Seraphine of Dravane, the strongest ruler in the land, wants to send two thousand soldiers across Harrowdale, your farming valley. They only want to get to the other side, she writes. They'll bring their own water, and they'll shut every gate behind them.\nSo that they don't forget one, she has made a list of your gates. There are a hundred and twelve. Your chancellor had always thought that there were a hundred and ten.`,
+    text: `Queen Seraphine of Dravane, the strongest ruler in the land, wants to send two thousand soldiers across Harrowdale, your farming valley. They only want to get to the other side, she writes. They'll bring their own water, and they'll shut every gate behind them.\nSo that they don't forget one, she has made a list of your gates. There are a hundred and twelve. {chancellor}, your chancellor, had always thought that there were a hundred and ten.`,
     a: {
       let: { label: "Let them march through", hint: "They will be very careful. They will also see everything.", effects: [{ lords: -4 }, { unrest: 5, p: 'harrowdale' }],
         outcome: `They cross the valley in a day and a night, all in step, and don't break a twig. One gate had been hanging crooked for years. They have mended it. People come out of their houses to look at it. Then they go back inside and lock their doors.`,
@@ -967,7 +967,7 @@ voices({
       odd: { label: "Ask a penny for every gate", hint: "You let them through, and you keep her list.", effects: [{ rel: 3, house: 'ctx' }, { fort: 1, p: 'harrowdale' }, { lords: -3 }],
         outcome: `She sends a hundred and twelve pennies, and the list. {marshal}, your marshal, spends a week looking for the two gates that nobody knew of. His men find one behind a haystack. They never find the other. But the Queen has paid for it, so it must be there.`,
         council: { whisperer: ["She'll pay. And that list is worth far more to us than the money.", "She'll be insulted, and keep her list to herself.", "It amused her. She would have paid more, to watch you look for the last gate."] },
-        why: { lords: "You sold the road for a hundred and twelve pennies.", fort: "All the gates that you know of have locks now." } },
+        why: { lords: "They would have asked for a lot more than that.", fort: "All the gates that you know of have locks now." } },
     } },
   sarn: {
     title: "Three thousand with candles", when: S => !revealed(S) && owns(S, 'lastlight'), name: "A letter from the Luminary",
@@ -1000,7 +1000,7 @@ voices({
         why: { rel: "Nobody in Lanternford likes to be shouted at." } },
       odd: { label: "Find them something to do", hint: "Two hundred strong men, and no war. Put it to a vote.", effects: [{ mat: 16, scale: true }, { unrest: -8, p: 'harrowdale' }, { grain: -8, scale: true }],
         outcome: `They vote for it. They mend a bridge, dig a pond, and settle who owns the wood at Reedwick. Two families had been fighting about it since your grandfather's time. Then somebody remembers that they had been on their way home.`,
-        council: { whisperer: ["They only want to be asked. They'll vote for it, and they'll do it well.", "They'll talk about it until winter, and not lift a stone.", "It was the first thing in two weeks that all of them were for."] },
+        council: { whisperer: ["They only want to be asked. They'll vote for it, and they'll do it well.", "They'll talk about it for a month, and not lift a stone.", "It was the first thing in two weeks that all of them were for."] },
         why: { mat: "They dug up two cartloads of good stone." } },
     } },
 });
@@ -1041,7 +1041,7 @@ voices({
         council: { marshal: ["People will be angry, and not with us. Something will get broken.", "They'll shrug their shoulders. They all know whom they pay their rent to.", "Everybody had known about his own house. Nobody had known about all the others."] },
         why: { commons: "Nobody had ever told them how much of the town she owns.", lords: "Some of them found their own town house on it.", rel: "Somebody has to pay for the windows.", unrest: "The town has seen how much of it is blue." } },
       soft: { label: "Ask what the castle would cost", hint: "You only want to know. You don't want to sell.",
-        outcome: `Lady Ysolde tells you to ask again in spring, because the price is still falling. She has sent a second map, from the year when you were crowned. You lay one beside the other. The old one has only half as much blue. {chancellor}, your chancellor, has to sit down.`,
+        outcome: `Lady Ysolde tells you to ask again next year, because the price is still falling. She has sent a second map, from the year when you were crowned. You lay one beside the other. The old one has only half as much blue. {chancellor}, your chancellor, has to sit down.`,
         council: { chancellor: ["She'll be glad that you asked. I don't think that we'll like the answer.", "It will be more than even she can pay. Then we'll know that we're safe.", "She doesn't have to pay more. She only has to wait, and the map turns blue by itself."] },
         why: { lords: "They heard that you had asked for a price.", rel: "Nobody asks for a price, she thinks, who would never sell." } },
       turn: { label: "Buy back one street", hint: "Tallow Row, the poorest one. You give the people their houses.", effects: [{ gold: -40, scale: true }, { commons: 8 }, { rel: 3, house: 'ctx' }],
@@ -1055,11 +1055,11 @@ voices({
     a: {
       no: { label: "Don't sign", hint: "You keep your kingdom, and everything that comes with it.",
         outcome: `The Queen thanks you for your answer. She had to ask, she writes, and she would have been good to you. "But I am glad," she writes at the bottom. "If you had said yes, I would have had nobody left to write to."`,
-        council: { marshal: ["She'll take it well. I think that she was hoping for a no.", "She'll take it as an insult. Her army will be here by summer.", "She rules alone too. You were the only one she could write to about it."] },
+        council: { marshal: ["She'll take it well. I think that she was hoping for a no.", "She'll take it as an insult. In a month her army will be here.", "She rules alone too. You were the only one she could write to about it."] },
         why: { lords: "They had thought for a moment that you would sign.", rel: "She is glad, but it was still a no." } },
       soft: { label: "Ask her about the garden", hint: "It's only a question. It sounds a little like a yes.",
         outcome: `Two weeks later a drawing arrives. She has made it herself. There are pear trees along a wall, and a bench in the sun. Two people are sitting on the bench, and neither of them is wearing a crown. You look at it for longer than you had meant to.`,
-        council: { chancellor: ["She'll like the question. Your lords will hear of it, and think that you're leaving.", "It's a question about a garden. Nobody can make anything of that.", "You had the drawing on your desk. Your lords can see who is sitting on that bench."] },
+        council: { chancellor: ["She'll like the question. Your lords will hear of it, and think that you're leaving.", "It's a question about a garden. Nobody can make anything of that.", "There are two people on that bench, and your lords can see who they are."] },
         why: { lords: "They have seen the drawing on your desk.", rel: "Nobody had ever asked the Queen about her garden." } },
       turn: { label: "Offer her a chair in your kitchen", hint: "Beside Cook's oven. You mean it kindly.", effects: [{ rel: 5, house: 'ctx' }, { lords: -3 }],
         outcome: `Her herald refuses to write that down. He'll try to remember it, he says. You hear that he told her at dinner, with his eyes shut, in front of her whole court. The Queen put down her fork. "What sort of oven?" she asked.`,
@@ -1068,7 +1068,7 @@ voices({
     } },
   sarn: {
     title: "He would decide for you", when: S => !revealed(S), name: "The Luminary, a holy man",
-    text: `The Luminary of Sarn, the holy man, knows that the light in your window burns all night, and it makes him sad. "Don't you ever want to put it down?" he asks. You could keep your crown and your castle. But whenever something was hard to decide, you would send it to him.\nAfter three days you would get the right answer. "You could sleep," he says. And then Sarn would rule here, says your marshal.`,
+    text: `The Luminary of Sarn, the holy man, knows that the light in your window burns all night, and it makes him sad. "Don't you ever want to put it down?" he asks. You could keep your crown and your castle. But whenever something was hard to decide, you would send it to him.\nAfter three days you would get the right answer. "You could sleep," he says. And then Sarn would rule here, says {marshal}, your marshal.`,
     a: {
       no: { label: "Tell him that you decide yourself", hint: "It will go on keeping you awake.", effects: [{ keepers: -3 }],
         outcome: `He blesses you, and your chair, and the stool in front of it. Then he writes down the date. He'll ask you again next spring, he says. He'll ask you every spring, for as long as it hurts.`,
@@ -1117,10 +1117,10 @@ voices({
         why: { commons: "All of Candle Ford was standing at her window.", gold: "You left something for her on the table.", lords: "You rode two days because of a saddle maker." } },
       tell: { label: "Tell the Queen about him", hint: "She can send him home. He begged you not to tell her.", effects: [{ honor: 3 }, { rel: 6, house: 'ctx' }, { commons: -3 }],
         outcome: `The Queen hadn't known. She sends him home that same day, with two horses and a pension. He stands in the lane at Candle Ford with the reins in his hand. He is the best saddle maker in the land. Nobody there owns a horse.`,
-        council: { whisperer: ["She'll send him home at once. That's what he's afraid of.", "She'll keep him. You don't give away the best saddle maker in the land.", "She was ashamed of what her soldiers had done. She sent him back, and never asked him."] },
+        council: { whisperer: ["She'll send him home at once. That's what he's afraid of.", "She'll keep him. You don't give away the best saddle maker in the land.", "She was ashamed of her soldiers. She sent him back, and never asked him if he wanted to go."] },
         why: { honor: "You told her what her soldiers had done to one of your people.", commons: "He had begged you not to." } },
       keep: { label: "Sew it up and say nothing", hint: "You know about him now, and you do nothing.", effects: [{ rel: 5, house: 'ctx' }, { lords: 4 }, { honor: -4 }],
-        outcome: `You do it yourself, by candlelight, and you do it badly. In spring the saddle goes back to the Queen's workshop for repairs. It comes home with your stitches taken out and his put in. You feel along the lining. There is nothing in it any more.`,
+        outcome: `You do it yourself, by candlelight, and you do it badly. A month later the saddle goes back to the Queen's workshop for repairs. It comes home with your stitches taken out and his put in. You feel along the lining. There is nothing in it any more.`,
         council: { chancellor: ["Nobody will ever know. Only he will, if he sees the stitches.", "Nobody will ever know. He can't expect an answer after all these years.", "The saddle went back to him for repairs. He knows his own stitches."] },
         why: { lords: "A fine present, and no trouble with Dravane.", honor: "He had asked you for one word.", rel: "You thanked the Queen for it, and asked her nothing." } },
     } },
@@ -1136,7 +1136,7 @@ voices({
         outcome: `The cloak travels home on a cushion, as slowly as a funeral. The Thane comes down the road to meet it. "Seven," he says. He thinks of the long way, and doesn't ask about the eighth. Then he thanks the horse for going so slowly.`,
         council: { whisperer: ["To us it's madness. To the forest people it will mean more than gold.", "He'll be insulted. You don't send a present back.", "He would have done the same. He had never met another ruler who would."] } },
       keep: { label: "Call the cat", hint: "It's a wonderful cloak, and they're mice.", effects: [{ rel: -12, house: 'ctx' }, { grain: 8 }, { lords: 4 }],
-        outcome: `It is a wonderful cloak. You wear it all winter and never get wet. When the messenger comes again, about some timber, he talks to you for an hour. He doesn't look you in the face once. He is looking at the hood.`,
+        outcome: `It is a wonderful cloak. You wear it for months and never get wet. When the messenger comes again, about some timber, he talks to you for an hour. He doesn't look you in the face once. He is looking at the hood.`,
         council: { chancellor: ["They won't say a word about it. They'll never forget it.", "They have a whole forest full of mice. They won't miss eight of them.", "To them it wasn't eight mice. It was a guest, and her family."] },
         why: { rel: "The Thane knows what happened to his guest.", grain: "The cat went on to the barn.", lords: "They would have called the cat much earlier." } },
     } },
@@ -1174,7 +1174,7 @@ voices({
 }, (S, h) => calm(S, h) && !!enemy(S, h), {
   varkald: {
     title: "The Baron has stopped singing", when: baron, name: "Baron Ulric, your neighbour",
-    text: (S, c) => `Baron Ulric of Varkald, your neighbour, has come up your back stairs with his arm in a sling. ${troops(c)} have burned three of his villages since spring. "It's not that I'm losing," he says. "It's that they're winning so much."\nHe isn't asking for anything, he says. He was only passing. But he has been here for an hour, and he hasn't sung a note. He can't look at you.`,
+    text: (S, c) => `Baron Ulric of Varkald, your neighbour, has come up your back stairs with his arm in a sling. ${troops(c)} have burned three of his villages this year. "It's not that I'm losing," he says. "It's that they're winning so much."\nHe isn't asking for anything, he says. He was only passing. But he has been here for an hour, and he hasn't sung a note. He can't look at you.`,
     a: {
       men: { label: "Lend him soldiers", hint: "You save your neighbour. His enemy becomes yours.",
         outcome: `The Baron counts your soldiers as they cross his bridge. When the last one is over, he opens his mouth to say what that costs. Then he shuts it again. He stands there and holds on to the rail, while your men march into his country for nothing.`,
@@ -1185,7 +1185,7 @@ voices({
         council: { warden: ["His men are hungry. It won't win the war for him, but he won't forget it.", "He'll sell it to pay for the war. His men will never see a loaf of it.", "He had fed his men before himself. He didn't even eat the goose."] } },
       watch: { label: "Do nothing, and watch", hint: "Both of them want your road. Let them wear each other out.", effects: [{ gold: 26, scale: true }, { honor: -4 }],
         outcome: `The Baron isn't angry. He would have done the same, he says, and he means it kindly. At night you can see the fires all along his side of the hills. When the wind is right you can hear him. He is singing again. You don't know this song.`,
-        council: { chancellor: ["It costs us nothing today. He'll be polite about it, and he'll remember it.", "By winter one of them will be finished, and the other one will thank us.", "There was nothing that they could thank us for. We had only watched."] },
+        council: { chancellor: ["It costs us nothing today. He'll be polite about it, and he'll remember it.", "In a year one of them will be finished, and the other one will thank us.", "There was nothing that they could thank us for. We had only watched."] },
         why: { gold: "His merchants bring their money over the border, to you.", honor: "He had come up your back stairs to ask, and couldn't.", foe: "You have let them get on with it." } },
     } },
   hollin: {
@@ -1197,7 +1197,7 @@ voices({
         council: { marshal: ["If they do as the forest people tell them, they'll win. We'll have one enemy more.", "They'll be lost within a day. You can't march in a forest.", "They didn't have to find the way. The boy went in front."] },
         why: { lords: "The Thane owes you something now, and he has a lot of timber.", foe: "Your soldiers are standing in their way." } },
       goods: { label: "Send a cart full of arrows", hint: "The forest people can shoot. You lose no men.", effects: [{ mat: -18, scale: true }],
-        outcome: `Six thousand arrows go into the forest. In spring there is a cart at your gate with two thousand of them on it, cleaned, and tied in bundles. They weren't needed, says the letter. Some of them have been given better feathers.`,
+        outcome: `Six thousand arrows go into the forest. Months later there is a cart at your gate with two thousand of them on it, cleaned, and tied in bundles. They weren't needed, says the letter. Some of them have been given better feathers.`,
         council: { warden: ["They'll use them well. And they'll count them.", "They'll take them and say nothing. We'll never see one of them again.", "The forest people don't keep what they haven't used."] } },
       watch: { label: "Say that you need time", hint: "You have your own walls to pay for. He has to run back.", effects: [{ honor: -5 }, { grain: 8, scale: true }],
         outcome: `The boy says "All right". He drinks some water and tightens his belt. The land is flat toward the south. From your window you can see him for a whole hour, and he runs all the way.`,

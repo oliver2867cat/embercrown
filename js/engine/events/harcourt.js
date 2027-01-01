@@ -16,8 +16,8 @@ const stands = (v, extra) => ({ flag: 'harcourt', v, if: S => !away(S) && (!extr
 
 // ------------------------------------------------------------------- a gift
 decision({
-  id: 'harcourt_comes', kind: 'story', title: 'A lord brings you seventy riders', scene: 'wall', speaker: 'petitioner', speakerName: 'Lord Harcourt of Blackmere', order: 5, long: true,
-  trigger: S => S.t >= 12 && S.t <= 16 && !!chose(S, 'feast_toast') && S.t > seen(S, 'feast_toast') + 1,
+  id: 'harcourt_comes', kind: 'story', outside: true, title: 'A lord brings you seventy riders', scene: 'wall', speaker: 'petitioner', speakerName: 'Lord Harcourt of Blackmere', order: 5, long: true,
+  trigger: S => S.t >= 12 && S.t <= 19 && !!chose(S, 'feast_toast') && S.t > seen(S, 'feast_toast') + 1,
   text: S => `After dark, seventy riders came up to the north gate of your capital, every one with a burning torch. Captain Lorimer, who has guarded that gate for twenty years, shut it and told her archers to aim.\nThen one man walked up alone, with empty hands. He is Lord Harcourt of Blackmere, a valley in the north. "I gave them torches so that you could count them," he says. "They are a present for your army. ` +
     (S.dread >= 60 ? `People say that you are hard. That is why I came."` : `Killers came to your Feast, I hear, and you are still here."`) + ` He doesn't ask for anything in return.`,
   options: [
@@ -26,7 +26,7 @@ decision({
       why: "One of them has shown that he trusts you, and the others follow." }], hidden: [{ flag: 'harcourt', v: 'welcome' }, { later: 'harcourt_quietly', in: 2 }],
       advocate: 'marshal', outcome: `Harcourt walks down the line and tells each of the seventy, by name, whom he serves from now on. At supper he talks to you about roads and winter grain, and he listens to your answers. When you look up, everybody else has gone to bed.`,
       council: {
-      marshal: ["They are trained and well fed. They will fight for us tomorrow, if we need them.", "It will take half a year before they obey anybody but Harcourt.", "He had told each of them, by name, to obey you. They did it at once."],
+      marshal: ["They are trained and well fed. They will fight for us tomorrow, if we need them.", "It will take half a year before they obey anybody but Harcourt.", "Harcourt had told each of them, by name, to obey you. They did it at once."],
       whisperer: ["He's too polite. I'd like to know what he does when nobody is watching.", "I can't find one bad word about him. He is just what he seems to be.", "Nobody had said a bad word about him, because nobody from Blackmere dared to say anything.", 'harcourt_how'],
     } },
     { id: 'cost', label: 'Ask him what he wants for them', hint: 'You keep the riders. You also keep an eye on him.',
@@ -60,7 +60,7 @@ decision({
       effects: [{ gold: 110, scale: true, sure: true }, { honor: 2 }, { lords: -2,
       why: "They think that you should have thanked him, and not questioned him." }], hidden: [{ flag: 'harcourt', v: 'watched' }, { later: 'harcourt_how', in: 1 }],
       advocate: 'whisperer', outcome: `"I let every house make a choice," says Harcourt. "They made it themselves. It took one afternoon." Then he waits for your next question. {chancellor} has stopped writing. The supper bell rings, and everybody at the table is glad to stand up. You haven't asked what the choice was.`,
-      council: { whisperer: ["He will answer exactly what you ask him, and not one word more.", "He'll tell us the whole story. Men like to talk about their successes.", "He said that the houses had made a choice. He left it to you to ask what the choice was."] } },
+      council: { whisperer: ["He will answer exactly what you ask him, and not one word more.", "He'll tell us the whole story. Men like to talk about their successes.", "He doesn't lie, and he doesn't hide anything. He waits to be asked, and nobody likes to ask."] } },
     { id: 'back', label: 'Send the money back', hint: 'They broke a man\'s arms rather than pay. Something has frightened them.',
       effects: [{ honor: 3 }, { commons: 4,
       why: "The other villages have heard that you tried to give taxes back." }, { lords: -6,
@@ -111,7 +111,7 @@ decision({
       outcome: `Harcourt doesn't deny it. "Twenty-two dead," he says. "Your soldiers would have killed two hundred." Then he explains how it is done. "First I asked for a child. Every house refused. After that they were quicker. People will do almost anything, if you let them refuse something first."`,
       council: { whisperer: ["He will admit everything, and he won't be sorry.", "He'll deny it, or he'll blame one of his men.", "He had nothing to hide. In his eyes it was good work, and he was glad to explain it."] } },
     { id: 'send', label: 'Send him far away', hint: 'He would command your south road. It would look like an honour.',
-      effects: [{ gold: -25, scale: true }, { commons: 3, why: "They are glad to see him leave." }, { lords: -2, why: "They liked to have him at court." }], hidden: [{ flag: 'harcourt', v: 'sent' }],
+      effects: [{ gold: -25, scale: true, why: "He needs guards for that road, and they have to be paid." }, { commons: 3, why: "They are glad to see him leave." }, { lords: -2, why: "They liked to have him at court." }], hidden: [{ flag: 'harcourt', v: 'sent' }],
       advocate: 'marshal', outcome: `Harcourt thanks you and leaves within the week. You find a paper on your desk, ready to be signed: how many guards the south road needs, who pays them, and whom they obey. They obey him. He has only written it to save you the trouble, he says.`,
       council: { marshal: ["He will go without a word. But he'll soon have men of his own down there.", "He can't do any harm there. What does a man do with an empty road?", "An empty road needs guards, and he had written down himself whom they should obey."] } },
     { id: 'trial', label: 'Put him on trial', hint: 'By law a lord is judged by twelve other lords.',
@@ -170,7 +170,7 @@ decision({
     { id: 'dismiss', label: 'Take the gate away from her', hint: 'She lives. You don\'t have to say what you have read.',
       effects: [{ lords: 4, why: "They say that you have been careful." }, { do: 'ready', k: 'walls', n: -3 }], hidden: [{ flag: 'lorimer', v: 'gone' }, stands('trusted'), { later: 'harcourt_gate', in: 2 }],
       advocate: 'chancellor', outcome: `She takes the key off her belt and gives it to you. It is still warm. She waits for you to tell her why, and you don't. So she walks out through the north gate, stands there until she has heard it locked behind her, and goes.`,
-      council: { chancellor: ["It's the careful way. But nobody else knows that gate as well as she does.", "Any sergeant can lock a gate. In a week nobody will notice the difference.", "She knew every bolt of it, and every face that came through. The new man knew neither."] } },
+      council: { chancellor: ["It's the careful way. But nobody else knows that gate as well as she does.", "Any sergeant can lock a gate. In a week nobody will notice the difference.", "Captain Lorimer knew every bolt of it, and every face that came through. The new man knew neither."] } },
     { id: 'tear', label: 'Tear the letter up', hint: 'You have known her all your life. You don\'t need to ask.',
       effects: [{ honor: 3 }, { lords: -5,
       why: "They say that you forgive treason if you like the traitor." }], hidden: [{ flag: 'lorimer', v: 'kept' }, { later: 'harcourt_gate', in: 2 }],
@@ -180,38 +180,39 @@ decision({
     { id: 'show', label: 'Let her read it', hint: 'In front of you, all three pages.',
       effects: [{ honor: 4 }, { lords: -5,
       why: "You believed a gatekeeper, and not a lord." }], hidden: [{ flag: 'lorimer', v: 'kept' }, stands('watched'), { later: 'harcourt_gate', in: 2 }],
-      advocate: 'whisperer', outcome: `She stops at the second page. "That's my handwriting," says Captain Lorimer, and she has gone white. "But I never wrote it. I've never written a letter in my life." Then she remembers. "Lord Harcourt borrowed my old gate books when he first came here. He admired them, he said."`,
+      advocate: 'whisperer', outcome: S => (away(S) ? `She stops at the second page. "That's my handwriting," says Captain Lorimer, and she has gone white. "But I never wrote it. I've never written a letter in my life." Then she remembers. "Lord Harcourt borrowed my old gate books when he first came here. He admired them, he said."`
+      : `She stops at the second page. "My handwriting," says Captain Lorimer, and goes white. "But I never wrote this." Then she remembers who borrowed her old gate books: Lord Harcourt. He is horrified. One of his clerks must have forged it, he says. He throws the man out that evening.`),
       council: { whisperer: ["She'll say that it isn't hers. And I think that she'll know whose it is.", "She'll swear that it isn't hers. They all do, and we won't be any wiser.", "She remembered who had borrowed twenty years of her handwriting."] } },
   ],
 });
 
 // ------------------------------------------------------------------- what she had been standing between
 decision({
-  id: 'harcourt_gate', kind: 'chain', title: S => (kept(S) ? 'He asks too much about your gate' : 'Thirty-three people have vanished'), scene: 'wall', speaker: 'petitioner', speakerName: S => (kept(S) ? 'Captain Lorimer, guard of the gate' : 'Hal, a boy of fifteen'),
+  id: 'harcourt_gate', kind: 'chain', outside: true, title: S => (kept(S) ? 'He asks too much about your gate' : 'Thirty-three people have vanished'), scene: 'wall', speaker: 'petitioner', speakerName: S => (kept(S) ? 'Captain Lorimer, guard of the gate' : 'Hal, a boy of fifteen'),
   order: 4, urgent: true, long: true, cause: false,
   text: (S, c) => (kept(S)
     ? `Captain Lorimer, who guards your north gate, asks you to walk along the wall with her. She doesn't say a word until nobody can hear you.\n"One of Lord Harcourt's clerks buys beer for my guards," she says then. "He asks them when you ride out, {grace}, and through which gate. He asks how long it takes to lock it from the inside. He has never asked how long it takes to open it." ` +
-      (c.k === 'show' && !away(S) ? `Harcourt told you that a clerk of his had forged the letter about her, and that he had dismissed the man. This is another one.` : `You still haven't told her that somebody tried to have her hanged with a false letter.`)
-    : `Since you ` + (flag(S, 'lorimer') === 'hanged' ? `hanged Captain Lorimer` : `sent Captain Lorimer away`) + `, nobody has brought you the gate book. At midnight you go down to the north gate to see why. A boy called Hal is sitting on her stool. One of Lord Harcourt's clerks has her office.\n"People come from the north to talk to you," says Hal. "The Captain used to take them up. Now the clerk asks them where they're from, and they have to go in through that door." Hal has counted thirty-three of them. "They don't come out again."`),
+      (c.k !== 'show' ? `You have never told her about the letter in her handwriting.` : away(S) ? `Neither of you has forgotten who borrowed her old gate books.` : `It isn't the clerk whom Harcourt threw out because of the forged letter. This is another one.`)
+    : `Since you ` + (flag(S, 'lorimer') === 'hanged' ? `hanged Captain Lorimer` : `sent Captain Lorimer away`) + `, nobody has brought you the gate book. At midnight you go down to the north gate to see why. A boy called Hal is sitting on her stool. One of Lord Harcourt's clerks has her office.` + (away(S) ? ` Harcourt sent him, to help you.` : ``) + `\n"People come from the north to talk to you," says Hal. "The Captain used to take them up. Now the clerk asks them where they're from, and they have to go in through that door." Hal has counted thirty-three of them. "They don't come out again."`),
   options: [
     { id: 'self', label: S => (kept(S) ? 'Tell the clerk the wrong hours' : 'Let everybody come to you'), hint: S => (kept(S) ? 'Then you will see who comes to the gate, and when.' : 'At any hour, without the clerk. And you look for the thirty-three.'),
       effects: [{ lords: -5, if: S => !kept(S),
       why: "Some of them know that clerk well, and they don't like your questions." }, { lords: -5, if: kept, why: 'Some of them know that clerk well, and they have heard of your trick.' }, { commons: 5, if: S => !kept(S), why: "Anybody can knock at your gate again." }, { do: 'ready', k: 'walls', n: 5, if: kept, why: 'Your guards know now that somebody wants to get in.' }], hidden: [stands('watched')],
       outcome: S => (kept(S) ? `Captain Lorimer writes the false hours herself, all of them twenty minutes late, and her guards sell them to the clerk for beer. Every night for a month a rider comes in the dark and tries the gate. Every night he is twenty minutes too late.`
       : `The first is a woman who has come about a well. You ask her if she knows where the thirty-three are. There is a barn on the road to Blackmere, she says. Your riders find it empty. Somebody has just painted the walls white. Under the paint there is blood.`),
-      council: S => (kept(S) ? { marshal: ["Somebody will try that gate in the dark, and he will come too late.", "The clerk will see through it in a day, and they'll change their plan.", "He had never stood guard in his life. He wrote down whatever the guards told him."] }
-      : { whisperer: ["You won't like what you find. And some of your lords won't like it that you looked.", "We'll find them all in some inn, waiting for an answer.", "They had been taken to a barn on the road to Blackmere. Nobody had seen them leave it."] }) },
+      council: S => (kept(S) ? { marshal: ["Somebody will try that gate in the dark, and he will come too late.", "The clerk will see through it in a day, and they'll change their plan.", "The clerk had never stood guard in his life. He wrote down whatever the guards told him."] }
+      : { whisperer: ["You won't like what you find. And some of your lords won't like it that you looked.", "We'll find them all in some inn, waiting for an answer.", "Whoever went in through that door was put on a wagon at the back, before it got light."] }) },
     { id: 'seize', label: 'Arrest the clerk', hint: 'He knows names. Lord Harcourt will know that you have him.',
       effects: [{ dread: 4 }, { commons: 3,
       why: "People who came to the gate had been afraid of him." }, { lords: -5,
       why: "They say that a lord's servant isn't safe in your cells." }], hidden: [stands('watched')],
       advocate: 'whisperer', outcome: `The clerk is put into your deepest cell, to be questioned in the morning. In the morning he is dead, and the door is still locked. The jailer, who has three girls, says that he heard nothing. He doesn't look at you. Lord Harcourt pays for the funeral.`,
       council: { whisperer: ["He'll never get to tell us anything. Somebody will make sure of that.", "By tomorrow evening we will have every name that he knows.", "Somebody had talked to the jailer before we could talk to the clerk. The jailer has three girls."] } },
-    { id: 'leave', label: S => (kept(S) ? 'Tell Harcourt about his clerk' : 'Go back to bed'), hint: S => (kept(S) ? 'He has always taken care of such things for you.' : 'It has been such a quiet year. You could leave it so.'),
+    { id: 'leave', label: S => (kept(S) ? 'Tell Harcourt about his clerk' : 'Go back to bed'), hint: S => (kept(S) ? 'The man works for him. He ought to deal with it himself.' : away(S) ? "You're tired. The clerk will have his reasons." : "You're tired. Lord Harcourt takes care of such things for you."),
       effects: [{ lords: 5,
-      why: "He tells them that you trust him, and it reassures them." }, { gold: 45, scale: true, why: 'His clerks collect your taxes, and nobody dares to pay late.' }, { unrest: -8, p: 'seat', why: 'Nobody dares to complain any more.' }], hidden: [stands('trusted')],
+      why: "Lord Harcourt tells them that you trust him, and it reassures them." }, { gold: 45, scale: true, if: kept, why: 'Harcourt has paid you for the trouble that his clerk made.' }, { gold: 45, scale: true, if: S => !kept(S), why: 'People used to come through that gate to ask you for help. Nobody asks you now.' }, { unrest: -8, p: 'seat', why: 'Nobody dares to complain any more.' }], hidden: [stands('trusted')],
       outcome: S => (kept(S) ? (away(S) ? `Harcourt writes back at once. He is ashamed of it, he says.` : `Harcourt is ashamed of it, he says.`) + ` By evening the clerk is gone, and nobody tells you where. But two of the guards who had talked to Captain Lorimer about it don't come to work that night. They don't come on any other night either.`
-      : `Hal lights your way back to the stairs. That month not one person from the north comes to complain about anything. You ride, you read, and you go to bed early. The roads are safe. Your lords tell you that you have never looked so well.`),
+      : `Hal lights your way back to the stairs. That month he counts nineteen more who go in through that door and don't come out. You don't ask him. You ride, you read, and you go to bed early. Your lords tell you that you have never looked so well.`),
       council: S => (kept(S) ? { marshal: ["The clerk will disappear. I'm afraid that he won't be the only one.", "He will punish the man himself. He is proud, and this is an embarrassment to him.", "He wasn't embarrassed. He only wanted to know which of the guards had talked."] }
       : { whisperer: ["You'll have your peace and quiet. The next ones who knock will vanish too.", "They have been sent home with a few coins. We won't hear of it again.", "Nobody had been sent home. Nobody in the north has seen them since."] }) },
   ],
@@ -219,16 +220,16 @@ decision({
 
 // ------------------------------------------------------------------- you needn't see any of it
 decision({
-  id: 'harcourt_offers', kind: 'story', title: 'Harcourt offers to rule for you', scene: 'council', speaker: 'petitioner', speakerName: 'Lord Harcourt of Blackmere', order: 3, urgent: true, long: true,
+  id: 'harcourt_offers', kind: 'story', outside: true, title: 'Harcourt offers to rule for you', scene: 'council', speaker: 'petitioner', speakerName: 'Lord Harcourt of Blackmere', order: 3, urgent: true, long: true,
   trigger: S => S.t >= 25 && S.t <= 30 && !!chose(S, 'harcourt_gate') && S.t > seen(S, 'harcourt_gate') + 1,
-  text: S => `It is past midnight when Lord Harcourt closes your door. ` + (at(S) === 'sent' ? `You had sent him away to the south road. ` : at(S) === 'justice' ? `He isn't allowed to leave Blackmere. `
+  text: S => `It is past midnight when Lord Harcourt closes your door. ` + (at(S) === 'sent' ? `You had sent him away to the south road. ` : at(S) === 'justice' ? `He isn't allowed to leave Blackmere, and he has come all the same. `
     : chose(S, 'harcourt_gate') === 'seize' ? `Neither of you mentions his clerk, who died in your cell. ` : chose(S, 'harcourt_letter') === 'show' ? `You have had him watched since the false letter. `
       : chose(S, 'harcourt_how') === 'face' ? `You told him once what you think of Blackmere. ` : ``) +
     `"You do this well, and it is killing you," he says.\n"Give me the courts, the gate and the treasury. I'll put two hundred more men on your wall. People have to be sacrificed, {grace}. It is being done badly now, by somebody who can't sleep. I would choose them. You would never have to see it." At Blackmere he had one person hanged out of every house.`,
   options: [
     { id: 'all', label: 'Give him everything', hint: 'Two hundred men for you, and a good night\'s sleep.',
       effects: [{ unit: 'menatarms', n: 2, sure: true }, { do: 'ready', k: 'host', n: 6 }, { unrest: -12, p: 'all', why: 'Nobody dares to complain to his clerks.' }, { lords: 12, why: "He is one of them, and now he rules." }, { honor: -6 }], hidden: [{ flag: 'harcourt', v: 'trusted' }, { flag: 'harcourt_steward', v: 'all' }],
-      outcome: `His men march in through the north gate, two by two, and take over your wall. You sleep through the night. When papers reach your desk now, somebody has already crossed out the worst parts. Some mornings there is nothing on it at all, and you don't ask why.` },
+      outcome: `His men march in, two by two, and take over your wall. You sleep through the night. Only what he can't decide still comes to your desk, with the worst parts crossed out. Some mornings there is nothing on it at all, and you don't ask why.` },
     { id: 'gate', label: 'Give him only the gate', hint: 'He sends you some of the men. He gets a key.',
       effects: [{ unit: 'menatarms', sure: true }, { do: 'ready', k: 'host', n: 3 }, { lords: 4,
       why: "One of them has a key to your capital now." }, { honor: -2 }], hidden: [{ flag: 'harcourt', v: 'trusted' }, { flag: 'harcourt_steward', v: 'gate' }],
@@ -269,7 +270,7 @@ decision({
   id: 'what_she_knew', kind: 'chain', title: S => (met(S) ? 'The name he was afraid to say' : 'The name that he left out'), scene: 'hall', speaker: S => (home(S) ? 'liora' : 'none'), order: 1, urgent: true, long: true, cause: false,
   when: S => home(S) || met(S),
   text: S => (!home(S)
-    ? `In the morning a paper is lying under your door, in young Lord Peverell's handwriting. It is the plan of the lords who want to lock you out of your own town. One of them will talk to the guard. One will hold the horses. One will tell the people how bravely you died.\nThere are seven names, and not six. The seventh has been written, crossed out and written again. It is Lord Harcourt, who keeps the peace so quietly. Next to it stands what he will do: "Locks the gate himself."`
+    ? `In the morning a paper is lying under your door, in young Lord Peverell's handwriting. It is the plan of the lords who want to lock you out of your own town. One of them will talk to the guard. One will hold the horses. One will tell the people how bravely you died.\nThere are seven names, and not six. The seventh has been written, crossed out and written again. It is Lord Harcourt, who keeps the peace so quietly. Next to it stands what he will do: "Gives the order."`
     : `Your sister Liora is waiting on the stairs with a candle, fully dressed. ` + (met(S)
       ? (near(S) ? `She has a list of the lords who want to lock you out of your own town. "There are seven," she says. "Peverell was too frightened to tell you the last one. It's our helpful Lord Harcourt."\n"The cold ones get you, and he gets the south. He wants to make me queen and tell me what to do. He had even brought a crown, in a hat box. I said yes on Tuesday. I wanted to see who else would come."`
         : `She has a list of the lords who want to lock you out of your own town. "There are seven," she says. "The last one is our helpful Lord Harcourt." She holds out the list, but she doesn't let go of it.\n"He wanted to make me queen. He had brought a crown in a hat box. He said that I would be better than you. I had thought so myself. I've had this list since Tuesday."`)
@@ -277,14 +278,14 @@ decision({
         : `She has a list of the lords who want to lock you out of your own town. "There are seven," she says. "Peverell left out his uncle." She holds out the list, but she doesn't let go of it.\n"They wanted to make me queen. They said that I would be better at it than you. I had thought so too, until they began to bow to me. I've had this list since Tuesday."`))),
   options: [
     { id: 'thank', label: S => (home(S) ? 'Thank her' : 'Arrest Harcourt at once'), hint: S => (home(S) ? 'She could have told you on Tuesday. She has told you now.' : 'Before the other lords are awake.'),
-      effects: [{ do: 'ready', k: 'host', n: 5, why: 'Now you know whose soldiers you can count on.' }], hidden: [{ inc: 'bond', if: home }, { later: 'harcourt_answers', in: 0 }],
+      effects: [{ do: 'ready', k: 'host', n: 5, why: 'Now you know whose soldiers you can count on.' }, { manpower: 5, if: S => home(S) && near(S), why: 'These are the three hundred men whom the lords had sent for, to put your sister on the throne.' }], hidden: [{ inc: 'bond', if: home }, { later: 'harcourt_answers', in: 0 }],
       outcome: S => (!home(S) ? `Harcourt is already up and dressed, with his cloak over his arm. He has paid his servant and sent him home. "I thought that it would be Peverell who told you," he says. He gives his sword to the youngest of your guards.`
-      : near(S) ? `"You would have done something noble," says Liora. "I needed them until Thursday. Every one of them has sent home for his soldiers, to put me on the throne. It's about two thousand men, and now they're ours." She blows out the candle. "They'll be so angry," she says.`
+      : near(S) ? `"You would have done something noble," says Liora. "I needed them until Thursday. Every one of them has sent home for his soldiers, to put me on the throne. It's about three hundred men, and now they're ours." She blows out the candle. "They'll be so angry," she says.`
         : `Liora lets go of the list. "First I wanted to burn it," she says. "Then I wanted to use it. I've been walking up and down these stairs for days." She gives you the candle too. She had thought that you would shout at her.`) },
     { id: 'better', label: S => (home(S) ? 'Tell her that she would rule better' : 'Ride out through the gate'), hint: S => (home(S) ? 'The lords are right about that. You have thought so for years.' : 'At noon, as they planned. Your guards know, and he doesn\'t.'),
       effects: [{ commons: 3,
       why: "The guards were there, and by evening the whole town has heard of it." }], hidden: [{ inc: 'bond', if: home }, { flag: 'told_her_so', if: home }, { later: 'harcourt_answers', in: 0 }],
-      outcome: S => (!home(S) ? `You are thirty steps outside when you hear the gate move. It closes a little, and then it stops. You turn around. Lord Harcourt is standing in the gap with both hands on the gate. All your guards are standing behind him with their spears down.`
+      outcome: S => (!home(S) ? `You are thirty steps outside when you hear the gate move. It closes a little, and then it stops. You turn around. Nobody has obeyed his order, so Lord Harcourt is pushing the gate himself. All your guards are standing behind him with their spears down.`
       : `Liora sits down on the stairs. "I know," she says. "I'd be so good at it. I'd hate every minute." After a while she asks, "Do you hate it?" You sit down next to her. By the time you have finished answering, the candle has burned down.`) },
     { id: 'stop', label: S => (home(S) ? 'Forbid her to do it again' : 'Ask Peverell why he joined them'), hint: S => (home(S) ? 'She let you ride in and out for days without a warning.' : 'He is still sitting on the stairs. He hasn\'t been to bed.'),
       effects: [{ dread: 2 }], hidden: [{ later: 'harcourt_answers', in: 0 }],
@@ -293,6 +294,11 @@ decision({
   ],
 });
 
+// she was innocent, and now you know it: whoever sent her away sends for her, and the gate is as good as it was before
+const BACK = { do: 'ready', k: 'walls', n: 3, if: S => flag(S, 'lorimer') === 'gone', why: 'You have sent riders after Captain Lorimer. The north gate is hers again.' };
+// what you had given him out of your hands, you take back
+const all = S => flag(S, 'harcourt_steward') === 'all', key = S => flag(S, 'harcourt_steward') === 'gate';
+const YOURS = [{ do: 'ready', k: 'walls', n: 2, if: all, why: 'The courts, the gate and the treasury are yours again. His two hundred men stay on your wall, for now.' }, { do: 'ready', k: 'walls', n: 1, if: key, why: 'He has handed back his key to your gate.' }];
 // ------------------------------------------------------------------- the times you didn't ask
 // [weight, card, answer, what he says of it]: the three heaviest that are true of this reign, in the order in which they happened
 const TOLD = [
@@ -305,8 +311,9 @@ const TOLD = [
   [10, 'harcourt_letter', 'hang', () => `You hanged Captain Lorimer for a letter that I had written. You never asked her.`],
   [8, 'harcourt_letter', 'dismiss', () => `You sent Captain Lorimer away for a letter that I had written. You never asked her.`],
   [2, 'harcourt_letter', 'tear', () => `You tore up my false letter about Captain Lorimer, and you never asked who made it.`],
-  [9, 'harcourt_gate', 'leave', S => (kept(S) ? `Captain Lorimer warned you about my clerk, and you told me who had talked.` : `A boy told you that thirty-three people had vanished, and you went back to bed.`)],
-  [8, 'harcourt_offers', 'all', () => `You gave me the courts, the gate and the treasury, and never looked at what I did.`],
+  [9, 'harcourt_gate', 'leave', S => (kept(S) ? `Captain Lorimer warned you about my clerk, and you came straight to me with it.` : `A boy told you about thirty-three people, and you went back to bed. They are buried near Blackmere.`)],
+  [7, 'harcourt_gate', 'seize', S => (kept(S) ? `My clerk died in your cell, and you let me pay for the funeral.` : `My clerk died in your cell, and you never looked for the thirty-three. They are buried near Blackmere.`)],
+  [8, 'harcourt_offers', 'all', () => `You gave me the courts, the gate and the treasury, and went to sleep.`],
   [6, 'harcourt_offers', 'gate', () => `I mentioned a second key to your gate, and you nodded.`],
 ];
 const unasked = S => {
@@ -319,34 +326,35 @@ decision({
   text: S => {
     const l = unasked(S);
     return `Lord Harcourt wanted to lock you out of your own town and let you die. Now he is standing in front of you, and he denies nothing.\n` +
-      (l.length ? `He explains why he was sure that you wouldn't notice. "` + l.join(` `) + (S.dread >= 60 ? ` You would have done the same, only in the square."` : ` You only had to ask me."`)
+      (l.length ? `He tells you why he was so sure of you. "` + l.join(` `) + (S.dread >= 60 ? ` You would have done the same, only in the square."` : ` You only had to ask me."`)
         : `"I would have closed the gate myself," he says. "I wouldn't have left that to a boy. The others thought that you would get tired one day and leave everything to me. You never did. You asked, every single time." He looks at you for a while. "I would have been a good servant to a ruler who wanted to sleep."`);
   },
   options: [
     { id: 'block', label: 'Have him beheaded', hint: 'In the yard. Everybody will come to see it.',
       effects: [{ commons: 6,
       why: "Twenty-two houses at Blackmere had waited for this day." }, { dread: 5 }, { lords: -6,
-      why: "If Harcourt can lose his head, so can they." }], hidden: [{ flag: 'harcourt', v: 'justice' }, { flag: 'harcourt_end', v: 'block' }, { later: 'harcourt_last', in: 0, if: S => hostIn(S) <= 0 }],
+      why: "If Harcourt can lose his head, so can they." }, BACK].concat(YOURS), hidden: [{ flag: 'harcourt', v: 'justice' }, { flag: 'harcourt_end', v: 'block' }, { later: 'harcourt_last', in: 0, if: S => hostIn(S) <= 0 }],
       outcome: `He asks if you will be there. You haven't decided yet. "You should be," says Lord Harcourt. "You ought to see one of them." So you stand in the front row, and you see it. It takes two strokes.`,
       council: { chancellor: ["The people will call it justice. Every lord will go home and lock his door.", "The lords will be glad that it's only him, and they'll stand by you.", "All of them had sat at his table. Each of them was wondering who would be next."] } },
     { id: 'wall', label: 'Send him out to fight', hint: 'With a spear, outside the north gate, when the cold ones come.',
       effects: [{ do: 'ready', k: 'host', n: 7, why: 'Your guards have seen what happens to a traitor.' }, { lords: -3,
-      why: "It isn't how they think that a lord should die." }], hidden: [{ flag: 'harcourt', v: 'justice' }, { flag: 'harcourt_end', v: 'wall' }, { later: 'harcourt_last', in: 0, if: S => hostIn(S) <= 0 }],
+      why: "It isn't how they think that a lord should die." }, BACK].concat(YOURS), hidden: [{ flag: 'harcourt', v: 'justice' }, { flag: 'harcourt_end', v: 'wall' }, { later: 'harcourt_last', in: 0, if: S => hostIn(S) <= 0 }],
       outcome: `Harcourt tries three spears and takes the second. He walks out through the north gate, and it is locked behind him. From the wall you can see him looking for the best place to stand. He leaves room for a man on each side of him. Nobody comes.`,
       council: { marshal: ["He will stand there and do it well. None of my men will stand next to him.", "He'll run, as soon as he hears the gate close.", "He has never run away from anything. That was the worst thing about him."] } },
     { id: 'south', label: 'Let him go south', hint: 'He keeps his life. He has soldiers and friends there.',
       effects: [{ lords: 9,
       why: "He is one of them, and you let him live." }, { honor: 3 }, { commons: -6,
-      why: "He had twenty-two people hanged, and he rides away on a good horse." }], hidden: [{ flag: 'harcourt', v: 'sent' }, { flag: 'harcourt_end', v: 'south' }, { later: 'harcourt_last', in: 0, if: S => hostIn(S) <= 0 }],
-      outcome: `Harcourt tells you that it is a mistake. He explains why, point by point, as he has always explained things to you. He has men in the south, and he has no reason to be patient any more. He would need a month. Then he bows, and leaves.`,
+      why: "He had twenty-two people hanged, and he rides away on a good horse." }, BACK].concat(YOURS), hidden: [{ flag: 'harcourt', v: 'sent' }, { flag: 'harcourt_end', v: 'south' }, { later: 'harcourt_last', in: 0, if: S => hostIn(S) <= 0 }],
+      outcome: `It's a mistake, Harcourt tells you. He explains why, point by point, as he has always explained things to you. He has soldiers in the south. In a month he could be back with all of them. Then he bows, and leaves.`,
       council: { whisperer: ["He will use those men against us. He always does what he says.", "He's finished, and he knows it. He'll sit by the sea and grow old.", "Your grain came up from the south, and he was there before it.", 'harcourt_last'] } },
   ],
 });
 
 // ------------------------------------------------------------------- the last piece of advice
-const all = S => flag(S, 'harcourt_steward') === 'all', key = S => flag(S, 'harcourt_steward') === 'gate';
 const south = S => flag(S, 'harcourt_end') === 'south' && S.t > seen(S, 'harcourt_answers');
-const PRICE = [{ grain: -16, if: south, done: true, why: 'Harcourt has kept your last grain carts.' }, { loseMen: 0.12, if: all, done: true, why: 'Harcourt\'s men have left your wall.' }, { gold: -110, scale: true, if: all, done: true, why: 'They took your war chest with them.' }];
+const PRICE = [{ grain: -16, if: south, done: true, why: 'The carts were coming up from the south, and Harcourt was there.' }, { loseMen: 0.12, if: all, done: true, why: 'Harcourt\'s men have left your wall.' }, { gold: -110, scale: true, if: all, done: true, why: 'Harcourt\'s men took it with them.' }];
+// how much there was for them to take
+const LEFT = S => { const n = (S.res && S.res.gold) || 0; return n >= 30 ? ', with a chest of your gold' : n >= 1 ? ', with the last of your gold' : ''; };
 // the readiness that an answer brings to the walls, less six if the bar of the gate has been sawn through
 const WALLS = n => [{ do: 'ready', k: 'walls', n, if: S => !key(S) }, { do: 'ready', k: 'walls', n: n - 6, if: key }];
 decision({
@@ -355,10 +363,10 @@ decision({
   text: S => ({
     block: `Lord Harcourt is dead, but he has left you a letter. `,
     wall: `Lord Harcourt has sent you a letter from the other side of the gate. `,
-    south: south(S) ? `Lord Harcourt has sent you a letter from the south. He calls himself Protector now, and he has kept your last grain carts. ` : `Lord Harcourt is gone, but he has left you a letter. `,
+    south: south(S) ? `Lord Harcourt has written to you from the south. He calls himself Protector now, and has stopped your last grain carts on the road. ` : `Lord Harcourt is gone, but he has left you a letter. `,
   }[flag(S, 'harcourt_end')] || `Lord Harcourt has left you a letter. `) +
-    `Thirty houses stand against the north wall, he writes. The cold ones will climb from their roofs onto the wall. Pull the houses down tonight, in the dark. Don't tell the families first. They would argue, and you have no time.\n{marshal}, your marshal, has gone to look. Every word of it is true.` +
-    (all(S) ? ` You had never taken Harcourt's own men off your wall. Last night they left, with your war chest.` : key(S) ? ` And on the last line Harcourt mentions that he has had the bar of your gate sawn through.` : ``),
+    `Thirty houses stand against the north wall, he writes. The cold ones will climb from their roofs onto the wall. Pull the houses down tonight, in the dark. Don't tell the families first. You have no time to argue.\n{marshal}, your marshal, has gone to look. Every word of it is true.` +
+    (all(S) ? `\nHarcourt's own men were still on your wall. Last night they left${LEFT(S)}.` : key(S) ? `\nAnd on the last line Harcourt mentions that he has had the bar of your gate sawn through.` : ``),
   options: [
     { id: 'quiet', label: 'Do it his way, in the dark', hint: 'It would be finished by midnight. Nobody would be warned.',
       effects: WALLS(9).concat([{ commons: -7,
@@ -372,7 +380,7 @@ decision({
       council: { liora: ["Most of them will help, if you tell them the truth. Not all of them.", "They'll all say no. Who would pull down their own house?", "They could see the wall from their windows. They had children to think of."] } },
     { id: 'burn', label: 'Burn the letter', hint: 'The thirty houses stay where they are. So does the danger.',
       effects: WALLS(-4).concat([{ honor: 3 }, { commons: 4,
-      why: "With soldiers on their roofs, the families feel safer than before." }], PRICE), hidden: [{ flag: 'harcourt_houses', v: 'stand' }],
+      why: "The families feel safer than they have for weeks." }], PRICE), hidden: [{ flag: 'harcourt_houses', v: 'stand' }],
       outcome: `Thirty families go to bed in their own homes, and nobody tells them about the letter. {marshal} puts sixty soldiers on their roofs, to throw down whatever climbs up. They have to be taken from another part of the wall. That part has sixty men fewer now.`,
       council: { marshal: ["We'll have to guard those roofs, and I'll have to take the men from somewhere else.", "Those things can hardly walk. They won't climb anything.", "There are thousands of them. They don't have to climb well."] } },
   ],
@@ -380,7 +388,8 @@ decision({
 
 // ------------------------------------------------------------------- who is on the wall
 wall({ who: 'Captain Lorimer', when: S => kept(S), text: 'Captain Lorimer, who has guarded your north gate for twenty years, hasn\'t locked it yet. People are still coming in.' });
-wall({ who: 'Captain Lorimer', when: S => flag(S, 'lorimer') === 'gone', text: 'Captain Lorimer, whom you sent away and never told why, is back at the north gate. She has checked the lock twice.' });
+wall({ who: 'Captain Lorimer', when: S => flag(S, 'lorimer') === 'gone' && !flag(S, 'harcourt_end'), text: 'Captain Lorimer, whom you sent away and never told why, is back at the north gate. She has checked the lock twice.' });
+wall({ who: 'Captain Lorimer', when: S => flag(S, 'lorimer') === 'gone' && !!flag(S, 'harcourt_end'), text: 'Captain Lorimer has her north gate again. You have told her about the letter. She only asked who had oiled the lock.' });
 wall({ who: 'The gate book', when: S => flag(S, 'lorimer') === 'hanged', text: 'Nobody has written in the gate book since you hanged Captain Lorimer. The last line is in her handwriting: "Shut. All in."' });
 wall({ who: 'Blackmere', when: S => ['face', 'send', 'trial'].indexOf(chose(S, 'harcourt_how')) >= 0, text: 'Twenty-two people have come from Blackmere, one from every house. Nobody made them choose this time.' });
 wall({ who: 'Blackmere', when: S => chose(S, 'harcourt_how') === 'keep', text: 'You asked Blackmere for soldiers. Your rider knocked at all twenty-two doors. He heard people behind them, waiting for him to go.' });

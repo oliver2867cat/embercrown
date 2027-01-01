@@ -64,7 +64,7 @@ function before(S, kind, x) {
 // ---------------------------------------------------------------------------------------- the places, from the north down
 export const PLACES = {
   eskhold: {
-    taken: `Eskarne is yours, the city in the north that froze to death in one winter, twenty years ago. The gate stands open. The street signs are still up, and the trays are still set out at the baker's. Nobody lives here. But in the square there are hundreds of graves in straight rows, and somebody has swept the snow off them.`,
+    taken: `Eskarne is yours, the city in the north that froze to death in one winter, more than twenty years ago. The gate stands open. The street signs are still up, and the trays are still set out at the baker's. Nobody lives here. But in the square there are hundreds of graves in straight rows, and somebody has swept the snow off them.`,
     occupy: `Your soldiers refuse to sleep in the empty houses. They put up their tents in the square, close together, with fires all around. In the evening every door on the square was open. In the morning half of them are shut, and nobody has heard a thing.`,
   },
   palefen: {

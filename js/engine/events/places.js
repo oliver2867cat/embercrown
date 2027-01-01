@@ -77,7 +77,8 @@ const FELL = {
   palefen: [`Your soldiers there lit a fire every night, so that you knew they were alive. On Tuesday there was no fire. Their hut is empty, and hundreds of footprints lead through it.`,
     `Nobody lives there. Your soldiers held the only road through it for a day and a half. Now their sergeant's wife wants to know what for.`],
   lastlight: [S => (S.flags && S.flags.stand === 'cinderfell'      // they had all been brought home already
-    ? `There was nobody at Lastlight to see it, because you had brought the soldiers home. A shepherd saw the walls turn white. Then the road was full of people, walking without a sound.`
+    ? `There was nobody at Lastlight to hold the wall, because you had brought the soldiers home. A shepherd saw it turn white. Then the road was full of people, walking without a sound.`
+    : S.flags && S.flags.sergeant_sleeps ? `The old sergeant has walked in with the last of his men. You had told him to rest, but he went back up when the bell rang. They shot every arrow they had, he says, and it made no difference.`
     : `The old sergeant has walked in with the last of his men and his watch book. They shot every arrow they had, he says, and it made no difference.`),
     `They came from the south, where the walls have always been low. In three hundred years nobody had thought that an enemy would come from that side.`],
   harrowdale: [`The fires went out house by house, from the top of the valley down. A carter put children on his cart until it was full. He keeps telling you how many it holds.`,
@@ -98,7 +99,7 @@ const FELL = {
     `You had paid for six new ships there. This morning all six sailed past your coast under the enemy's flag. The shipbuilders never even stopped working.`],
   crownmarch: [`The horses knew it first. Two nights before, they broke down their stables and ran, and everyone with any sense ran after them. The others were asleep.`,
     `A horse came home alone, with an arrow in its neck and your last letter in the bag. Your soldiers had tried to ride away. There isn't a tree there to hide behind.`],
-  goldmead: [`A miller saw his wheel stop. The water had frozen, and people were walking across the ice. One was his wife's mother. He had carried her coffin in the spring.`,
+  goldmead: [`A miller saw his wheel stop. The water had frozen, and people were walking across the ice. One was his wife's mother. He had carried her coffin himself.`,
     `Goldmead fed one in three of your people. Your captain had orders to burn the barns before he left. He couldn't do it, and now the enemy eats your bread.`],
   solmere: [`A few hundred families lived there with their goats, around a deep black pit. Thousands of the dead came through the streets. Every one of them walked around that pit.`,
     `Sixty of your men were sleeping in the old law courts, because the walls were thick. But there was only one door. None of them got out.`],
@@ -143,11 +144,11 @@ const TWICE = {
 const ASK = {
   grey: [`Hundreds got out and are on the road to you, with the mist right behind them. You can send help, or you can close that road.`,
     `Hundreds are still out there, on foot, in the dark. You can send men to fetch them. But an open road is open to everything.`,
-    `It's the third place that you have lost. The road is full of people, and everybody knows what walks behind them.`,
+    `It's the third time that you have lost a piece of your kingdom. The road is full of people, and everybody knows what walks behind them.`,
     `The people are on the road to you. The guards at the gate only want to know if they should open it.`],
   foe: [`Families are fleeing toward you, with enemy horsemen behind them. You can send men to bring them in, or burn the bridges in time.`,
     `Hundreds are hiding in barns along the road. You can send men to fetch them, or close the road before the enemy marches on.`,
-    `It's the third place that you have lost. The road is full of people, and the enemy is right behind them.`,
+    `It's the third time that you have lost a piece of your kingdom. The road is full of people, and the enemy is right behind them.`,
     `The people are on the road to you. The guards at the gate only want to know if they should open it.`],
   risen: `Those who stood by you are running for their lives. You can send men to bring them in, or close the road.`,
   post: `Thirty of your soldiers are still missing. You can send riders to look for them, or give them up and close the road.`,
@@ -248,7 +249,7 @@ const LOST = {
   harrowdale_foe: {
     go: (S, c) => `Half of your men grew up there, and know every path. They go in at night, along the stream. One of them can see his own kitchen from the ditch. A stranger is sitting in it, eating his supper.` + brought(c),
     shut: `You burn the barley on your side of the river, so that the enemy can't eat it. People climb onto the walls to watch. It was their bread for the winter. The whole city smells of baking until Friday.`,
-    swear: `You can see Harrowdale from the castle steps, and you point at it. Every head in the yard turns. The enemy's fires are burning down there. "By the harvest!" a man shouts. You never said that. But the whole yard takes it up.`,
+    swear: `You can see Harrowdale from the castle steps, and you point at it. Every head in the yard turns. The enemy's fires are burning down there. "Before the month is over!" a man shouts. You never said that. But the whole yard takes it up.`,
   },
   lastlight_grey: {
     go: (S, c) => (S.flags.stand === 'cinderfell' ? `The people in the village had wanted to stay. Now the old sergeant goes to fetch them, because he knows the road. He takes his watch book with him, so that he can call them by name.`
@@ -258,7 +259,7 @@ const LOST = {
       : `You lay your hand on the watch book of Lastlight, and swear. The soldiers who brought it here are standing at the front. They don't cheer. One after another they put a hand on the book beside yours. Then they look for somewhere to sleep.`),
   },
   lastlight_foe: {
-    go: (S, c) => `Your men go over the hills at night, because the enemy holds the road. They take two hundred pairs of boots with them. The families had run out of their houses just as they were, barefoot, and it's a long way over the stones.` + brought(c),
+    go: (S, c) => `Your men go over the hills at night, with two hundred pairs of boots. The families had run out of their houses barefoot, and it's a long way over the stones.` + brought(c),
     shut: `Your men build a row of small forts across the north road, facing your own old fort. The enemy looks down on them from Lastlight. That night he lights your beacon, the great fire on the tower, so that he can see them better.`,
     swear: `You swear that your own people will light the beacon of Lastlight again. For three hundred years the city has gone to bed by that light. That night people get up and go to their windows, to see if you have done it yet.`,
   },
@@ -305,7 +306,7 @@ const THEY_GO = [
 ], THEY_COME = ["They'll bring people home. We will need more beds, and more bread.", "They'll come back with empty wagons. Nobody is left out there.", "Those who were left behind knew that road, and waited beside it."];
 const POST_GO = ["They'll go, {grace}, and they'll go tonight. Those are their own comrades out there.", "Nobody will want to go up there in the snow. You will have to force them.", "Each of them had once stood guard up there himself. Nobody had to be forced."];
 const THEY_SHUT = [
-  ["Nothing will come down that road. But our own people will stand there and call to us.", "It's hard, but everyone will understand it. They want to be safe.", "Everyone in the city had somebody on the other side."],
+  ["Nothing will come down that road. But our own people will stand there and call to us.", "It's hard, but everyone will understand it. They want to be safe.", "They do want to be safe. They also have cousins out there."],
   ["It will keep us safe, {grace}. They will curse you for it in every inn.", "They'll thank you for it, as soon as they feel safe.", "Nobody feels safe behind a barrier when their sister is outside it."],
   ["That's one road less to guard. Nobody will forgive us for it.", "By now they know that it has to be done. They won't blame you.", "They did blame you. They only didn't say it to your face."],
 ], THEY_HEAR = [
@@ -317,7 +318,7 @@ const POST_SHUT = ["We'll lose no more men up there. But the wives of those thir
 const POST_HEAR = ["There will be no cheering. But the wives will know that you haven't forgotten their men.", "They'll cheer, {grace}. They always cheer when somebody swears to win.", "There's nothing up there that anybody wants back, except the men."];
 // the fields by the river, burned so that the enemy finds nothing to eat
 const burns = (S, c) => whose(S, c) === 'harrowdale_foe' && !c.again;
-const THEY_BURN = ["The enemy will find nothing to eat there. But it's our own people's bread that we burn.", "Everybody will understand it. They would rather burn it than give it to the enemy.", "They understood it. And then they stood on the wall and smelled their own bread burning."];
+const THEY_BURN = ["It will stop them, {grace}. But it's our own people's bread that we burn.", "Everybody will understand it. They would rather burn it than give it to the enemy.", "They understood it. And then they stood on the wall and smelled their own bread burning."];
 const smuggled = (S, c) => whose(S, c) === 'foe' && !c.again && (c.lost || 1) === 4;     // the one who does it for a living is paid
 const HOPE = { post: 'If they find them, your soldiers come home.', lastlight: 'If they find them, four hundred people come to you.', other: 'If they find them, about a thousand people come to you.' };
 const hope = c => (POST.indexOf(c.p) >= 0 ? 'post' : c.p === 'lastlight' && c.foe === 'grey' ? 'lastlight' : 'other');
@@ -341,7 +342,7 @@ decision({
       advocate: 'marshal', council: (S, c) => ({ marshal: burns(S, c) ? THEY_BURN : hope(c) === 'post' ? POST_SHUT : turn3(c, THEY_SHUT) }),
       outcome: lostPart('shut') },
     { id: 'swear', label: label('swear', SWEAR), hint: swearHint,
-      effects: [{ commons: 7, why: 'They want to hear somebody say that it isn\'t over.' }, { honor: 2 }], hidden: [{ later: 'never_came', in: 6 }, { do: 'answered', k: 'swear' }].concat(...IDS.map(p => [{ flag: 'swore_back', v: p, if: (S, c) => c.p === p }, { flag: 'swore_' + p, if: (S, c) => c.p === p }])),
+      effects: [{ commons: 7, why: 'They want to hear somebody say that it isn\'t over.', if: S => vowNo(S) < 1 }, { commons: 7, why: 'They still have the keys to their houses.', if: S => vowNo(S) === 1 }, { commons: 7, why: 'Somebody has to believe that they will see it again.', if: S => vowNo(S) > 1 }, { honor: 2 }], hidden: [{ later: 'never_came', in: 6 }, { do: 'answered', k: 'swear' }].concat(...IDS.map(p => [{ flag: 'swore_back', v: p, if: (S, c) => c.p === p }, { flag: 'swore_' + p, if: (S, c) => c.p === p }])),
       advocate: 'chancellor', council: (S, c) => ({ chancellor: hope(c) === 'post' ? POST_HEAR : THEY_HEAR[Math.min(oaths(S), 2)] }),
       outcome: lostPart('swear') },
   ],
@@ -376,7 +377,7 @@ faced({
     title: 'The captain turned round', by: 'petitioner', name: 'Your captain',
     text: (S, c) => `Your captain is back from the road to ${town(c)}, which the mist has taken. He has brought nearly a thousand people, and a list. At the first milestone people were walking. At the third they were sitting down. At the fifth he found a school, with its teacher.\nFor the sixth milestone he has written nothing. "We turned round there," he says. Now his people are standing in your yard, and need a place to live.`,
     a: {
-      in: { label: 'Find them beds in the city', hint: 'Two to a bed until summer, and more bread for everyone.', effects: IN,
+      in: { label: 'Find them beds in the city', hint: 'Two to a bed for months, and more bread for everyone.', effects: IN,
         outcome: `A family of weavers takes in the whole school, seventeen children and the teacher. He gives his lessons in their attic. His old class list has forty names on it. He reads out all forty every morning, and waits after each one. The children let him finish.`,
         council: { warden: ["The city will take them in, and be kind to them. But they won't forget who is missing.", "In a week the city will be sick of them. There isn't enough room as it is.", "People were proud of their guests. They told everybody how many they had."] } },
       farm: { label: 'Send them south, and give them land', hint: 'Further away from the mist. They would need tools and money.', effects: farms('They wanted that land for themselves.'),
@@ -393,7 +394,7 @@ faced({
     a: {
       in: { label: 'Open the gate and let them in', hint: 'Nine hundred more people, and your grain is what it is.', effects: IN,
         outcome: `In the gateway the man walks up to the captain and hits him in the face. Then he puts both arms around him and won't let go. Somebody has to push the two of them aside, because the others want to get to the fire.`,
-        council: { warden: ["They'll be thankful for a fire. We'll feel it in the grain.", "There will be trouble. They'll tear that captain to pieces, for a start.", "He had been hard to every one of them. And every one of them was alive."] } },
+        council: { warden: ["They'll be thankful for a fire. We'll feel it in the grain.", "There will be trouble. They'll tear that captain to pieces, for a start.", "The captain had been hard to every one of them. And every one of them was alive."] } },
       farm: { label: 'Share them among the villages', hint: 'Ten to each village, and ten to each of your lords.', effects: farms('Nobody had asked them if they wanted guests.'),
         outcome: `Every village takes ten, and every lord has to take ten as well, whether he likes it or not. The man who lost his horse gets a house with a stable. When the captain rides past, he comes to the fence and nods to him.`,
         council: { chancellor: ["The villages will take them in. The lords will complain that nobody asked them.", "The villages will fight about it. Nobody wants ten strangers.", "Each village was told that the next one had already taken eleven."] } },
@@ -429,7 +430,7 @@ faced({
         council: { marshal: ["It may cost us a man or two. But people will talk about it for years.", "The enemy will have found them by now. We'll bring home thirty bodies.", "The enemy had found them. But soldiers have grandmothers too."] } },
       use: { label: 'Take the captain\'s sword away', hint: 'He left thirty people to die. She would see him punished.', effects: FED.concat([{ commons: 6 }, { loyalty: -8, seat: 'marshal' }]), hidden: [{ manpower: -1 }],
         outcome: `He takes the sword off himself. "Which ones should I have left behind?" he asks you. The crowd boos him all the way to the gate. The next captain whom you send out brings everybody home, and loses half of his men doing it.`,
-        council: { marshal: ["The crowd will like it. But the next officer won't dare to leave anybody, and that costs lives.", "It will be a good lesson. The next one will be more careful.", "The next one was so afraid of being punished that he got half of his men killed."] } },
+        council: { marshal: ["The crowd will like it. But the next officer won't dare to leave anybody, and that costs lives.", "It will be a good lesson. The next one will be more careful.", "The next one was afraid of you, and people who are afraid take risks."] } },
     },
   },
   foe2: {
@@ -555,7 +556,7 @@ faced({
         council: { marshal: ["We can hurt them badly tonight. We'll lose some men too.", "We'll catch every one of those horsemen asleep, and lose nobody.", "The horsemen were at the far end of the camp, and woke up in time to fight."] } },
       stop: { label: 'Blame your men\'s dead captain', hint: 'He can\'t defend himself. Few people know whose order it was.', effects: [{ commons: 2, why: 'They were glad to have somebody to blame.' }, { honor: -8 }, { loyalty: -5, seat: 'marshal' }],
         outcome: `You announce that he took the wrong road. The two who came back are sent to a fort far away, with better pay. His widow gets only half of her pension, because it was his fault. She sends even that back to you.`,
-        council: { whisperer: ["People will believe it. The army won't, and {marshal} won't.", "A dead man can't complain. Nobody will ask a second question.", "He left a widow, and a marshal who had given him his orders. Both of them knew better."] } },
+        council: { whisperer: ["People will believe it. The army won't, and {marshal} won't.", "A dead man can't complain. Nobody will ask a second question.", "The captain had left a widow, and a marshal who had given him his orders. Both of them knew better."] } },
     },
   },
   foe2: {
@@ -563,7 +564,7 @@ faced({
     text: (S, c) => `Your men will not come back from ${town(c)}. The enemy caught them on the road, with all the people whom they had found, and sold them as slaves, across the border. A merchant has come to tell you. He bought twelve of them himself.\nHe will give them back to you, for what he paid and a little more. He has the bill with him. The twelve are standing outside your gate in the rain, tied together.`,
     a: {
       names: { label: 'Pay him for the twelve', hint: 'Twelve people come home. He makes a good profit.', line: 'They\'re standing in the rain with a rope around them, child. Talk about the price later.', effects: [{ gold: -20, scale: true }, { commons: 4 }],
-        outcome: `He counts the money twice, and the twelve are untied. People run out with bread for them. "There were a thousand of us," one of them tells you. "He walked along the row, felt our arms and took the strongest." The merchant is already on his way back there.`,
+        outcome: `He weighs the purse, and the twelve are untied. People run out with bread for them. "There were a thousand of us," one of them tells you. "He walked along the row, felt our arms and took the strongest." The merchant is already on his way back there.`,
         council: { chancellor: ["We'll get the twelve. And he'll learn that there's money in it.", "He's a decent man. He only wants back what he paid.", "He had felt their arms before he bought them. That was how decent he was."] } },
       search: { label: 'Free the twelve and hang him', hint: 'He buys and sells your people. But he did bring these home.', line: 'He bought our own soldiers, {grace}, and he wants a profit. I have a rope for him.', effects: [{ dread: 6 }, { honor: -3 }, { commons: 4 }],
         outcome: `He waves his bill until the rope is around his neck, and the crowd cheers. After that no merchant ever brings you anybody. Now and then you hear of one of your people: a groom in one town, a cook in another, who still talks as you do here.`,
@@ -608,7 +609,7 @@ faced({
 // ---------------------------------------------------------------------------------------- home
 // What you find there: [when it is won back from the mist, when it is won back from an enemy]. One line alone does for both.
 const HOME = {
-  eskhold: [`Old people are coming up the road with keys in their hands. They were young when they fled from this city, twenty years ago. They look for their street, and then for their house.`],
+  eskhold: [`Old people are coming up the road with keys in their hands. They were young when they fled from this city, more than twenty years ago. They look for their street, and then for their house.`],
   palefen: [`There's only a hut there, and a road through the reeds. At night the farmers at the edge of the marsh can see your soldiers' fire again. They wave back with a lantern.`],
   lastlight: [`The beacon, the great fire on its tower, is burning again. You can see it from your bedroom, if you stand on a chair.`],
   harrowdale: [`Before breakfast the first cart of barley came in through your gate. People made way for it. Then they walked behind it, more and more of them, without a word.`],
@@ -662,7 +663,7 @@ const ASK_HOME = {
   town: `The people want to dance, to bury their dead, and to know who helped the enemy. What comes first?`,
   harrowdale: `Half of your capital is standing around that cart. They haven't tasted bread from the valley since you lost it. Now they all look at you.`,
   lastlight: `The old sergeant has sent you his watch book, a diary of every night. For the lost time he has left one line empty. What do you want to write there?`,
-  wild: `Hardly anybody has lived there for a hundred years, and nobody defends the place. What should become of it?`,
+  wild: `Hardly anybody has lived there for a hundred years. What should become of it?`,
 };
 const KEPT = [`You had sworn it, and you have done it.`, `You had sworn that you would do it.`, `You had promised it, and you kept your word.`];
 function homeFace(S, c) { return c.p === 'harrowdale' || c.p === 'lastlight' ? c.p : c.p === 'solmere' || c.p === 'palefen' ? 'wild' : c.foe === 'grey' || RUIN.indexOf(c.p) >= 0 ? 'empty' : 'town'; }
@@ -677,7 +678,7 @@ const kept = [{ loyalty: 6, seat: 'all', if: (S, c) => sworn(S, c.p), done: true
 faced({
   id: 'town_home', kind: 'chain', fired: 'engine', once: false, cooldown: 0, order: 3, scene: 'dawn', cause: false,
   when: (S, c) => !!c.p && owns(S, c.p) && c.how !== 'sack',
-  setup: (S, c) => { const foe = c.from || 'grey'; return { foe, lost: (S.stats && S.stats.lost) || 1, face: homeFace(S, Object.assign({}, c, { foe })) }; },
+  setup: (S, c) => { const foe = c.from || 'grey'; return { foe, lost: c.nth || (S.stats && S.stats.lost) || 1, face: homeFace(S, Object.assign({}, c, { foe })) }; },
   title: (S, c) => nth(c, [`${Town(c)} ${many(c) ? 'are' : 'is'} yours again`, `You have won back ${town(c)}`, `Home to ${town(c)}`]), text: homeText,
   options: [{ id: 'open', advocate: 'warden', effects: kept, hidden: HOMEWARD }, { id: 'dead', effects: kept, hidden: HOMEWARD }, { id: 'hard', advocate: 'marshal', effects: kept, hidden: HOMEWARD }],
 }, homeFace, {
@@ -737,7 +738,7 @@ faced({
         outcome: `They come with handcarts and goats, poor families from everywhere. In the first month they live in tents. In the second month there's one roof, and all of them sleep under it. By the end of the year a boy has been born there. They name him after you.`,
         council: { warden: ["Some will come, {grace}. People who have nothing aren't afraid of an empty place.", "Nobody will go there. It's the end of the world.", "For them it was the first piece of land that had ever been their own."] } },
       dead: { label: 'Leave it to those who live there', hint: 'A few families, who never asked for a ruler.', effects: [{ honor: 5 }, { keepers: 3, why: 'The old shrines there are left in peace.' }, { pop: 1, p: 'ctx' }],
-        outcome: `You take nothing and you build nothing. The few families there wait a month to see what it will cost them. Then they send you a goat, with a ribbon around its neck. Their cousins hear of it, and hundreds of them come back to live there too.`,
+        outcome: `You leave them in peace. The few families there wait a month to see what it will cost them. Then they send you a goat, with a ribbon around its neck. Their cousins hear of it, and hundreds of them come back to live there too.`,
         council: { chancellor: ["It won't bring us a penny. But they'll remember that we left them alone.", "They'll think that you are weak, and take whatever they can get.", "All that they had ever wanted was to be left alone."] } },
       hard: { label: 'Build a fort there', hint: 'It was lost once. The workers would be taken from the farms.', effects: [{ fort: 1, p: 'ctx' }, { manpower: -1 }, { commons: -5 }],
         outcome: `Five hundred farmers are taken from their fields to build it. It's a strong, square, ugly fort, and the only thing for miles that stands up straight. When the men come home, the harvest is over. Their wives have brought it in alone.`,
@@ -775,6 +776,8 @@ faced({
 
 // ---------------------------------------------------------------------------------------- you swore it, and it is still lost
 // Each of the three is told once a reign: whichever fits best and hasn't been told
+// Said in public that it can't be done: then it is no longer a promise
+const LET_GO = [].concat(...IDS.map(p => [{ unflag: 'swore_' + p, if: (S, c) => c.p === p }, { unflag: 'swore_back', if: (S, c) => c.p === p && flag(S, 'swore_back') === p }]));
 const stillGone = (S, c) => {
   const fits = (CORE.indexOf(c.p) >= 0 ? ['core'] : []).concat(c.foe && c.foe !== 'grey' ? ['foe'] : ['grey']);
   return fits.filter(k => !flag(S, 'told_' + k))[0] || (flag(S, 'told_grey') ? fits[0] : 'grey');
@@ -782,7 +785,7 @@ const stillGone = (S, c) => {
 faced({
   id: 'never_came', kind: 'chain', once: false, cooldown: 0, scene: 'hall',
   when: (S, c) => !!c.p && !owns(S, c.p) && !flag(S, 'told_' + stillGone(S, c)) && ((S.court || []).filter(x => x.id === 'never_came')[0] || { ctx: c }).ctx.p === c.p,      // two towns lost in one season: only the first is spoken of
-  options: [{ id: 'own', advocate: 'warden' }, { id: 'again' }, { id: 'quiet', advocate: 'whisperer' }],
+  options: [{ id: 'own', advocate: 'warden', hidden: LET_GO }, { id: 'again' }, { id: 'quiet', advocate: 'whisperer' }],
 }, stillGone, {
   grey: {
     title: 'A play about your promise', scene: 'market',
@@ -809,7 +812,7 @@ faced({
       again: { label: 'Tell them to go on', hint: 'One day you may need that gate. They would risk their lives for it.', effects: [{ commons: 2, why: 'They read your letter aloud in every cellar of the town.' }, { honor: -7 }], hidden: [{ flag: 'told_foe' }],
         outcome: `"Keep it open," you write. "We are coming." You mean it while you write it. Before the year is over they have caught the second man, and the third. Each time the gate was open. Each time you hadn't come.`,
         council: { marshal: ["That gate is worth a lot, if we go there. If we don't, it will cost lives.", "They'll manage. They know that town better than any guard.", "By now the guards knew exactly which gate they had to watch."] } },
-      quiet: { label: 'Burn the letter', hint: 'Only you and your spy have read it. They would get no answer.', effects: [{ honor: -5 }, { dread: 2 }], hidden: [{ flag: 'told_foe' }],
+      quiet: { label: 'Burn the letter', hint: 'Only you and {whisperer} have read it. They would get no answer.', effects: [{ honor: -5 }, { dread: 2 }], hidden: [{ flag: 'told_foe' }],
         outcome: `You throw it into the fire. A month later there's another letter, and then a third, and each is shorter than the last. Then a skirt arrives with nothing in the hem at all. {whisperer}, your spy, has opened the whole seam to make sure.`,
         council: { whisperer: ["They'll go on writing for a while. Then it will stop, and you will know why.", "They'll understand that silence means no, and lock the gate.", "They thought that their letters were getting lost. So they wrote again."] } },
     },
@@ -866,7 +869,7 @@ faced({
         council: { chancellor: ["The people will cheer. Every lord will ask himself what his own papers are still worth.", "The lords will understand it. It's only one landowner, and an enemy at that.", "Every lord owns his land because of a paper that somebody once signed."] } },
       deal: { label: 'Find them land somewhere else', hint: 'You own some fields beside a marsh. You would pay for the houses.', effects: [{ gold: -25, scale: true }, { commons: 2 }, { lords: 3, why: 'Nobody has lost any land, and you have paid for it yourself.' }],
         outcome: `They all thank you. The farmer goes ahead to look at the new fields. He comes back and tells his wife that they're fine. He tells her three times. She grew up on a farm. She can see the wet clay on his trousers, up to the knee.`,
-        council: { whisperer: ["Everybody will say thank you. Nobody will be happy with those fields.", "They'll be overjoyed. Land is land.", "The water stands in those fields until June. Nobody had told them."] } },
+        council: { whisperer: ["Everybody will say thank you. Nobody will be happy with those fields.", "They'll be overjoyed. Land is land.", "The water stands in those fields for half of the year. Nobody had told them."] } },
       let: { label: 'Keep to what you signed', hint: 'If this paper is worth nothing, no paper is.', effects: [{ lords: 7, why: 'Every lord in the country owns his land because of such a paper.' }, { commons: -8 }, { unrest: 7, p: 'ctx' }],
         outcome: `The thirty families walk out past your guards in a long line. The farmer goes last. He has brought his lantern. In your gateway he holds it up, so that the others can see the step. Then he blows it out.`,
         council: { chancellor: ["The lords will trust your word. Nobody will ever hold up a lantern for us again.", "People will accept it. The law is the same for everybody.", "The law had thrown out everyone who had helped you, and nobody who had fought you."] } },
@@ -878,7 +881,7 @@ faced({
     a: {
       hard: { label: 'Arrest him tonight', hint: 'He has two grown sons. You haven\'t seen them all evening.', effects: [{ dread: 6 }, { lords: -7, why: 'Each of them wonders who will be taken out of his bed next.' }, { unrest: 9, p: 'ctx' }],
         outcome: `He comes down in his nightshirt between two guards. "I gave you supper," he says. "You gave me my house." He seems to think that this makes you even. The old man dies in your cells within the year. Nobody has found his sons.`,
-        council: { marshal: ["We'll have him. But we won't have his sons, and they'll make trouble in the hills.", "Without him it's all over. His sons are too soft to do anything.", "It was his sons who had been holding the light."] } },
+        council: { marshal: ["We'll have him. But we won't have his sons, and they'll make trouble in the hills.", "Without him it's all over. His sons are too soft to do anything.", "There was a warm lamp on the hill, and two beds in that house that nobody had slept in."] } },
       deal: { label: 'Learn to read the signals', hint: 'He doesn\'t have to know that you were awake.', effects: [{ loyalty: 6, seat: 'whisperer' }, { dread: 3, why: 'Your enemies are afraid of soldiers whom you don\'t have.' }, { honor: -2 }],
         outcome: `{whisperer}, your spy, needs one week. The light tells your enemies how many soldiers you have, and where they sleep. It still shines every night, three long and one short. The old man thinks that nobody knows. But now the numbers come from you.`,
         council: { whisperer: ["Give me some time, and they'll believe whatever you want them to believe.", "It will take years. A light on a hill can mean anything.", "It was only a list of numbers: how many soldiers, and in which house."] } },
@@ -910,14 +913,14 @@ faced({
   },
   land: {
     title: 'Your own captain says no', by: 'herald', name: 'A letter from your captain', scene: 'farm',
-    text: (S, c) => `Your soldiers have held ${where(c)}, since you took it. Last week you ordered the people there to hand over their seed, which they need for sowing. Your own captain has answered.\n"I read them the order," he writes. "We have talked about it, and we won't do it. Without the seed they will starve, and so will we. There are eighty of us soldiers. I know what this letter may cost me."`,
+    text: (S, c) => `Your soldiers have held ${where(c)}, since you took it. Now your tax collectors want even the seed that the people there need for sowing. Your own captain has answered for them.\n"I read them the order," he writes. "We have talked about it, and we won't do it. Without the seed they will starve, and so will we. There are eighty of us soldiers. I know what this letter may cost me."`,
     a: {
       hard: { label: 'Send soldiers to arrest him', hint: 'He has refused an order. Eighty men and a whole town stand behind him.', effects: [{ dread: 7 }, { honor: -6 }, { manpower: -2 }, { unrest: 12, p: 'ctx' }],
         outcome: `You win, after a month. The farmers had fought beside his soldiers. Now your officers want to bury the two apart, and they can't. In the end the farmers had been wearing uniforms, and the soldiers had been wearing farmers' coats.`,
         council: { marshal: ["We'll win. It will cost us good men on both sides.", "Eighty men won't fight their own army. They'll open the gate in a day.", "They weren't fighting for their captain. They were fighting for next year's bread."] } },
       deal: { label: 'Let them keep the seed', hint: 'Other towns have captains too, and they will hear of it.', effects: [{ grain: -14, scale: true, why: 'You had already counted their seed as yours.' }, { unrest: -14, p: 'ctx' }, { commons: 5 }, { lords: -5 }], line: 'You can\'t sow anything in the spring if you have eaten the seed, child.',
         outcome: (S, c) => `The captain writes to thank you. This time the village mayor has signed beside him. All his other letters had ended with "for the crown". This one ends with "for ${town(c)}". Your lords want to know who gives the orders in this country now.`,
-        council: { chancellor: ["They'll have a harvest. Your lords will ask who gives the orders here.", "By summer every captain in the country will be writing us such letters.", "The other captains ate better than their farmers. They saw no reason to write."] } },
+        council: { chancellor: ["They'll have a harvest. Your lords will ask who gives the orders here.", "In a month every captain in the country will be writing us such letters.", "The other captains ate better than their farmers. They saw no reason to write."] } },
       let: { label: 'Call him home, alone', hint: 'He will know why. He may not come.', line: 'Then we\'d have the seed, {grace}, and nobody else would have to be hurt for it.', effects: [{ honor: 2 }, { loyalty: 4, seat: 'marshal' }, { unrest: 5, p: 'ctx' }, { grain: 8, scale: true }],
         outcome: `He comes, and lays his sword on your table. He has a wife there now, and a row of beans. You send him to a fort at the other end of the country. On Friday the seed arrives, all of it. There's no letter with it.`,
         council: { marshal: ["He'll come. Without him the town will give in, and it will hate us for it.", "He won't come. He thinks that we'd hang him.", "He had expected to hang. He came because the others would have paid for it."] } },
@@ -955,7 +958,7 @@ faced({
         outcome: `You had ordered all of it yourself, except for one thing, halfway down the second page. That was his own idea. He's watching you when you get to it. You read on to the end, and give him back the pages. "That's the one," he says.` },
       let: { label: 'Put him on trial', hint: 'Eight hundred soldiers were in that town with him.', effects: [{ honor: 7 }, { commons: 4 }, { loyalty: -8, seat: 'marshal' }, { manpower: -2 }],
         outcome: `He answers every question slowly, so that the clerk can write it down. He gets ten years, and thanks the judge. People in the street say that it was time. By the end of the week thirty more soldiers are standing outside the court, each with a piece of paper.`,
-        council: { chancellor: ["It will be a fair trial. I'm only afraid of how many will come after him.", "One man, one trial, and everybody will be satisfied.", "He wasn't the only one of the eight hundred who couldn't sleep."] } },
+        council: { chancellor: ["It will be a fair trial. I'm only afraid of how many will come after him.", "One man, one trial, and everybody will be satisfied.", "That sergeant wasn't the only one of the eight hundred who couldn't sleep."] } },
     },
   },
   land: {
@@ -998,7 +1001,7 @@ const count = S => IDS.concat('cinderfell').filter(p => owns(S, p)).length;
 decision({
   id: 'seat_grown', kind: 'story', aside: true, order: 60, title: 'A new town outside your walls', scene: 'market', speaker: 'none',
   trigger: S => S.t >= 8 && !!S.prov && !!S.prov.cinderfell && S.prov.cinderfell.pop >= 13,
-  text: S => `Your capital has become too small. People came here for work and found no room, so they have built a second town outside the walls: three streets, a well, a blacksmith, pigs. A man is hanging his front door. You ask him what this place is called. "Home," he says.\nBut there is no wall around it. ` + (S.grey && S.grey.revealed ? `When the cold ones come down that road, this is the first thing that they will reach.` : `If an enemy ever comes down that road, this is the first thing that he will reach.`),
+  text: S => `Your capital has become too small. People came here for work and found no room, so they have built a second town outside the walls: three streets, a well, a blacksmith, pigs. A man is hanging his front door. You ask him what this place is called. "Home," he says.\nBut there is no wall around it. ` + (S.chose && S.chose.act_three ? `When the cold ones come down that road, this is the first thing that they will reach.` : `If an enemy ever comes down that road, this is the first thing that he will reach.`),
   options: [
     { id: 'wall', label: 'Build a wall around it', hint: 'A whole mile of it. Then nobody has to live outside.', req: wallsFull,
       effects: [{ gold: -110 }, { mat: -20 }, { fort: 1, p: 'seat', if: S => fortOf(S) < 3 }, { commons: 4 }], hidden: [],
@@ -1022,7 +1025,7 @@ decision({
     { id: 'ride', label: 'Go and visit every province', hint: 'Two months on the road, with everybody who has to come along.',
       effects: spend(70).concat([{ unrest: -10, p: 'all' }, { commons: 7 }]), hidden: [],
       advocate: 'warden', council: { warden: ["It will do more than any law, {grace}. People want to see a face.", "Nobody will come out to look at you. They have cows to milk.", "Nobody had ever come to see them before. They had even painted the chair."] },
-      outcome: `In the village they've put a painted chair in the road for you. You ask about the six sons, by name. You had the names from your spy, and one of them is wrong. His mother says that it's near enough, and thanks you for asking.` },
+      outcome: `In the village they've put a painted chair in the road for you. You ask about the six sons, by name. You had the names from {whisperer}, your spy, and one of them is wrong. His mother says that it's near enough, and thanks you for asking.` },
     { id: 'judges', label: 'Send every province a judge', hint: 'Somebody who owes nothing to the lords there.',
       effects: [{ gold: -90 }, { honor: 6 }, { unrest: -7, p: 'all' }, { lords: -7 }], hidden: [],
       advocate: 'chancellor', council: { chancellor: ["The people will learn that there's a law. Your lords will learn that it's for them too.", "Nobody will go to them. Out there people settle things with their fists.", "They had used their fists because there had never been a judge."] },
@@ -1035,20 +1038,20 @@ decision({
 });
 decision({
   id: 'full_treasury', kind: 'story', aside: true, order: 60, title: 'Too much gold for the floor', scene: 'crypt', speaker: 'chancellor',
-  trigger: S => S.t >= 10 && !!S.res && S.res.gold >= 350,
-  text: `Last night the floor of your treasury broke, because there was too much gold on it. Nobody was hurt. But it fell through into the old crypt below, and now your gold is lying all over the tombs of the dead kings. {chancellor}, your chancellor, holds the lantern while you climb down.\nThis country has never been so rich. Down here the gold does nothing for anybody. And by Friday everyone will know that it's here.`,
+  trigger: S => S.t >= 10 && !!S.res && S.res.gold >= 350 && !S.hungry,
+  text: `Last night the floor of your treasury broke, because there was too much gold on it. Nobody was hurt. But it fell through into the old crypt below, and now your gold is lying all over the tombs of the dead kings. {chancellor}, your chancellor, holds the lantern while you climb down.\nYour father never saw so much in one place. Down here the gold does nothing for anybody. And by Friday everyone will know that it's here.`,
   options: [
     { id: 'wall', label: 'Build walls that will last', hint: 'Here and on your border. Work for six hundred masons.', req: wallsFull,
       effects: [{ gold: -240 }, { fort: 1, p: 'seat', if: S => fortOf(S) < 3 }, { fort: 1, p: 'border' }, { commons: 4 }], hidden: [{ grey: -6 }],
       advocate: 'marshal', council: { marshal: ["Those walls will outlive all of us. And six hundred families will eat well.", "People will grumble. You can't eat a wall.", "Somebody has to build a wall. Six hundred families were paid for it every week."] },
       outcome: `You lay the first stone yourself. Later the masons take it up again and lay it properly. Six hundred of them are paid every Saturday, and their children get fat. When the wall is finished, you can drive a cart along the top of it.` },
-    { id: 'widows', label: 'Pay the widows of your wars', hint: 'Every one of them, for life. So far they have got nothing.',
+    { id: 'widows', label: 'Pay the widows of your wars', hint: 'Every one of them, for life. So far they got one small purse each.',
       effects: spend(220).concat([{ commons: 14 }, { honor: 8 }]), hidden: [],
       advocate: 'warden', council: { warden: ["More will come than you think, {grace}. And nobody will ever forget that you did it.", "It's too late for that. They'll take the money, and hate you as before.", "They hadn't waited for the money alone. They had waited for somebody to remember."] },
       outcome: `They have to come and sign for it. The line goes out through the gate and around the city wall, and it takes three days. You had given the orders for most of their husbands. You had never seen all of the widows at once.` },
     { id: 'army', label: 'Hire soldiers for good', hint: 'They would have to be paid every month, for ever.',
       effects: [{ gold: -230 }, { manpower: 6 }, { unit: 'menatarms', n: 2, xp: 1 }, { dread: 5 }, { lords: 3, why: 'Your lords sleep better behind somebody else\'s soldiers.' }], hidden: [],
-      advocate: 'whisperer', council: { whisperer: ["Everybody will hear about the gold, and then about the army. They'll think twice.", "Soldiers like that run to whoever pays more. Half of them will be gone by spring.", "Nobody could pay more than you. They had seen the hole in the floor."] },
+      advocate: 'whisperer', council: { whisperer: ["Everybody will hear about the gold, and then about the army. They'll think twice.", "Soldiers like that run to whoever pays more. In a month half of them will be gone.", "Nobody could pay more than you. They had seen the hole in the floor."] },
       outcome: `They come from everywhere, because your money is real. They're good soldiers, and they have no home to go back to. {marshal}, your marshal, is delighted with them. {chancellor} has only one question: what will they do in the first month when you can't pay?` },
   ],
 });

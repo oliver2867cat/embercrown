@@ -33,7 +33,7 @@ decision({
     { id: 'cards', label: 'Play cards with their sergeant', hint: 'You might make a friend. The farmers still can\'t cross.',
       effects: [{ rel: 7, house: 'varkald',
       why: "The Baron laughed when he heard it. He would have liked to play too." }, { commons: -4,
-      why: "You played cards, and they drove home the long way round in the rain." }], hidden: [{ flag: 'toll_cards' }, { later: 'toll_cards_debt', in: 3 }],
+      why: "It rained on them and on their barley, and you were playing cards." }], hidden: [{ flag: 'toll_cards' }, { later: 'toll_cards_debt', in: 3 }],
       outcome: `You sit down in the rain and play until dark. The sergeant is called Piers, and his face tells you every card he has. The farmers go home the long way round. By the end you have won his coat, with all its buttons, and he still owes you.`,
       council: { whisperer: ["He'll lose, and then he'll owe you something. That could be useful one day.", "He's only a sergeant. You will never hear of him again.", "He always pays what he owes, even if he has to walk all night to do it.", 'toll_cards_debt'] } },
   ],
@@ -103,8 +103,8 @@ decision({
   trigger: S => S.t >= 1 && S.t <= 3 && S.debt && S.debt.owed > 0,
   text: `Your father borrowed {debt} gold from the Merrow Bank, and died before he could pay it back. Now it's your debt. The bank has sent Mister Sallow, with a black ribbon on his hat.\n"The bank is very sorry for your loss," he says. "It would also like its money." Then he looks at your servants and lowers his voice. If you can't pay, the bank will take something else. He thought that you knew what it was.`,
   options: [
-    { id: 'swear', label: 'Promise to pay back every coin', hint: 'By the autumn of Year 3. He lends you a little more today.',
-      effects: [{ oath: 'debt_merrow' }, { gold: 45 }], hidden: [],
+    { id: 'swear', label: 'Promise to pay back every coin', hint: 'By the autumn of Year 3. He gives you back this year\'s interest.',
+      effects: [{ oath: 'debt_merrow' }, { gold: 45, why: 'This year\'s interest. He gave it back to you, because you gave him a date.' }], hidden: [],
       advocate: 'chancellor', advice: { chancellor: 'It can be done, {grace}, if nothing goes wrong for three years.' },
       outcome: `He writes down the date, and turns the paper around for you to sign. "Your father would never give me a date," says Mister Sallow. He says it kindly, as if he had been fond of him.` },
     { id: 'wool', label: 'Sell them your wool', hint: "Two years of it, in advance. You don't have much else to sell.",
@@ -122,9 +122,9 @@ decision({
 
 // ------------------------------------------------------------------- the Baron
 decision({
-  id: 'toll_closed', kind: 'story', title: 'The Baron closes your road', scene: 'field', speaker: 'varkald', order: 6, urgent: true,
+  id: 'toll_closed', kind: 'story', outside: true, title: 'The Baron closes your road', scene: 'field', speaker: 'varkald', order: 6, urgent: true,
   trigger: S => S.t >= 5 && S.t <= 8 && ['peace', 'truce'].indexOf(status(S, 'varkald')) >= 0 && who(S, 'marshal') !== undefined,
-  text: `Baron Ulric of Varkald, your neighbour, has come in person, with a hundred riders, a striped tent, and a live goose for his dinner. He has blocked the road between your castle and the south. From today every cart that uses it will pay him double.\n"There is no tax as honest as a bridge," he tells you happily. "A man can always swim." All your trade uses that road. Your lords are waiting to see if you will fight.`,
+  text: S => `Baron Ulric of Varkald, your neighbour, has come in person, with a hundred riders, a striped tent, and a live goose for his dinner. He has blocked the road between your castle and the south. From today every cart that uses it will pay him double.\n` + (status(S, 'varkald') === 'truce' ? `But you have a truce, you say. "I'm not fighting," he tells you happily. "I'm only standing here."` : `"There is no tax as honest as a bridge," he tells you happily. "A man can always swim."`) + ` All your trade uses that road. Your lords are waiting to see if you will fight.`,
   options: [
     { id: 'double', label: 'Pay him double', hint: 'It buys you a year of peace, perhaps.',
       effects: [{ gold: -60, scale: true }, { lords: -7, why: "They had already put on their armour." }, { rel: 5, house: 'varkald',
@@ -139,7 +139,7 @@ decision({
       effects: [{ lords: 3,
       why: "It's the old way to settle a quarrel, and they love it." }, { do: 'roll', odds: 0.5, win: 'champion_won', lose: 'champion_lost', why: 'If ours wins, the Baron pays you, and leaves the road alone for a year or more. If ours loses, you owe him a season\'s toll, or it is war.' }], hidden: [],
       outcome: `They find a flat place by the river, and both sides bring something to eat. You ask {marshal} to choose a champion. "That won't be necessary," says {marshal}, and starts to take off a perfectly good coat.`,
-      council: { marshal: ["It could go either way, {grace}. But only two men can get hurt."] } },
+      council: { marshal: ["I can't promise you anything, {grace}. But only two men can get hurt."] } },
     { id: 'dinner', label: 'Invite him to dinner', hint: 'He likes food, songs and company. It might just work.',
       req: S => (chose(S, 'toll_chain') === 'forge' ? 'Your guards are holding spears made from his chain. He has noticed.' : chose(S, 'harrow_bridge') === 'clear' && !flag(S, 'piers_home') ? "He won't eat with you. He knew some of the men who died on that bridge." : null),
       effects: [{ gold: -20, why: 'Dinner for a hundred riders.' }, { rel: 22, house: 'varkald',
@@ -151,7 +151,7 @@ decision({
 });
 decision({
   id: 'champion_won', kind: 'chain', title: 'Your champion wins', scene: 'field', speaker: 'varkald', order: 0, urgent: true,
-  text: `Your marshal, {marshal}, goes down in the first minute, and then gets up again, which nobody had expected. Four minutes later the Baron's champion is sitting in the river and doesn't know his own name. You have won.\nBaron Ulric takes out a purse, looks at it, puts it away, and takes out a bigger one. "Fair is fair," he says. But his chin is trembling. He had bet his horse on this fight, and now it belongs to you.`,
+  text: `{marshal}, your marshal, goes down in the first minute, and then gets up again, which nobody had expected. Four minutes later the Baron's champion is sitting in the river and doesn't know his own name. You have won.\nBaron Ulric takes out a purse, looks at it, puts it away, and takes out a bigger one. "Fair is fair," he says. But his chin is trembling. He had bet his horse on this fight, and now it belongs to you.`,
   options: [
     { id: 'purse', label: 'Take the gold and the horse', hint: `You won them fairly. He loves that horse.`,
       effects: [{ gold: 50 }, { lords: 6,
@@ -167,7 +167,7 @@ decision({
 });
 decision({
   id: 'champion_lost', kind: 'chain', title: 'Your champion loses', scene: 'field', speaker: 'varkald', order: 0, urgent: true,
-  text: `Your marshal, {marshal}, goes down in the first minute, gets up again, and goes down again. After four minutes it's over, and you have lost. Baron Ulric runs across the grass himself, with a flask, and kneels down. "Still breathing," he says. "Good. That was a good fight."\nHe is very decent about it. But you gave your word, and now you owe him a whole season's toll.`,
+  text: `{marshal}, your marshal, goes down in the first minute, gets up again, and goes down again. After four minutes it's over, and you have lost. Baron Ulric runs across the grass himself, with a flask, and kneels down. "Still breathing," he says. "Good. That was a good fight."\nHe is very decent about it. But you gave your word, and now you owe him a whole season's toll.`,
   options: [
     { id: 'pay', label: 'Pay him what you owe', hint: 'It was a fair fight, and everybody saw it.',
       effects: [{ gold: -65, scale: true }, { honor: 5 }, { pact: 'varkald', for: 4 }], hidden: [{ flag: 'champion_lost' }],
@@ -181,7 +181,7 @@ decision({
   ],
 });
 decision({
-  id: 'varkald_raid', kind: 'story', title: 'The Baron burns your barns', scene: 'burning', speaker: 'marshal', order: 12, urgent: true,
+  id: 'varkald_raid', kind: 'story', outside: true, title: 'The Baron burns your barns', scene: 'burning', speaker: 'marshal', order: 12, urgent: true,
   trigger: S => S.t >= 6 && S.t <= 11 && atWar(S, 'varkald') && S.prov.harrowdale.owner === 'player',
   text: `Before dawn, riders of your neighbour, Baron Ulric, attacked Harrowdale, your farming valley. They set fire to two barns, stole sixty plough horses, and nailed a receipt to a doorpost, because the Baron likes everything to be in order. It lists the barns and the horses.\nIt doesn't mention the old blacksmith. He ran back into the fire to save his bellows, and the roof came down on him. The barns are still burning. The riders are an hour ahead.`,
   options: [
@@ -215,7 +215,7 @@ decision({
     { id: 'hang', label: 'Hang all six', hint: 'Here at the river, where the next riders will see them.',
       effects: [{ dread: 8 }, { honor: -6 }], hidden: [{ flag: 'hanged_at_ford' }],
       outcome: `There aren't enough trees, so it takes most of the afternoon. The boy goes last. He asks if somebody could give the bellows back. The stolen horses stand and watch, patiently, with their harness still on.`,
-      council: { marshal: ["His riders will think twice before they come again. But nobody here will forget that boy.", "It's what everybody expects, {grace}. Nobody will think worse of you for it.", "One of them was sixteen, and he had asked you to give the bellows back."] } },
+      council: { marshal: ["His riders will think twice before they come again. But nobody here will forget that boy.", "It's what everybody expects, {grace}. Nobody will think worse of you for it.", "One of them was sixteen. Many of the people who watched have children of that age."] } },
   ],
 });
 decision({
@@ -226,7 +226,7 @@ decision({
       effects: [{ commons: 5 }, { lords: -4,
       why: "If the ruler walks, they have to walk as well." }, { honor: 3 }], hidden: [],
       outcome: `It's fourteen miles. After about six of them, one of the wounded men on your horse begins to tell a joke. It's a very long joke. Nobody stops him. By the time you can see the castle, everybody has understood that it doesn't have an ending.`,
-      council: { marshal: ["The men will never forget it. Your lords will hate every mile.", "Your lords will follow your example gladly, {grace}.", "If the ruler walks, everybody has to walk. It was fourteen miles, and it rained."] } },
+      council: { marshal: ["The men will never forget it. Your lords will hate every mile.", "Your lords will follow your example gladly, {grace}.", "It was fourteen miles, and it rained. None of them had asked to be an example."] } },
     { id: 'wall', label: 'Build a wall around the valley', hint: "Expensive. But he won't surprise these people again.",
       effects: [{ gold: -45, scale: true }, { fort: 1, p: 'harrowdale' }], hidden: [],
       outcome: `They build it from the stones of the burned barns. On one of the stones somebody had marked how tall a child was, year after year, up to the age of seven. The mason turns that side inward, so that the family can see it.` },
@@ -269,7 +269,7 @@ decision({
       effects: [{ dread: 5 }, { lords: 4,
       why: "On Sundays they bring their guests to look at him." }, { unrest: 8, p: 'irontor' }], hidden: [{ flag: 'ulric_jailed' }],
       outcome: S => (chose(S, 'toll_chain') === 'wear' ? `You send for his iron chain, and count the links for him, aloud, all four hundred. At about sixty he begins to count with you. ` : `He wants to know what the rent is. `) + `Your jailers become fond of him. In the evenings you can hear the whole dungeon singing.`,
-      council: { marshal: ["He won't make any trouble in there. His people out there will.", "Without him his people will give up, {grace}. They only ever followed the noise.", "He had robbed the whole road. But at Irontor everybody knew his songs."] } },
+      council: { marshal: ["He won't make any trouble in there. His people out there will.", "Without him his people will give up, {grace}. They only ever followed the noise.", "He had taxed them too. But everybody at Irontor had grown up with his songs."] } },
     { id: 'block', label: 'Have him beheaded', hint: 'He will never rob your road again. He has a wife and a son.',
       effects: [{ dread: 10 }, { honor: -7 }, { unrest: 14, p: 'irontor' }], hidden: [{ flag: 'ulric_dead' }],
       outcome: `He sings all the way across the yard. It's a funny song about a miller, with a great many verses, and he gets through nearly all of them. That evening his wife sends for his body, and for the lunch basket.`,
@@ -279,7 +279,7 @@ decision({
 
 // ------------------------------------------------------------------- a hundred and twenty men with nothing to do
 decision({
-  id: 'corwin_offer', kind: 'story', title: 'An army in your field', scene: 'field', speaker: 'petitioner', speakerName: 'Red Corwin, captain of mercenaries', order: 45,
+  id: 'corwin_offer', kind: 'story', outside: true, title: 'An army in your field', scene: 'field', speaker: 'petitioner', speakerName: 'Red Corwin, captain of mercenaries', order: 45,
   trigger: S => S.t >= 6 && S.t <= 19 && who(S, 'marshal') !== 'corwin',
   text: S => (refused(S) ? `Red Corwin is back. You didn't want him as your marshal. Now his two` : `Two`) + ` hundred mercenaries have put up their tents in the field below your castle. They fight for anybody who pays them. At the moment nobody does.\n` +
     (refused(S) ? `` : `Their captain is called Red Corwin. `) + `He has a hole in his hat. "We'll stay until the weather changes, {grace}, whether you pay us or not," he says. "I recommend paying us." He says it kindly, as if he were telling you that it might rain.`,
@@ -289,7 +289,7 @@ decision({
       why: "Nobody likes to see two hundred strangers with swords in the inn." }], hidden: [{ flag: 'corwin_hired' }],
       advocate: 'marshal', advice: { marshal: "Pay them, {grace}. I'd rather have them where I can count them." },
       outcome: `He reads the contract from beginning to end, with one finger under the words, and asks you to change one of them. It's the word "loyal". He would like it to say "punctual".`,
-      council: { chancellor: ["They'll earn their money. But people won't like to have them in the inns.", "They'll take our gold and be gone before the first battle, {grace}.", "He reads every word of a contract before he signs it. Then he keeps it."] } },
+      council: { chancellor: ["They'll earn their money. But people won't like to have them in the inns.", "They'll take our gold and be gone before the first battle, {grace}.", "Corwin reads every word of a contract before he signs it. Then he keeps it."] } },
     { id: 'land', label: 'Give them land to farm', hint: 'Empty fields in Harrowdale. None of them has ever planted anything.', req: S => (owns(S, 'harrowdale') ? null : "You don't rule the farming valley of Harrowdale any more."),
       effects: [{ pop: 1, p: 'harrowdale',
       why: "Their wives and children came after them. So did their cousins." }, { lords: -5,
@@ -304,7 +304,7 @@ decision({
   ],
 });
 decision({
-  id: 'corwin_ploughs', kind: 'chain', cause: false, title: 'The mercenaries grow something', scene: 'farm', speaker: 'petitioner', speakerName: 'Red Corwin, a farmer now', order: 60,
+  id: 'corwin_ploughs', kind: 'chain', outside: true, at: 'harrowdale', cause: false, title: 'The mercenaries grow something', scene: 'farm', speaker: 'petitioner', speakerName: 'Red Corwin, a farmer now', order: 60,
   when: S => who(S, 'marshal') !== 'corwin' && owns(S, 'harrowdale'),
   text: `Last year you gave land to Red Corwin and his two hundred mercenaries. Now you ride out to look at it. They have ploughed it the way an army marches: dead straight for half a mile, and then the whole field turns left.\n"Habit," says Red Corwin. He is hiding something behind his back. Then he holds it out to you, with both hands. It's a turnip, the first thing that any of them has ever grown.`,
   options: [
@@ -330,7 +330,7 @@ decision({
       why: "No robber dares to come near the road, and now there is light on it." }, { lords: -6,
       why: "A thief is wearing the badge of the crown." }], hidden: [{ flag: 'corwin_road' }],
       outcome: `He asks for a badge. You have one made, and he wears it on his hat, over the hole. From then on he takes one cart in twenty, and there is a lamp at every milestone.`,
-      council: { chancellor: ["It will work, {grace}. He's strangely honest. Your lords will choke on it.", "With your badge on his hat he'll rob them twice as much.", "He had written down every cart from the first day. He can't help it, he likes order."] } },
+      council: { chancellor: ["It will work, {grace}. He's strangely honest. Your lords will choke on it.", "With your badge on his hat he'll rob them twice as much.", "He had never wanted to be a robber. He had only wanted somebody to pay him for guarding a road."] } },
     { id: 'cut', label: 'Ask him for half', hint: 'In secret. You would be robbing your own people.',
       effects: [{ gold: 70, scale: true }, { honor: -6 }], hidden: [{ flag: 'road_half' }],
       outcome: `It comes on the first of every month, in a flour sack, with a list of every cart. He never cheats you by a single penny. It's a strange feeling, to be the least honest person on that road.`,
@@ -338,7 +338,7 @@ decision({
     { id: 'hunt', label: 'Hunt them down', hint: "It's your road. But they fight better than your men.",
       effects: [{ loseMen: 0.08 }, { lords: 6,
       why: "They have asked for it since the first ticket." }, { dread: 4 }], hidden: [{ flag: 'corwin_hunted' }],
-      outcome: `It takes three weeks and costs you seventeen men. They don't run away. At the end somebody brings you Corwin's sword. A contract is tied to it. He had written it for you, and you never asked to see it. Soon there are new robbers, and these ones aren't polite.`,
+      outcome: `It takes three weeks and costs you good men. At the end somebody brings you Corwin's sword. A contract is tied to it: for his pay he would have guarded that road for you. He only needed your name on it. Soon there are new robbers, and these aren't polite.`,
       council: { marshal: ["We'll win, but we'll lose good men. And then the other robbers will come back.", "Two weeks, {grace}. They'll run as soon as they see real soldiers.", "They were real soldiers. They had only lost their work."] } },
   ],
 });
@@ -360,7 +360,7 @@ decision({
       effects: [{ rel: 14, house: 'dravane', why: "She is fond of things that are tame." }, { lords: -5,
       why: "Everybody at court has heard about the collar." }], hidden: [{ flag: 'tame' }], agenda: 'dravane',
       outcome: `She sends you a present. It's a dog collar, made of soft leather, and very beautiful. It's a joke, of course. It is exactly your size.`,
-      council: { marshal: ["She'll be kind to you after that, {grace}. The way you are kind to a dog.", S => (who(S, 'marshal') === 'brannoch' ? "She'll see a friend in us, {grace}. And my girl stands next to that animal every day." : "She'll see a friend in us, {grace}. Nobody sets a dragon on a friend."), "She sent you a dog collar. That isn't what one gives to a friend."] } },
+      council: { marshal: ["She'll be kind to you after that, {grace}. The way you are kind to a dog.", S => (who(S, 'marshal') === 'brannoch' ? "She'll see a friend in us, {grace}. And my girl stands next to that animal every day." : "She'll see a friend in us, {grace}. Nobody sets a dragon on a friend."), "She likes you better now. But she sent a collar. That's how one likes a dog, and not a friend."] } },
     { id: 'invite', label: 'Invite her to the Feast', hint: 'In autumn all the great houses will be your guests.',
       effects: [{ rel: 8, house: 'dravane' }, { gold: -15 }], hidden: [{ flag: 'seraphine_invited' }],
       outcome: `"Will there be dancing?" she writes back. "He likes to watch." Your gardener asks you, very carefully, how much a dragon weighs.`,
@@ -376,16 +376,16 @@ const hunted = S => !!chose(S, 'he_did_not_fall') && !(S.traitor && (S.traitor.e
 decision({
   id: 'feast_seat', kind: 'story', title: 'The chair beside you', scene: 'feast', speaker: 'chancellor', order: 7, urgent: true,
   trigger: S => S.t === 9,
-  text: S => `In autumn the rulers of all the great houses will come to your castle for the Feast of Embers. Your father invited them, shortly before he died. ` + (chose(S, 'he_did_not_fall') ? `He was going to tell them his secret there.` : `He never said why.`) +
-    `\nAll of them ask the same thing at the end of their letter: where will they sit? There is only one chair at your right hand. Whoever gets it is your friend, and everybody will see it. The others will be offended.`,
+  text: S => `In autumn the rulers of all the great houses will come to your castle for the Feast of Embers. Your father invited them shortly before he died, and it took them two years to agree on a day. ` + (chose(S, 'he_did_not_fall') ? `He was going to tell them his secret there.` : `He never said why.`) +
+    `\nAll of them ask you the same thing: where will they sit? There is only one chair at your right hand. Whoever gets it is your friend, and the others will be offended.`,
   options: [
     { id: 'dravane', label: 'Queen Seraphine of Dravane', hint: seat1('dravane', 'She has the biggest army, and a dragon.'), effects: [{ rel: 15, house: 'dravane' }].concat(GUEST), hidden: [{ flag: 'feast_seat', v: 'dravane' }], agenda: 'dravane',
       outcome: `She asks for only one thing. The window behind her chair has to stay open, so that the dragon can look in.`,
-      council: { marshal: ["She'll be pleased. And everybody else will be too nervous to eat.", "With her beside you, {grace}, all the other guests will feel quite safe.", "She wants the window behind her open, so that the dragon can look in."] } },
+      council: { marshal: ["She'll be pleased. And everybody else will be too nervous to eat.", "With her beside you, {grace}, all the other guests will feel quite safe.", "It's hard to feel safe at dinner when a dragon is watching you eat."] } },
     { id: 'merrow', label: 'Lady Ysolde of Merrow', hint: seat1('merrow', 'She owns the bank that you owe money to.'), effects: [{ rel: 15, house: 'merrow',
     why: "She keeps a list of people who have been polite to her. It's short." }].concat(GUEST), hidden: [{ flag: 'feast_seat', v: 'merrow' }], agenda: 'merrow',
       outcome: `She sends her own cushion, her own cup, and a man to count your spoons. He counts them before the Feast. He is going to count them again afterwards.`,
-      council: { chancellor: ["She'll be pleased. She'll also count everything that stands on the table.", "We owe her money, {grace}. After this she'll be a friend, and friends don't count.", "She sent a man to count your spoons before she had even arrived."] } },
+      council: { chancellor: ["She'll be pleased. She'll also count everything that stands on the table.", "We owe her money, {grace}. After this she'll be a friend, and friends don't count.", "She counts everything. That is how her family came to own the bank."] } },
     { id: 'sarn', label: 'The Luminary of Sarn', hint: 'The holy man. He heals the sick, and wants nothing for it.', effects: [{ rel: 15, house: 'sarn', why: "He tells everybody how kind you are." }, { keepers: 4,
     why: "Your priests are drawing straws for who may pour his water." }].concat(GUEST), hidden: [{ flag: 'feast_seat', v: 'sarn' }], agenda: 'sarn',
       outcome: `He would have been happy with a stool beside the kitchen door, he writes. In the same letter he sends you a drawing of your hall. His chair is already marked on it.`,
@@ -405,7 +405,7 @@ decision({
     { id: 'marshal', label: '{marshal}\'s soldiers', hint: S => 'They know the castle. ' + led(S), effects: [{ loyalty: 5, seat: 'marshal' }, { lords: 2, why: "They know those soldiers by name." }], hidden: [{ flag: 'feast_door', v: 'marshal' }],
       outcome: `{marshal} walks around the hall twice, and tries the handle of every single door.` },
     { id: 'chancellor', label: '{chancellor}\'s hired guards', hint: 'Forty men for a good price. Nobody here knows them.', effects: [{ loyalty: 5, seat: 'chancellor' }, { gold: -15 }], hidden: [{ flag: 'feast_door', v: 'chancellor' }],
-      outcome: `They arrive in the afternoon, in two wagons, and are quiet and polite. They had asked for a drawing of the hall, with all the doors on it. Somebody has already given them one.` },
+      outcome: `They arrive in the afternoon, in two wagons, and are quiet and polite. They have brought a drawing of the hall, with all eleven doors on it. "They have to know where to stand, {grace}," says {chancellor}.` },
     { id: 'whisperer', label: '{whisperer}\'s spies', hint: "Dressed as waiters. You won't know which ones they are.", effects: [{ loyalty: 5, seat: 'whisperer' }, { commons: 2 }], hidden: [{ flag: 'feast_door', v: 'whisperer' }],
       outcome: `All evening you try to guess which ones they are. You are almost certain about the girl with the soup.` },
     { id: 'own', label: 'Your own servants', hint: 'Cooks and stable boys. It costs money, and insults all three.', effects: [{ gold: -30 }, { loyalty: -4, seat: 'all' }], hidden: [{ flag: 'feast_door', v: 'own' }],
@@ -437,22 +437,22 @@ const SORRY = { chancellor: 'merrow', marshal: 'dravane', whisperer: 'sarn' };
 const won = S => !!chose(S, 'feast_won');
 const foe = S => status(S, SORRY[T(S)]) === 'war';
 decision({
-  id: 'name_the_patron', kind: 'story', title: 'They say they knew nothing', scene: 'council', speaker: 'none', order: 6, urgent: true, long: true,
+  id: 'name_the_patron', kind: 'story', title: 'They say they knew nothing', scene: 'council', speaker: 'none', order: 1, urgent: true, long: true,
   trigger: S => S.t >= 11 && S.t <= 14 && !!flag(S, 'judged') && S.traitor && S.traitor.struck,
   setup: S => ({ h: SORRY[T(S)] }),
   text: S => ({
-    chancellor: `Osric betrayed you to the Merrow Bank, and at the Feast the bank's men locked you in your own hall. Now Lady Ysolde, who owns the bank, writes that she is horrified. She knew nothing about it. She has thrown out Mister Sallow. ` + (foe(S) ? `You are at war with each other, she says, but she would never do a thing like that. She sends you a ham.` : won(S) ? `She is still your friend, and your banker, and she sends you a ham.` : `She has heard that you lost some silver, and would love to lend you more. She sends you a ham.`) + `\nIt's a lie, and a very good one. Everybody at your table has read it. They are all looking at the ham.`,
-    marshal: `Sir Brannoch betrayed you to Queen Seraphine, and at the Feast four hundred of her soldiers stood in your castle yard at night. ` + (foe(S) ? `You are at war with her. But that night had nothing to do with the war, she writes. Some of her men got lost in the dark.` : won(S) ? `Now she writes that she has lost four hundred men on a night march. They had bad maps, she says. She would like her flags back.`
+    chancellor: `Osric betrayed you to the Merrow Bank, and at the Feast the bank's men held every door of your own hall. Now Lady Ysolde, who owns the bank` + (flag(S, 'feast_seat') === 'merrow' ? ` and sat beside you that night` : ``) + `, writes that she is horrified. She knew nothing about it. She has thrown out Mister Sallow. ` + (foe(S) ? `You are at war with each other, she says, but she would never do a thing like that. She sends you a ham.` : won(S) ? `She is still your friend, and your banker, and she sends you a ham.` : `She has heard that you lost some silver, and would love to lend you more. She sends you a ham.`) + `\nIt's a lie, and a very good one. Everybody at your table has read it. They are all looking at the ham.`,
+    marshal: `Sir Brannoch betrayed you to Queen Seraphine, and at the Feast four hundred of her soldiers came through the dark to your back gate. ` + (foe(S) ? `You are at war with her. But that night had nothing to do with the war, she writes. Some of her men got lost in the dark.` : won(S) ? `Now she writes that she has lost four hundred men on a night march. They had bad maps, she says. She would like her flags back.`
       : chose(S, 'feast_paid') ? `Now she writes that some of her men got lost on a night march. She has heard that you were very kind to them. She will spend your gold on better maps.`
         : `Now she sends back the horses that they stole that night, with ribbons in their manes. Some of her men got lost on a night march, she writes, and took them home by mistake.`) + `\nIt's a lie, and she doesn't even try to hide it. Everybody at your table has read the letter. They are waiting for you.`,
-    whisperer: `Ilse betrayed you to the Luminary of Sarn, and at the Feast his believers came for you with knives and torches. ` + (flag(S, 'feast_seat') === 'sarn' ? `He had sat beside you, and left early. Now he writes that he wept.` : `Now the Luminary writes that he wept when he heard about it.`) + ` A few poor souls, he says, who loved the holy fire too much. ` + (won(S) ? `He will pray for you for a month, and he is sending you a bell.` : `He has heard that your papers were burned. His clerks would love to help you write them again. He is sending you a bell.`) + `\nIt's a lie, and everybody at your table knows it. In a small voice, {warden} asks how big the bell is.`,
+    whisperer: `Ilse betrayed you to the Luminary of Sarn, and at the Feast his believers came for you with knives and torches. ` + (flag(S, 'feast_seat') === 'sarn' ? `He had sat beside you, and left early. ` : `He was in the hall too, and had left early. `) + `Now he writes that he wept` + (foe(S) ? `, war or no war.` : `.`) + ` A few poor souls, he says, who loved the holy fire too much. ` + (won(S) ? `He will pray for you for a month, and he is sending you a bell.` : `He has heard that your papers were burned, and offers you his clerks. He is sending you a bell.`) + `\nIt's a lie, and everybody at your table knows it. In a small voice, {warden} asks how big the bell is.`,
   }[T(S)]),
   options: [
     { id: 'aloud', label: 'Tell the whole land the truth', hint: 'In every market square. Then everybody knows, and so does the next kingdom.',
       effects: [{ honor: 6 }, { commons: 4 }, { lords: 3,
       why: "They were in that hall too, and now they know whom to hate." }, { rel: -20, house: 'patron' }], hidden: [{ flag: 'patron_named' }],
       outcome: S => ({
-        chancellor: `It is read out in every market, with the exact sum that they paid. By the end of the week people have begun to bring you hams of their own, with little letters. You have never seen so many hams.`,
+        chancellor: `It is read out in every market: who stood at the doors, and who had paid them. By the end of the week people have begun to bring you hams of their own, with little letters. You have never seen so many hams.`,
         marshal: won(S) ? `You have it read out in every market. You send the flags back, washed and folded, and with them a list of her dead, with their names and ages. The youngest of them was fifteen.`
           : `You write it all down: who was there, and where they stood, and when. You have it read out in every market, and send the Queen a copy. She sends it back with the spelling corrected.`,
         whisperer: `It is read out in every market. The bell arrives anyway. You have it melted down in the town square, and it makes six hundred cooking pots. People say that they can taste it in the soup.`,
@@ -466,7 +466,7 @@ decision({
         whisperer: `The bell has got as far as the river when you have it turned around. First you have one word cut into it: WAR. Four oxen pull it home to him. He can hear it coming for two days.`,
       }[T(S)]),
       council: { marshal: ["Your lords will follow you, {grace}. I'm not sure that we are ready.", "They'll beg for peace as soon as they hear of it.", "They had expected it since the night of the Feast."] } },
-    { id: 'hold', label: 'Blackmail them', hint: 'Politely. They would pay a lot to keep this quiet.',
+    { id: 'hold', label: 'Blackmail them', hint: S => `You have ${({ chancellor: 'Osric', marshal: 'Brannoch', whisperer: 'Ilse' })[T(S)]}'s signed confession. They would pay to keep it quiet.`,
       effects: [{ gold: 90, scale: true }, { dread: 4 }, { honor: -4 }], hidden: [{ flag: 'patron_held' }],
       outcome: `You write that you understand completely. At the end you mention a signed confession, which is in a safe place. The answer comes quickly. It's very warm, and there is a lot of gold in it. There will be more next year, it says. You hadn't even asked for that.`,
       council: { chancellor: ["They'll pay, and they'll pay well. You won't feel clean afterwards.", "They'll deny everything, and we won't see a penny.", "The truth would have cost them much more."] } },
@@ -482,10 +482,10 @@ decision({
 // ------------------------------------------------------------------- the first winter after the Feast
 // The day that is cut into the doorpost in north.js (quiet_village). It comes round again in story_act2.js (jubilee_2).
 decision({
-  id: 'jubilee', kind: 'story', title: 'The great healing day', scene: 'shrine', speaker: 'petitioner', speakerName: 'A priest from the holy city', order: 20, urgent: true,
+  id: 'jubilee', kind: 'story', outside: true, title: 'The great healing day', scene: 'shrine', speaker: 'petitioner', speakerName: 'A priest from the holy city', order: 20, urgent: true,
   trigger: S => S.t === 11 && !!status(S, 'sarn') && status(S, 'sarn') !== 'war',
   text: S => `Once a year, when the first snow falls, the Luminary of Sarn heals the sick with his holy fire, all day long. Every town in the north rings its bells for him. ` +
-    (T(S) === 'whisperer' && S.traitor && S.traitor.struck ? `His people tried to kill you at the Feast. Nobody mentions it.` : `This year he is going to heal a thousand people.`) +
+    (T(S) === 'whisperer' && S.traitor && S.traitor.struck ? (flag(S, 'patron_named') ? `At the Feast his people tried to kill you, and everybody knows it.` : `His people tried to kill you at the Feast. Nobody mentions it.`) : `This year he is going to heal a thousand people.`) +
     `\nHe has kept thirty places for your town. Your sick are waiting in the castle yard, in the cold. Some of them had to be carried here. All of them have washed their faces.`,
   options: [
     { id: 'send', label: 'Send thirty of them to him', hint: 'He will heal them, and he asks for nothing.',

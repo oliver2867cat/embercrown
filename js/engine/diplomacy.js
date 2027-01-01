@@ -1,12 +1,13 @@
 // Dealing with the other powers: the effects a card may use on them, and the envoys the ruler sends (systems.md 9.5).
 // terms() is asked by the check, by the action and by the screen alike, so what is shown beforehand is what counts.
-import { action, effect, on, applyEffect, clamp, cue, chron, say, EFFECTS } from './core.js';
+import { action, effect, custom, on, signsOnCard, applyEffect, clamp, cue, chron, say, EFFECTS } from './core.js';
+import { warBreaks } from './oaths.js';
 import { HOUSE, verb, standsIn } from './data/houses.js';
 import { PROVINCES } from './data/provinces.js';
-import { POWER, HOUSE_NUM as N, ENVOY, ENVOYS } from './data/powers.js';
+import { POWER, HOUSE_NUM as N, ENVOY, ENVOYS, EYE } from './data/powers.js';
 import { ECON } from './data/buildings.js';
 import { RANKS } from './data/ranks.js';
-import { LINES, SCENE, LABEL, HINT, TITLE, SAID } from './data/envoy-lines.js';
+import { LINES, MORE, STILL_YES, STILL_NO, INTRO, FAITHLESS, SCENE, LABEL, HINT, TITLE, SAID } from './data/envoy-lines.js';
 import { atWar, friendly, boundHearths, heldIds, rankOf, revealed, status, tributeOf, done } from './ledger.js';
 import { housesOf, validHouse } from './effects.js';
 import { lacking, seasonsText } from './provinces-info.js';
@@ -26,10 +27,12 @@ const num = k => e => (typeof e[k] === 'number' && isFinite(e[k]) ? validHouse(e
 // A chip may never give away whom a councillor serves before the whole court knows it.
 const hush = (S, h) => h === 'patron' && !(S.traitor && (S.traitor.exposed || S.traitor.struck));
 const nameFor = (S, e, ctx, key) => { const h = e[key || 'house'], l = housesOf(S, e, ctx, key); return hush(S, h) || !l.length ? null : h === 'all' ? { name: 'Every house', icon: 'envoys', l } : { name: cap1(HOUSE[l[0]].name), icon: l[0], l }; };
+// A great kindness is remembered for a year (ai-eye.js), and it wipes out an old score; an injury wipes out the kindness.
+const remember = (S, h, n) => { const F = S.houses[h].flags; if (n >= EYE.kind.from) { F.kind = S.t; delete F.grudge; } else if (n <= -EYE.kind.from) delete F.kind; };
 effect('rel', {
   valid: num('rel'),
   describe(S, e, ctx) { const w = nameFor(S, e, ctx); return w ? chip(w.name + ' ' + signed(Math.round(e.rel)), tone(e.rel), w.icon) : null; },
-  apply(S, e, ctx) { for (const h of housesOf(S, e, ctx)) addRel(S, h, e.rel); },
+  apply(S, e, ctx) { for (const h of housesOf(S, e, ctx)) { addRel(S, h, e.rel); if (e.house !== 'patron') remember(S, h, e.rel); } },
 });
 // The last company of a house stays: what it is said to lose is what it has to lose.
 effect('power', {
@@ -64,6 +67,15 @@ each('war', n => 'War with ' + n, 'bad', (S, h, e, ctx, ev) => {
 each('peace', n => 'Peace with ' + n, 'good', (S, h, e, ctx, ev) => { setStatus(S, h, 'peace', {}, ev); swear(S, h, ctx); });
 each('pact', (n, e) => 'Pact with ' + n + (e.for ? ' for ' + seasonsText(e.for) : ''), 'good', (S, h, e, ctx, ev) => {
   setStatus(S, h, 'pact', { until: e.for ? S.t + e.for : null, text: words(S, h, 'You have a pact with {h}.'), tone: 'good' }, ev); swear(S, h, ctx);
+});
+// You have sent soldiers against a friend: the pact is over, and they remember who ended it.
+custom('pact_over', {
+  valid: e => validHouse(e),
+  describe: (S, e) => (status(S, e.house) === 'pact' ? chip('Your pact with ' + HOUSE[e.house].name + ' is over', 'bad', e.house) : null),
+  apply(S, e, ctx, ev) {
+    if (status(S, e.house) !== 'pact') return;
+    S.houses[e.house].flags.faithless = S.t; setStatus(S, e.house, 'peace', { text: words(S, e.house, 'Your pact with {h} is over. You ended it.'), tone: 'warn' }, ev);
+  },
 });
 each('ally', n => 'Alliance with ' + n, 'good', (S, h, e, ctx, ev) => { setStatus(S, h, 'ally', { text: words(S, h, '{h} is your ally.'), tone: 'good' }, ev); swear(S, h, ctx); });
 each('vassal', (n, e, S, h) => cap1(n) + holds(h), 'good', (S, h, e, ctx, ev) => { setStatus(S, h, 'vassal', { text: words(S, h, '{h} has knelt to you.'), tone: 'good' }, ev); swear(S, h, ctx); });
@@ -182,7 +194,7 @@ const tradeOf = (S, h) => Math.round(POWER[h].trade * (done(S, 'roads') ? ECON.r
 // { yes: chips if they agree, no: chips if they do not }
 function prospects(S, h, kind, a) {
   const name = cap1(HOUSE[h].name), x = S.houses[h], yes = [], no = [], gold = n => chip('+' + n + ' gold a season', 'good', 'gold'), dues = Math.round(tributeOf(S, h)), trade = friendly(S, h) ? 0 : tradeOf(S, h);
-  if (kind === 'gift') yes.push(chip('-' + a.n + ' gold', 'bad', 'gold'), chip(name + ' +' + giftWorth(S, h, a.n), 'good', h), chip('Your only envoy this season', 'neutral', 'envoys'));
+  if (kind === 'gift') yes.push(chip('-' + a.n + ' gold', 'bad', 'gold'), chip(name + ' +' + giftWorth(S, h, a.n), 'good', h), chip('Your only envoy to them this season', 'neutral', 'envoys'));
   if (kind === 'pact' || kind === 'truce') { const n = peacePrice(S, h, kind); if (n) yes.push(chip('-' + n + ' gold', 'bad', 'gold')); }
   if (kind === 'pact') { yes.push(chip('Pact for ' + seasonsText(ENVOY.pact.for), 'good', h)); if (trade) yes.push(gold(trade)); }
   if (kind === 'alliance') yes.push(chip('Alliance with ' + HOUSE[h].name, 'good', h));
@@ -194,7 +206,7 @@ function prospects(S, h, kind, a) {
     for (const p of Array.from(new Set((S.armies || []).filter(b => b.owner === 'player' && b.siege && S.prov[b.siege.p].owner === h).map(b => b.siege.p)))) yes.push(chip('Your siege of ' + PROVINCES[p].name + ' ends', 'bad', 'attack'));
     if (total(scoreOf(S, h, 'truce', a).lines) - (x.flags.asks !== undefined ? ENVOY.truce.asks : 0) >= ENVOY.truce.tribute) yes.push(chip('+' + dues + ' gold a season for ' + seasonsText(N.tribute), 'good', 'gold')); }
   if (kind === 'call') yes.push(chip(['Nobody can be spared to come to you', 'One company comes to you', 'Two companies come to you', 'Three companies come to you'][aidOf(S, h)], aidOf(S, h) ? 'good' : 'neutral', 'army'), chip('War between them and ' + HOUSE[a.foe || sharedFoes(S, h)[0] || h].name, 'neutral', 'attack'));
-  if (kind === 'war') { const c = warCost(S, h); yes.push(chip('War with ' + HOUSE[h].name, 'bad', 'attack')); if (c.honour) yes.push(chip('Honour ' + signed(c.honour), tone(c.honour), 'honor')); yes.push(chip('Every other house ' + N.others, 'bad', 'envoys')); }
+  if (kind === 'war') { const c = warCost(S, h); yes.push(chip('War with ' + HOUSE[h].name, 'bad', 'attack')); if (c.honour) yes.push(Object.assign(chip('Honour ' + signed(c.honour), tone(c.honour), 'honor'), { why: c.then })); yes.push(Object.assign(chip('Every other house ' + N.others, 'bad', 'envoys'), { why: 'They wonder who will be next.' })); for (const s of warBreaks(S, h)) yes.push(Object.assign({ ahead: true }, s)); }          // ahead: once it is done, the oath itself says so
   return { yes, no };
 }
 const verdict = (score, need) => (need === null ? 'Certain' : score >= need ? 'They would say yes' : score >= need - 8 ? 'They would say no, but not by much' : 'They would say no');
@@ -242,21 +254,32 @@ export function envoysTo(S, h) {
 
 // ---------------------------------------------------------------------------------------- sending one
 const argsOf = a => (a.kind === 'gift' ? { n: a.n } : a.kind === 'marriage' ? { who: a.who } : a.kind === 'call' && a.foe !== undefined ? { foe: a.foe } : {});
+const speaks = (S, h) => (standsIn(S, h) ? { varkald: 'runa', sarn: 'verity' }[h] || h : h === 'merrow' && S.flags.bank_broke ? 'ysolde' : h);
+// Nobody signs the second truce, or thanks you for the second present, in the words of the first. x.flags.said counts what each of them has said yes to, and how often no.
 export function voiceOf(S, h, kind, yes, more) {
-  const L = LINES[standsIn(S, h) ? { varkald: 'runa', sarn: 'verity' }[h] || h : h];
-  const said = kind === 'war' ? null : L[yes ? 'yes' : 'no'];
-  return words(S, h, kind === 'war' ? L.war : kind === 'truce' && yes && S.houses[h].flags.truces ? said.again : said[kind], more);      // nobody says the same thing at the second truce
+  const who = speaks(S, h), L = LINES[who], x = S.houses[h], n = yes && x.flags.said ? x.flags.said[who + ' ' + kind] || 0 : 0, next = n && MORE[who][kind];
+  const said = kind === 'war' ? null : L[yes ? 'yes' : 'no'], no = !yes && said && x.flags.said ? x.flags.said[who + ' no ' + kind] || 0 : 0, still = STILL_NO[kind] || STILL_NO.any;
+  if (no) return words(S, h, still[(no - 1) % still.length], more);
+  const old = next && n > next.length ? STILL_YES[kind] : null;             // all that they had to say about it is said
+  return words(S, h, kind === 'war' ? L.war : kind === 'pact' && yes && x.flags.faithless !== undefined ? FAITHLESS : kind === 'truce' && yes && x.flags.truces ? said.again : old ? old[(n - next.length - 1) % old.length] : next ? next[(n - 1) % next.length] : said[kind], more);
+}
+// the first time that you write to somebody, you hear who it is
+function heard(S, h, kind, yes) {
+  const who = speaks(S, h), F = S.houses[h].flags, said = F.said || (F.said = {}), first = !said[who];
+  said[who] = 1; if (kind !== 'war') { const k = who + (yes ? ' ' : ' no ') + kind; said[k] = (said[k] || 0) + 1; }
+  return first ? ' ' + INTRO[who] : '';
 }
 action('envoy', {
   check: (S, a) => offerOff(S, a.house, a.kind, argsOf(a)),
   run(S, a, ev) {
     const h = a.house, x = S.houses[h], kind = a.kind, args = argsOf(a), t = terms(S, h, kind, args), yes = t.yes;
-    const text = voiceOf(S, h, kind, yes, args), chips = yes ? t.chips : t.refused;
+    const text = voiceOf(S, h, kind, yes, args), chips = (yes ? t.chips : t.refused).filter(c => !c.ahead), from = ev.length;
     // The card is set first: whatever follows finds the table taken, and does not shout over it.
-    S.outcome = { id: 'envoy', k: kind, title: TITLE[yes ? 'yes' : 'no'][kind], scene: kind === 'war' ? 'field' : SCENE[h], speaker: h, said: words(S, h, SAID[kind === 'marriage' ? args.who : kind], args), text, chips: chips.slice(), more: false };
+    S.outcome = { id: 'envoy', k: kind, title: TITLE[yes ? 'yes' : 'no'][kind], scene: kind === 'war' ? 'field' : SCENE[h], speaker: h, said: words(S, h, SAID[kind === 'marriage' ? args.who : kind], args) + heard(S, h, kind, yes), text, chips: chips.slice(), more: false };
     if (kind !== 'war') x.envoyT = S.t;
     S.stats.envoys = (S.stats.envoys || 0) + 1;
     if (yes) grant(S, h, kind, args, ev); else refuse(S, h, kind);
+    signsOnCard(S, ev, from);
     cue(ev, yes ? (kind === 'war' ? 'horn' : 'seal') : 'bad');
   },
 });
@@ -264,7 +287,7 @@ function grant(S, h, kind, a, ev) {
   const x = S.houses[h], note = (text, k) => chron(S, words(S, h, text), k || 'event');
   switch (kind) {
     case 'gift': S.res.gold -= a.n; { const n = giftWorth(S, h, a.n), w = x.flags.wish; addRel(S, h, n); if (w && w.k === 'gift') delete x.flags.wish; } x.giftT = S.t; break;
-    case 'pact': { const old = x.pactT, was = x.status; S.res.gold -= peacePrice(S, h, 'pact'); setStatus(S, h, 'pact', { quiet: true, until: S.t + ENVOY.pact.for }, ev); if (was === 'pact') x.pactT = old; if (x.flags.wish && x.flags.wish.k === 'friend') delete x.flags.wish; note('You made a pact with {h}.'); break; }
+    case 'pact': { const old = x.pactT, was = x.status; S.res.gold -= peacePrice(S, h, 'pact'); setStatus(S, h, 'pact', { quiet: true, until: S.t + ENVOY.pact.for }, ev); if (was === 'pact') x.pactT = old; delete x.flags.faithless; if (x.flags.wish && x.flags.wish.k === 'friend') delete x.flags.wish; note('You made a pact with {h}.'); break; }
     case 'alliance': setStatus(S, h, 'ally', { quiet: true }, ev); note('{h} became your ally.'); break;
     case 'marriage':
       x.wed = a.who; addRel(S, h, ENVOY.marriage.gain); delete x.flags.demand;

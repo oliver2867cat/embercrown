@@ -1,5 +1,5 @@
 // What becomes of a taken province: who owns it, what the loser feels, where the beaten go, and when a reign ends over it.
-import { action, applyEffects, emit, say, tell, cue, chron, raise, clamp, pictureOf } from '../core.js';
+import { action, applyEffects, emit, say, tell, cue, chron, raise, clamp, pictureOf, signsOnCard } from '../core.js';
 import { PROVINCES, SEAT, SEAT_OF, isProvince } from '../data/provinces.js';
 import { HOUSES } from '../data/ids.js';
 import { TAKEN } from '../data/buildings.js';
@@ -7,11 +7,11 @@ import { INTO, SAY } from '../data/north.js';
 import { r2 } from '../ledger.js';
 import { fmt } from '../events.js';
 import { placeLine } from '../data/places.js';
-import { CHOICES } from '../data/war.js';
+import { CHOICES, YOURS } from '../data/war.js';
 import { takeProvince } from '../economy.js';
 import { endReign } from '../season.js';
 import { has } from '../ledger.js';
-import { verb } from '../data/houses.js';
+import { KNOWN_AS, verb } from '../data/houses.js';
 import { prunePending } from './fight.js';
 import { armiesOf, armiesAt, armyById, besiegers, dropArmy, fallBack, hostile, isHouse, muster, open, removeArmies } from './armies.js';
 import { cap1, foeName, placeOf } from './intel.js';
@@ -37,7 +37,7 @@ function bereave(S, h, p, to, ev) {
     x.alive = false; x.power = 0;
     removeArmies(S, h);
     S.pendingBattles = (S.pendingBattles || []).filter(b => armyById(S, b.attacker));
-    news(S, ev, cap1(foeName(S, h)) + verb(h, ' holds no land any more, and its army has gone home for good.', ' hold no land any more, and their army has gone home for good.'), 'neutral', 'attack');
+    news(S, ev, cap1(foeName(S, h)) + (KNOWN_AS[h] ? ', ' + KNOWN_AS[h] + ',' : '') + verb(h, ' has lost the last of its land. Its army has broken up.', ' have lost the last of their land. Their army has broken up.'), 'neutral', 'attack');
     chron(S, cap1(foeName(S, h)) + verb(h, ' lost the last of its land.', ' lost the last of their land.'), 'war');
   } else if (SEAT_OF[h] === p && typeof x.power === 'number') { x.power = Math.ceil(x.power / 2); muster(S, h); }
 }
@@ -103,7 +103,8 @@ export function take(S, p, k, ev) {
   clear(S, p);
   say(ev, mist ? fill(SAY.out, name) : how === 'sack' ? name + ' is yours, what is left of it. ' + loot.gold + ' gold and ' + loot.mat + ' materials were carried off.' : name + ' is yours.', how === 'sack' ? 'warn' : 'good');
   cue(ev, how === 'sack' ? 'ash' : 'horn');
-  chron(S, mist ? fill(SAY.outChron, name) : { spare: name + ' was taken, and its lords kept their halls.', occupy: name + ' was taken for the crown.', sack: name + ' was taken, and burned for three days.' }[how], 'war');
+  chron(S, mist ? fill(SAY.outChron, name) : (PROVINCES[p].owner === 'player' ? { spare: name + ' was won back, and nobody was punished.', occupy: name + ' was won back for the crown.', sack: name + ' was won back, and burned for three days.' }
+    : { spare: name + ' was taken, and its lords kept their halls.', occupy: name + ' was taken for the crown.', sack: name + ' was taken, and burned for three days.' })[how], 'war');
   emit('conquest', S, { p, from, to: 'player', how }, ev);
   return loot;
 }
@@ -139,7 +140,8 @@ action('aftermath', {
     // the ruler sees what came of it, like any other answer (not when a second town is waiting with its gates open)
     if (loot && text && !S.outcome && !S.aftermath && !S.over) {
       const sack = a.k === 'sack', chips = [[loot.gold, 'gold', 'gold'], [loot.mat, 'materials', 'mat']].filter(x => sack && x[0] > 0).map(x => ({ text: '+' + x[0] + ' ' + x[1], tone: 'good', icon: x[2] }));
-      S.outcome = { id: 'taken', k: a.k, title: placeOf(p), scene: sack ? 'burning' : has(p, 'ruin') ? 'ruin' : a.k === 'spare' ? 'feast' : pictureOf(S, 'village'), speaker: 'none', said: '\u201C' + CHOICES[a.k].label + '\u201D', text: text + also, chips, more: false };
+      S.outcome = { id: 'taken', k: a.k, title: placeOf(p), scene: sack ? 'burning' : has(p, 'ruin') ? 'ruin' : a.k === 'spare' ? 'feast' : pictureOf(S, 'village'), speaker: 'none', said: '\u201C' + (PROVINCES[p].owner === 'player' && from !== 'grey' ? YOURS : CHOICES)[a.k].label + '\u201D', text: text + also, chips, more: false };
+      signsOnCard(S, ev, n);                     // the land that was promised to somebody, say
     }
     prunePending(S);                        // whoever was on his way to fight for it has gone home: nobody may wait for an answer to that
     tableClear(S, ev);

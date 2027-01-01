@@ -8,6 +8,7 @@
 import { step, on, emit, tell, say, chron, raise, clamp, applyEffect, action, cue, EFFECTS } from '../core.js';
 import { PROVINCES, SEAT, neighbours } from '../data/provinces.js';
 import { NORTH, MIST, SAY } from '../data/north.js';
+import { shutIn } from '../data/storylib.js';
 import { EIGHT } from '../data/war.js';
 import { MIRACLE_NUM } from '../data/miracles.js';
 import { cold, friendly, heldIds, mine, popCap, r2, STEPS } from '../ledger.js';
@@ -78,7 +79,7 @@ on('dangers', (S, b) => {
   if (!S.grey) return;
   const first = !S.grey.regained && !S.grey.falls.some(f => f.from === 'player');
   for (const p of Object.keys(S.grey.due || {})) if (watched(S, p) && coming(S, p))
-    b.out.push({ id: 'mist_' + p, k: 'mist', p, t: S.t + 1, text: (p === SEAT ? SAY.soonHall : words((S.grey.held || {})[p] === S.t ? SAY.still : SAY.soon, { p: nameOf(p) })) + ' ' + remedy(S, p) + (first && p !== SEAT ? SAY.never : ''), bad: true, fatal: p === SEAT, icon: 'fog' });
+    b.out.push({ id: 'mist_' + p, k: 'mist', p, t: S.t + 1, text: words(((S.grey.held || {})[p] === S.t ? [SAY.still, SAY.stillHall] : [SAY.soon, SAY.soonHall])[p === SEAT ? 1 : 0], { p: nameOf(p) }) + ' ' + remedy(S, p) + (first && p !== SEAT ? SAY.never : ''), bad: true, fatal: p === SEAT, icon: 'fog' });
 });
 function nextSeason(S, p) { S.t += 1; const y = due(S, p); S.t -= 1; return y ? 1 : 0; }
 
@@ -136,7 +137,7 @@ on('conquest', (S, c, ev) => {
   const p = c.p, x = S.prov[p], first = !S.grey.falls.length, open_ = neighbours(p).filter(a => !dead(S, a)), each = open_.length ? x.pop * NORTH.flee / open_.length : 0, yours = open_.filter(a => S.prov[a].owner === 'player');
   // there are no walls left to stand before, and what came for the place has no other business in the living lands
   S.armies = (S.armies || []).filter(a => !(a.owner === 'grey' && a.at === p));
-  for (const a of armiesAt(S, p)) if (a.owner !== 'grey') fallBack(S, a, p);
+  const away = armiesAt(S, p).filter(a => a.owner !== 'grey').map(a => [a, fallBack(S, a, p)]).filter(x => x[0].owner === 'player' && c.from !== 'player');
   for (const a of open_) { S.prov[a].pop = r2(S.prov[a].pop + each); if (S.prov[a].owner === 'player') S.prov[a].unrest = clamp(S.prov[a].unrest + NORTH.crowd, 0, 100); }
   keepNote(S, p, { from: c.from, n: Math.max(1, Math.floor(assaultSize(S, p))) });
   Object.assign(x, { pop: 0, b: {}, build: null, fort: Math.max(0, x.fort - 1), gloom: 0, unrest: 0, wardstone: false, bound: false, bless: false, grey: true });
@@ -149,7 +150,8 @@ on('conquest', (S, c, ev) => {
     const too = !first && S.grey.falls.some(f => f.p !== p && f.t === S.t && f.from !== 'player');                     // the second in one season: the roads have been spoken of
     news(S, ev, words(first ? SAY.fellFirst : too ? SAY.fellToo : SAY.fell, { p: nameOf(p) }), 'bad', 'fog', first ? SAY.notYours : null);
     chron(S, words(SAY.chronicle, { p: nameOf(p) }), 'omen');
-    if (S.t >= NORTH.swallows) raise(S, 'grey_swallows', { p, h: c.from }, true, ev);
+    for (const [a, to] of away) news(S, ev, words(to ? SAY.armyAway : SAY.armyGone, { a: a.name.charAt(0).toUpperCase() + a.name.slice(1), p: nameOf(p), q: to ? nameOf(to) : '' }), to ? 'neutral' : 'bad', 'army');
+    if (S.t >= NORTH.swallows && !shutIn(S)) raise(S, 'grey_swallows', { p, h: c.from }, true, ev);
   }
   if (yours.length && each >= 0.05) news(S, ev, words(SAY.crowd, { p: nameOf(p), q: yours.map(nameOf).join(' and ') }), 'warn', 'unrest');
   emit('greyed', S, { p, from: c.from }, ev);

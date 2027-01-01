@@ -10,7 +10,7 @@
 // was. men is how many soldiers you had when it began, first.lost how many of them the first wave cost.
 import { on, custom, emit, raise, say, tell, chron, clamp } from '../core.js';
 import { SEAT } from '../data/provinces.js';
-import { COUNT, HOST, READY, SAY } from '../data/north.js';
+import { COUNT, FULL, HOST, INSTEAD, READY, SAY } from '../data/north.js';
 import { HOLLOWED_MV } from '../data/units.js';
 import { garrisonMV, mine } from '../ledger.js';
 import { STAND } from '../data/combat.js';
@@ -73,7 +73,7 @@ custom('ready', {
   valid: e => (!Object.prototype.hasOwnProperty.call(READY, e.k) ? 'ready: k must be walls, grain, host, folk or allies' : Number.isInteger(e.n) && e.n ? null : 'ready needs a whole number'),
   describe(S, e, ctx, told) {
     const to = brings(S, e, told), R = READY[to.k];
-    return to.n ? { text: 'Readiness, ' + R.chip + ' ' + (to.n > 0 ? '+' : '-') + Math.abs(to.n), tone: to.n > 0 ? 'good' : 'bad', icon: R.icon } : { text: 'You are as ready as you can be', tone: 'neutral', icon: R.icon };
+    return to.n ? Object.assign({ text: 'Readiness, ' + R.chip + ' ' + (to.n > 0 ? '+' : '-') + Math.abs(to.n), tone: to.n > 0 ? 'good' : 'bad', icon: R.icon }, to.k !== e.k ? { why: FULL[e.k] + ', so this helps ' + INSTEAD[to.k] + ' instead.' } : null) : { text: 'You are as ready as you can be', tone: 'neutral', icon: R.icon };
   },
   apply(S, e) {
     const G = S.grey, open = G && G.day && !G.day.result, was = open ? readySum(S) : 0;

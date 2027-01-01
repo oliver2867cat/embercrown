@@ -11,7 +11,7 @@ const step = (name, text) => '<li>' + icon(name, { size: 24 }) + '<span>' + say(
 const crowned = () => !!(S && (S.t > 0 || (S.chose && S.chose.crown_weight)));      // read again, or read late
 export const PAGES = [
   { id: 'march', scene: 'march', title: 'This is the March',
-    text: () => 'It is a small, cold kingdom at the edge of the world, and it is yours. Everything inside the burning line belongs to you: three towns, some thin fields and one old castle. The land all around belongs to families who are richer and stronger than you are.' },
+    text: () => 'It is a small, cold kingdom at the edge of the world, and it is yours. Everything inside the burning line belongs to you: three towns, some thin fields and one old castle. The castle stands in Cinderfell, your capital. The land all around belongs to families who are richer and stronger than you are.' },
   { id: 'father', scene: 'crypt', title: 'Your father ruled it',
     text: () => 'He once had nine towns. He lost six of them. Nineteen days ago he was found dead at the bottom of a stair, with ash on his hands. Everybody says that he fell. He left you his crown' + (!crowned() && S && S.debt && S.debt.owed ? ', and he left you his debts: ' + num(S.debt.owed) + ' gold, owed to the bank.' : ', and his debts to the bank.') },
   { id: 'fire', scene: 'hearth', title: 'A fire under the castle',

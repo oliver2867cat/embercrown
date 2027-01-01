@@ -16,7 +16,7 @@ import { armiesAt, armiesOf, armyById, armyMV, besiegers, drakeWith, fighters, f
 import { estimate } from './war/intel.js';
 import { hostTarget, words } from './houses.js';
 import { takesFee, targetOf, undaunted } from './ai-war.js';
-import { bought, chanceAt, riders } from './ai-eye.js';
+import { bought, chanceAt, riders, thanked } from './ai-eye.js';
 import { giftOff, giftWorth } from './diplomacy.js';
 
 const MOST = 9;                                             // more companies than this nobody can bring together in a season
@@ -76,11 +76,11 @@ function tell(S, d) {
   const c = raid ? { n: riders(S, d.h).length, sure: false } : seen(S, [a]), g = guardAt(S, d.p), G = grown(sober(S), a || armiesOf(S, d.h).filter(x => !x.vanish && !x.aid && !x.siege)[0], growth(S, d.h)), e = S.houses[d.h].flags.eye;
   if (!c.n) return;
   d.n = c.n;
-  const still = T => (d.k === 'march' ? targetOf(T, d.h, armyById(T, a.id)) === d.p : !!chanceAt(T, d.h, d.p, d.k, a ? a.id : undefined)), deal = d.k !== 'march' && bought(S, d.h), gift = d.k !== 'march' && S.houses[d.h].giftT !== null && e && S.houses[d.h].giftT >= e.t && S.houses[d.h].rel > EYE.gift;
+  const still = T => (d.k === 'march' ? targetOf(T, d.h, armyById(T, a.id)) === d.p : !!chanceAt(T, d.h, d.p, d.k, a ? a.id : undefined)), deal = d.k !== 'march' && bought(S, d.h), gift = d.k !== 'march' && e && thanked(S, d.h, e);
   const any = d.k === 'march' && undaunted(S, d.h);
   let need = null;
   for (let k = 0; k <= MOST && need === null && !any; k++) if (!still(joined(G, d.p, k))) need = k;
-  if (deal || gift) { d.need = 0; d.bad = false; d.brief = d.more = deal === 'pact' ? 'They have your word, and will go home.' : 'Your gift has reached them, and they will go home.'; return; }
+  if (deal || gift) { d.need = 0; d.bad = false; d.brief = d.more = deal === 'pact' ? 'They have your word, and will go home.' : !deal && gift === 'kind' ? 'They have not forgotten what you did for them, and will go home.' : 'Your gift has reached them, and they will go home.'; return; }
   d.need = need;
   if (need === 0) {
     d.bad = false;

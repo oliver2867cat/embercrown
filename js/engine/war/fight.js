@@ -6,6 +6,7 @@ import { createBattle, finished, handOver } from '../battle.js';
 import { mine } from '../ledger.js';
 import { spendEmber } from '../works.js';
 import { WAR_NUM } from '../data/war.js';
+import { SEAT } from '../data/provinces.js';
 import { HOUSE, leaderOf } from '../data/houses.js';
 import { armyById, bestLeader, dropArmy, fallBack, fullMen, hostile, laySiege, muster, open, sweepEmpty, syncPower } from './armies.js';
 import { cap1, foeName, formOf, placeOf, scoutOf, setupOf } from './intel.js';
@@ -123,6 +124,7 @@ export function settle(S, ev) {
   const gone = writeBack(S, r, f);
   spendEmber(S, r.ember[f.me] || 0, ev, 'battle', f.at);
   st[won ? 'battlesWon' : 'battlesLost'] = (st[won ? 'battlesWon' : 'battlesLost'] || 0) + 1;
+  if (!won && f.at !== SEAT && st.lostT === undefined) st.lostT = S.t;      // the season of the first battle lost away from home: some of those men come back a year later
   const h = S.houses && S.houses[f.foe];
   if (h && !f.wall && !f.story) h.score = (h.score || 0) + (won ? 10 : -10);
   if (won && !taken && r.commander[them] === 'captured' && ransomable(f)) S.res.gold += WAR_NUM.ransom;

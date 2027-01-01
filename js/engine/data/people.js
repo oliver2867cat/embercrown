@@ -11,7 +11,7 @@ export const PERSON = {
   ilse: { id: 'ilse', name: 'Ilse Wren', short: 'Ilse', formal: 'Wren', title: 'Whisperer', seat: 'whisperer', seal: 'whisperer', pron: 'she', age: 34,
     word: 'Your spy. Knows what everybody had for supper, and who paid for it.' },
   thessaly: { id: 'thessaly', name: 'Mother Thessaly', short: 'Thessaly', formal: 'Mother Thessaly', title: 'Hearthwarden', seat: 'warden', seal: 'warden', pron: 'she', age: 61,
-    word: 'Forty years beside the fire. She is sixty-one, and looks ninety.' },
+    word: 'Forty years beside the fire. She is past sixty, and looks ninety.' },
   mara: { id: 'mara', name: 'Mara Quill', short: 'Mara', formal: 'Quill', title: 'Chancellor', seat: 'chancellor', seal: 'chancellor', pron: 'she', age: 26,
     word: 'A young clerk. Mistakes make her laugh, and she has found a great many.' },
   corwin: { id: 'corwin', name: 'Red Corwin', short: 'Corwin', formal: 'Corwin', title: 'Marshal', seat: 'marshal', seal: 'marshal', pron: 'he', age: 49,
@@ -33,16 +33,18 @@ export const DEPUTY = {
 };
 // ... and by whoever a house has lent you for it, when you took one of theirs instead of naming your own
 const LENT = {
-  chancellor: [['merrow_clerk', 'Lady Ysolde\'s nephew'], ['two_chancellors', 'the chancellor from Lanternford'], ['own_sums', 'the treasury clerk']],
+  chancellor: [['merrow_clerk', 'Lady Ysolde\'s nephew'], ['two_chancellors', 'one of your two chancellors'], ['own_sums', 'the treasury clerk']],
   marshal: [['dravane_captain', 'the Queen\'s captain'], ['hollin_captain', 'the Hollin captain']],
   whisperer: [['sarn_ears', 'the man from Sarn'], ['merrow_ears', 'the man from Merrow']],
   warden: [['porter_rake', 'the night porter'], ['sarn_warden', 'the priest from Sarn']],
 };
 const lentTo = (S, seat) => (LENT[seat] || []).filter(x => S && S.flags && S.flags[x[0]])[0] || null;
 export const LENDER = (S, seat) => (lentTo(S, seat) || [null])[0];        // not one of yours: the flag that says whose, or null
+// Brother Ansel, the youngest priest, has gone out into the snow (cut_page, by_heart in north.js), and the night porter has his rake
+const noAnsel = S => !!S && ((S.flags && !!S.flags.ansel_went) || (S.chose && !!S.chose.by_heart));
 export function deputy(S, seat) {
   const l = lentTo(S, seat);
-  return l ? l[1] : DEPUTY[seat] || '';
+  return l ? l[1] : seat === 'warden' && noAnsel(S) ? 'the night porter' : DEPUTY[seat] || '';
 }
 export const SEAT_TITLE = { chancellor: 'Chancellor', marshal: 'Marshal', whisperer: 'Whisperer', warden: 'Hearthwarden' };
 
@@ -56,3 +58,17 @@ export function seatName(S, seat) {
   const p = holder(S, seat);
   return p ? p.short : deputy(S, seat);
 }
+// "{marshal}, your marshal, ..." is true of whoever has the chair. Of somebody who only stands in for an empty one, the same words say just that.
+const CALLED = /\{(chancellor|marshal|whisperer)\}, (?:your (?:chancellor|marshal|spy)|who leads your army|who looks after your (money|spies now))([,.]?)/g;
+const STANDS = { chancellor: 'who stands in as your chancellor', marshal: 'who stands in as your marshal', whisperer: 'who stands in as your spy' };
+// It is said as long as it is new. Two seasons later the name alone will do; and if you have taken the work on yourself, they stand in for nobody.
+const YOURS = { chancellor: 'own_sums', marshal: 'own_host' };
+const known = (S, seat) => { const c = ((S && S.council) || {})[seat] || {}; return !!(S && S.flags && S.flags[YOURS[seat]]) || (typeof c.t === 'number' && S.t - c.t > 2); };
+export const calledRight = (S, text) => text.replace(CALLED, (all, seat, its, end, at, whole) => {
+  const by = LENDER(S, seat);
+  if (holder(S, seat)) return all;
+  if (by === 'two_chancellors' || (!its && (!by || by === 'own_sums') && known(S, seat)))
+    return '{' + seat + '}' + (end === '.' || (end && (/^ (["\u201c]|but\b)/.test(whole.slice(at + all.length)) || /, (?:says|asks|thinks) $/.test(whole.slice(0, at)))) ? end : '');
+  if (its || (by && by !== 'own_sums')) return all;
+  return '{' + seat + '}, ' + (seat === 'whisperer' && S.flags && S.flags.no_whisperer ? 'who hears a good deal at night' : STANDS[seat]) + end;
+});

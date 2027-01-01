@@ -3,6 +3,8 @@
 // been here; the face is settled when the card arrives (ctx.v). After the lines of dashes: Liora's cart, and three second winds.
 import { decision, wall } from '../events.js';
 import { HOUSES } from '../data/ids.js';
+import { standsIn } from '../data/houses.js';
+import { PROVINCES } from '../data/provinces.js';
 import { sizeFactor } from '../ledger.js';
 import { chose, emberSpent, flag, home, hostIn, lastDraw, owns, revealed, seen, winter, who, status } from '../data/storylib.js';
 
@@ -73,7 +75,7 @@ faced({
     text: `Sukey Strand had to sell eight hundred eggs this year to pay your taxes. Now she is standing in front of your treasury and throwing eggs at the wall. "That was my new roof!" she shouts. "That was my mother's coffin!"\n{marshal}, your marshal, sent guards to stop her. They are holding her basket for her. She has ten eggs left. Behind her stand two thousand people, and they have brought stones.`,
     a: {
       give: { label: 'Give the money back', hint: 'In coin, from door to door. Your treasury will feel it.', line: "It was their money, child. Nobody ever lost a friend by giving something back.", effects: [{ gold: -55, scale: true }, { commons: 12 }],
-        outcome: `Your clerks carry the money back from door to door. Sukey counts hers twice on the doorstep. Then she goes inside, comes out again and puts an egg into the clerk's hand. You had paid her one egg too much.`,
+        outcome: `Your clerks carry the money back from door to door. Sukey counts hers on the doorstep. Then she goes inside, comes out again and puts an egg into the clerk's hand. You had paid her one egg too much.`,
         council: { chancellor: ["It will hurt us, but it will calm them. They only want what was theirs.", "If we pay her, everybody will say that we owe them double. We'll be paying until winter.", "They had all counted what you took from them, to the last penny. Sukey even gave back what was too much."] } },
       mend: { label: 'Tax the lords instead', hint: 'Their coaches, their hounds, their wine. They have never had to pay before.', line: "I can tell you in which barn each of them hides his best wine.", effects: [{ gold: 20, scale: true }, { commons: 9 }, { lords: -10,
       why: 'They have never had to pay before, and now clerks are counting their dogs.' }],
@@ -84,8 +86,8 @@ faced({
         council: { marshal: ["My guards all know her. I'm not sure that I'll find one who will do it.", "It's one woman with a basket. My men will have her in a cell before supper.", "The guards had grown up in her street. Two of them said that she was their aunt."] } },
     } }],
   ['fear', S => S.dread >= 40, {
-    title: 'What your spy heard at night', by: 'whisperer',
-    text: `You have two hundred people in jail, some of them for a joke. Nobody dares to complain any more. So {whisperer}, your spy, has been listening at doors in Tallow Row, the poorest street in the capital.\nIt is the same in every house. A man says loudly that the {ruler} is good and just. His family says yes. Then it goes quiet, and there is another sound. Under the table, somebody is sharpening a knife.`,
+    title: 'What {whisperer} heard at night', by: 'whisperer',
+    text: `Your guards arrest everybody who speaks badly of you. Two hundred people are in jail, some of them for a joke. So now {whisperer}, your spy, has been listening at doors in Tallow Row, the poorest street in the capital.\nIt is the same in every house. A man says loudly that the {ruler} is good and just. His family says yes. Then it goes quiet, and there is another sound. Under the table, somebody is sharpening a knife.`,
     a: {
       give: { label: 'Open the jail', hint: 'Two hundred people go home. Some of them are guilty.', line: "Half of them made a joke, child. My own mother would be in there.", effects: [{ commons: 10 }, { dread: -8 }, { unrest: 6, p: 'seat' }, { lords: -4,
       why: 'Some of those who came out had robbed them.' }],
@@ -97,7 +99,7 @@ faced({
         council: { marshal: ["They'll be too surprised to do anything. All the same, I'd like to wait at the corner.", "You'd be alone in a street full of sharp knives. You won't come out of there again.", "The knives were meant for a monster. Nobody had thought about what to do if you knocked."] } },
       hard: { label: 'Take away their knives', hint: 'Every house is searched. They won\'t even be able to cut bread.', effects: [{ dread: 7 }, { unrest: -10, p: 'seat' }],
         outcome: `Your guards search every house and fill three carts with knives. For a month Tallow Row has to tear its bread. Then the blacksmith reports a theft. The great stone on which he sharpens swords is gone. It weighs as much as a horse, and nobody saw a thing.`,
-        council: { marshal: ["It will be quiet for a while. But whenever they tear their bread, they'll think of us.", "No knives, no trouble. In a week they'll have something else to talk about.", "You had taken their knives, so somebody took the stone that you need to sharpen swords. They hadn't calmed down at all."] } },
+        council: { marshal: ["It will be quiet for a while. But whenever they tear their bread, they'll think of us.", "No knives, no trouble. In a week they'll have something else to talk about.", "You had taken their knives, so they took the stone that sharpens your swords. They had gone quiet, but they had forgotten nothing."] } },
     } }],
   ['promise', broken, {
     title: 'The man who learned to read', by: 'petitioner', name: 'Samson Strake, a cart driver',
@@ -108,7 +110,7 @@ faced({
         outcome: `You say it out loud: you broke your word. Samson asks you how to spell "broke", and you tell him. He kneels down, writes it across the page in big crooked letters, and nails the page back on the granary door. People still stop there to read it.`,
         council: { whisperer: ["The street will respect it. At court they'll say that you have made yourself small.", "Say it out loud, and they'll never believe another word. They'll be over the wall by evening.", "They knew already that you had broken your word. Nobody on a throne had ever admitted it to them before."] } },
       mend: { label: 'Pay for the broken promise', hint: 'Money for every house. From now on a promise has a price.', line: "Half the town is standing behind him. Don't let them go home with nothing.", effects: [{ gold: -60, scale: true }, { commons: 11 }], hidden: [{ flag: 'met_samson' }],
-        outcome: `Your chancellor divides the money by the number of people. The word of a {ruler} turns out to be worth one meat pie each. So that is what the town gets. They eat the pies in the square, standing up, and nobody says thank you.`,
+        outcome: `{chancellor}, your chancellor, divides the money by the number of people. The word of a {ruler} turns out to be worth one meat pie each. So that is what the town gets. They eat the pies in the square, standing up, and nobody says thank you.`,
         council: { chancellor: ["They'll take the money and go home. I don't think that anybody will thank us.", "Money in the hand is the best apology there is. They'll cheer for you in the square.", "Divided by the whole town, your word was worth one meat pie. Everybody could work that out."] } },
       hard: { label: 'Take the page away from him', hint: 'Without it he is only a man with a beer cart.', effects: [{ dread: 6 }, { lords: 4,
       why: 'They don\'t like it when a cart driver questions a ruler.' }],
@@ -151,7 +153,7 @@ faced({
         council: { whisperer: ["It will hurt. But afterwards nobody can say that you hide behind a jug.", "He'll say it to your face, and half of the table will reach for their swords.", "He didn't want your head. He wanted to know how his brother died, from somebody who was there."] } },
       hard: { label: 'Send him to guard the border', hint: 'An honour that he can\'t refuse, in a place where nobody listens.', line: "He wants to talk about battles. I'll show him where they happen.", effects: [{ dread: 6 }, { manpower: 1, why: 'Some of his friends go with him.' }],
         outcome: `The boy goes to the border with a sword that is too long. A month later he sends his father a drawing: the table, the bread, the forks, the jug. This time the salt is missing. Lord Cade hangs it in his hall, where everybody can see it.`,
-        council: { whisperer: ["He'll go, because he has to. But the story will go on without him.", "No boy, no story. By the first snow they'll be talking about their dogs again.", "Every lord had seen it on a dinner table by now. His father had it hung on the wall."] } },
+        council: { whisperer: ["He'll go, because he has to. But the story will go on without him.", "No boy, no story. In a month they'll be talking about their dogs again.", "Every lord had seen it on a dinner table by now. His father had it hung on the wall."] } },
     } }],
   ['takes', S => occupied(S) || S.estates.commons - S.estates.lords > 25 || (S.hungry > 0 && !beaten(S)), {
     title: 'Twelve dinners and no knives', by: 'none',
@@ -160,13 +162,13 @@ faced({
     a: {
       give: { label: 'Give them back the mill tax', hint: 'Your grandfather took that money from them. They have never forgiven it.', effects: [{ gold: -60, scale: true }, { lords: 11 }],
         outcome: `From now on every lord keeps the money from his own mills. The twelve dinners go back, cold by now, with your thanks. The next morning the same twelve servants are at your door again. This time they have brought you the knives.`,
-        council: { chancellor: ["It's a lot of money for an old quarrel. But I believe that it will end it.", "Give them the mills, and next they'll want the bridges. We'll get another twelve dinners in spring.", "It had never been about the money. They had waited forty years to hear that your grandfather was wrong."] } },
+        council: { chancellor: ["It's a lot of money for an old quarrel. But I believe that it will end it.", "Give them the mills, and next they'll want the bridges. We'll get another twelve dinners next month.", "It had never been about the money. They had waited forty years to hear that your grandfather was wrong."] } },
       mend: { label: 'Eat with all twelve of them', hint: 'Twelve nights of roast meat and wine. Your people will see it.', effects: [{ lords: 9 }, { commons: -7,
       why: 'They could smell every one of those twelve dinners.' }],
         outcome: `It takes twelve nights. On the last one Lord Garrick gives you an old chair. Your grandfather sat in it, he says, on the night when the common people wanted to hang him. "We hid him in our cellar," says Lord Garrick. "Think of that when you feed them."`,
         council: { whisperer: ["They'll be flattered. But down in the street people will be counting your dinners.", "Twelve dinners, and you're friends again. In the street nobody cares where you eat.", "The smell of twelve roasts goes a long way. People could count, and most of them had had soup."] } },
       hard: { label: 'Demand the twelve knives', hint: 'They must give them up now, or rebel openly.', effects: [{ dread: 7 }, { gold: 15, scale: true, why: 'The handles are silver, and nobody asks for them back.' }],
-        outcome: `The knives arrive before midnight, wrapped in napkins, with the names of their owners. Your marshal lays them in a row and counts them. Then he counts again. Twelve lords sent you their dinner. There are thirteen knives, and on the last one there is no name.`,
+        outcome: `The knives arrive before midnight, wrapped in napkins, with the names of their owners. {marshal}, your marshal, lays them in a row, and counts them three times. Twelve lords sent you their dinner. There are thirteen knives, and on the last one there is no name.`,
         council: { marshal: ["They'll hand them over. They aren't ready for a war yet, and they know it.", "No lord gives up his knife because somebody asks. We'll have to go and fetch them.", "Each of them would have said no, if another had said it first. Nobody did."] } },
     } }],
   ['bored', S => !beaten(S), {
@@ -236,7 +238,7 @@ faced({
         council: { warden: ["You can't heal them by sitting there. But they'll know that somebody saw them.", "They don't want company, child. They want to be healed. They'll shout at you all day.", "They had no strength left to shout. And nobody who wasn't dying had ever sat down with them before."] } },
       mend: { label: 'Send for real doctors', hint: 'They can save some. But these people came for a miracle.', effects: [{ gold: -60, scale: true }, { keepers: 9,
       why: 'Somebody had finally done something for the sick.' }, { commons: 4,
-      why: 'Half of the sick went home on their own feet.' }],
+      why: 'Those who lived went home on their own feet.' }],
         outcome: `Two doctors from the free city of Lanternford put their bottles on the altar. They save half of the sick, and they are proud of it. Sister Sabeth brings you a bowl. In it are the wooden numbers of the other half. She has written a name on each.`,
         council: { chancellor: ["Doctors will save some of them. For the others we'd need a miracle, and I can't buy one.", "The priests will throw the doctors out. They don't allow bottles on an altar.", "Sister Sabeth had seen number one die. She'd have let in anybody who could save number two."] } },
       hard: { label: 'Send them all home', hint: 'The shrine will be quiet again. Most of them will die at home.', effects: [{ dread: 4 }, { unrest: -8, p: 'seat', why: 'Three hundred desperate people have left the town.' }, { keepers: 2,
@@ -255,7 +257,7 @@ faced({
         council: { warden: ["They'll forgive you both. Your lords will wish that they hadn't seen it.", "If you crawl for her today, he'll think of something worse for you tomorrow.", "Brother Selby had wanted to see one person who was sorry. He got two, and one of them was laughing."] } },
       mend: { label: 'Buy the priests a bigger dish', hint: 'A new one for the altar, even larger than the old one.', effects: [{ gold: -65, scale: true }, { keepers: 12, why: 'They have never had a dish that big.' }],
         outcome: `Two men have to carry the new gold dish. On the holy day Liora walks up to the altar and measures it with her hands. "Six roofs," she tells the whole shrine. "That is six roofs." Then she sits down in the front row and sings louder than anybody.`,
-        council: { chancellor: ["The priests will be satisfied. Your sister won't be, and she'll say so out loud.", "That will end it. Even your sister will be glad that it's over.", "She had just paid for a roof. She couldn't look at that dish without counting."] } },
+        council: { chancellor: ["The priests will be satisfied. Your sister won't be, and she'll say so out loud.", "That will end it. Even your sister will be glad that it's over.", "Liora had just paid for a roof. She couldn't look at that dish without counting."] } },
       hard: { label: 'Search the priest\'s own rooms', hint: 'He makes a lot of noise about stolen gold. See what he has.', line: "Somebody who shouts that loudly about gold usually has some of his own.", effects: [{ gold: 40, scale: true }, { commons: 4 }, { keepers: -4,
       why: 'They don\'t like it when guards look under a priest\'s bed.' }, { dread: 4 }],
         outcome: `Under Brother Selby's bed your guards find a second gold dish, and a third one behind the wine. He says that they are for special occasions. You turn round to see what your sister thinks of that. She isn't there any more. She has gone to fetch a cart.`,
@@ -303,7 +305,7 @@ faced({
         council: { marshal: ["Some of ours will see their own brothers out there. I can't promise that they'll all fight.", "Our guards know who pays them. Not one of them will think twice.", "One of them had seen his brother through a crack in the gate. They had waved to each other."] } },
       yield: { label: 'Give them what they want', hint: 'Low taxes and full bowls for two years. Your lords would pay for it.', outcome: `They accept. But they don't trust paper any more, so the blacksmith burns your promise into the gate itself with a hot iron, low enough for a child to read. It takes all afternoon, and the whole town watches. "How do you spell 'generous'?" he asks you.`,
         council: { chancellor: ["They'll go home. We'll have to keep our word this time, whatever it costs us.", "Sign it. In a month nobody will remember what it says, and we can raise the taxes again.", "They had it burned into your gate, where every child can read it."] } },
-      walk: { label: 'Go out to them alone', hint: S => (S.honor >= 55 ? 'Unarmed. They know that you keep your word. They may listen.' : 'Unarmed. They know what your word is worth. They may not listen.'), outcome: `You give your marshal your sword and go out through the small door beside the gate. It is locked behind you. The shouting stops. Thousands of people are looking at you, and you notice that you don't know what to do with your hands.`,
+      walk: { label: 'Go out to them alone', hint: S => (S.honor >= 55 ? 'Unarmed. They know that you keep your word. They may listen.' : 'Unarmed. They know what your word is worth. They may not listen.'), outcome: `You leave your sword with {marshal}, your marshal, and go out through the small door beside the gate. It is locked behind you. The shouting stops. Thousands of people are looking at you, and you notice that you don't know what to do with your hands.`,
         council: { warden: ["They'll let you speak. What they'll do after that, I can't tell you, child.", "They'll have you by the throat before you have taken three steps.", "They had only ever seen you from far away. When you came out alone, they forgot to shout."] } },
     } }],
   ['road', (S, c) => !!c.p && c.p !== 'cinderfell', {
@@ -314,7 +316,7 @@ faced({
       fight: { label: 'Fight them from the walls', hint: 'Your guards against tired people with ladders. If you lose, your reign is over.', outcome: `Your guards line up along the top of the wall. Down on the grass people see them and stand up, without any hurry. A man in the front takes off his glasses and puts them carefully into his pocket. Then he picks up his end of the ladder.`,
         council: { marshal: ["They're tired, but they aren't afraid. They won't run just because they see us.", "They're farmers. When they see helmets along the wall, they'll pick up their baskets and go home.", "They had sold their carts to buy those ladders. They had nothing to go home to."] } },
       yield: { label: 'Give them what they want', hint: 'Low taxes and full bowls for two years. Your lords would pay for it.', outcome: `You sign in front of all of them, on a table that they have carried all the way from {p}. Then they carry it home again. It stands in the inn there now, and nobody is allowed to put a beer on it.`,
-        council: { chancellor: ["They'll be gone tomorrow. But they won't forget what we have signed, not for years.", "They want to be taken seriously. Sign something, and by harvest time they'll have forgotten what it was.", "They had brought a table for it, and they took it home again. Everybody at the inn can show you where you signed."] } },
+        council: { chancellor: ["They'll be gone tomorrow. But they won't forget what we have signed, not for years.", "They want to be taken seriously. Sign something, and in a month they'll have forgotten what it was.", "They had brought a table for it, and they took it home again. Everybody at the inn can show you where you signed."] } },
       walk: { label: 'Go out to them alone', hint: S => (S.honor >= 55 ? 'Unarmed. They know that you keep your word. They may listen.' : 'Unarmed. They know what your word is worth. They may not listen.'), outcome: `You walk out of the gate and across the grass. Nobody stands up for you. You have to step over legs, baskets and sleeping children, and you say "sorry" and "excuse me" until you are in the middle, and your guards on the wall can't see you any more.`, line: "They have walked for days to tell you something, child. Go and let them say it.",
         council: { marshal: ["They'll let you through. What happens in the middle of them, I won't be able to see.", "They won't let you past the first row. You'll be their hostage before you have said a word.", "They had walked for days to see you. Why would anybody stop you from coming closer?"] } },
     } }],
@@ -447,7 +449,7 @@ decision({
     { id: 'whose', label: 'Hang the one who planned it', hint: 'The five of them will have to tell you who it was.',
       effects: [{ lords: 15,
       why: 'Their families get all five of them back alive.' }, { dread: 12 }, { commons: 4,
-      why: 'They came to see the lords stand in front of a coat.' }],
+      why: 'Half the city came to look at them.' }],
       advocate: 'marshal', outcome: `All five say the same name at once: Sir Simon Sturt. He is one of the two dead men. He had really only come about a broken fence. So you hang his coat on the gallows, and the five lords have to stand in front of it until evening.`,
       council: { marshal: ["They'll all agree on a name. I'm not sure that it will be the right one.", "Ask them one at a time, and each of them will give away the others.", "They had had an hour on that floor to agree. And a dead man can't say that it wasn't him."] } },
     { id: 'sons', label: 'Take their eldest sons', hint: 'The boys will live here for as long as their fathers behave.',
@@ -588,12 +590,12 @@ faced({
     }, scene: 'snow' }],
   ['queue', (S, c) => ours(S, c) && (S.hungry > 0 || S.res.grain < 12 || (S.laws && S.laws.rations === 2)), {
     title: 'A widow gives out your grain', by: 'marshal',
-    text: `The people of {p} are hungry. This morning they burned the door off your granary, and since then they have been standing in line. A widow, Susanna Slope, stands in the doorway with a ladle. Everybody gets one cup, and the old people go first.\nBut this is the seed for next year's fields, and everybody knows it. Your captain told her that this was a riot. She told him to go to the back of the line.`,
+    text: `The people of {p} are hungry. This morning they burned the door off your granary, and since then they have been standing in line. A widow, Susanna Slope, stands in the doorway with a ladle. Everybody gets one cup, and the old people go first.\nBut this is the seed for the fields, and everybody knows it. Your captain told her that this was a riot. She told him to go to the back of the line.`,
     a: {
       guard: { label: 'Send soldiers to stop her', hint: 'Some of your soldiers are standing in that line themselves.', outcome: `Two soldiers carry Susanna out, ladle and all. Now there is a heap of grain and an open door, and nobody is standing in it. That is when the real riot begins. It goes on until dark, and your soldiers need their spears to end it.`,
         council: { marshal: ["She's the one who keeps order there. When she's gone, it will get ugly before it gets quiet.", "It's one woman with a ladle. Without her they'll all go home.", "Nobody had pushed anybody, as long as she was standing in the doorway."] } },
-      hear: { label: 'Buy them bread', hint: 'Enough to last until spring. Then the seed can go into the ground.', outcome: `When the bread carts arrive, Susanna puts down her ladle. People stand in line for the bread as well. The next day they stand in line again, with their hats held out in front of them, and bring the seed back. In the end one cup is missing. She knows whose it is.`,
-        council: { chancellor: ["It will cost us. But they'll leave the seed alone, and that is next year's harvest.", "They'll eat the bread, and the seed as well. Hungry people don't think about spring.", "They were farmers. They knew what they were eating, and most of them had only kept it in their hats."] } },
+      hear: { label: 'Buy them bread', hint: 'Enough for everybody. Then the seed can go into the ground.', outcome: `When the bread carts arrive, Susanna puts down her ladle. People stand in line for the bread as well. The next day they stand in line again, with their hats held out in front of them, and bring the seed back. In the end one cup is missing. She knows whose it is.`,
+        council: { chancellor: ["It will cost us. But they'll leave the seed alone, and that is next year's harvest.", "They'll eat the bread, and the seed as well. Hungry people don't think about next year.", "They were farmers. They knew what they were eating, and most of them had only kept it in their hats."] } },
       other: { label: 'Put her in charge of {p}', hint: 'She has done it for one morning. Your steward has done it for ten years.', effects: [{ unrest: -18, p: 'ctx' }, { grain: 12, scale: true }, { commons: 3 }, { lords: -8,
       why: 'They had chosen the old steward themselves.' }],
         outcome: `Your old steward has to hand her his keys across the ladle. By Friday she has found his second set of books, and by Saturday his second barn, which is full. She sends you a cup of barley out of it. "Everybody gets one," she writes.`,
@@ -752,7 +754,7 @@ decision({
     { id: 'pay', label: 'Pay what they ask', hint: 'They have raised the price since yesterday.',
       effects: [{ do: 'rebels_home' }, { gold: -110, scale: true }, { lords: -8,
       why: 'They say that from now on every town will name its price.' }],
-      advocate: 'chancellor', outcome: `They count the gold twice, out in the open, on a door that they have laid over two barrels. Then they open the gate and go back to work. You hear no more about it, except in a very rude song.`,
+      advocate: 'chancellor', outcome: `They count the gold out in the open, on a door that they have laid over two barrels. Then they open the gate and go back to work. You hear no more about it, except in a very rude song.`,
       council: { chancellor: ["It's robbery. But they'll keep their side of it, and a war would cost us more.", "They'll take the gold, and the gate will stay shut.", "They were farmers and shopkeepers. They had named a price, and you had paid it."] } },
   ],
 });
@@ -760,52 +762,57 @@ decision({
 // ---------------------------------------------------------------------------------------- the bank
 const calls = S => again(S, 'bank_calls');
 const sum = c => (c && c.n) || 200;
+const lots = S => (owed(S) >= 200 ? 'a fortune' : 'money');                // what you owe it, in a word
 const ofIt = (S, c) => `${sum(c)} of the ${(S.debt && S.debt.owed) || 400} gold that you owe`;
 // The bank asks in the middle of a war with House Merrow as well. The war is another department.
 const foes = S => status(S, 'merrow') === 'war';
-// at most half of what the bank has asked for
-const forgiven = [[300, 1e9, -150], [200, 300, -100], [100, 200, -50], [0, 100, -25]].map(x => ({ debt: x[2], if: (S, c) => sum(c) >= x[0] && sum(c) < x[1] }));
+// at most half of what the bank has asked for. The last few gold of a debt can be the whole of it.
+const OFF = [[300, 1e9, 150], [200, 300, 100], [100, 200, 50], [0, 100, 25]];
+const forgiven = OFF.map(x => ({ debt: -x[2], if: (S, c) => sum(c) >= x[0] && sum(c) < x[1] })), backAgain = OFF.map(x => ({ debt: x[2], if: (S, c) => sum(c) >= x[0] && sum(c) < x[1] }));
+const owed = S => (S.debt ? S.debt.owed : 400);
+const forgive = (S, c) => (OFF.filter(x => sum(c) >= x[0])[0][2] >= owed(S) ? 'all of it' : 'a part of it');
+const plundered = S => Object.keys(S.prov || {}).filter(p => S.prov[p].how === 'sack' && PROVINCES[p].owner === 'merrow')[0];
 faced({
   id: 'bank_call', kind: 'crisis', fired: 'engine', once: false, cooldown: 3, urgent: true, scene: 'council',
   options: [
     { id: 'pay', advocate: 'chancellor', req: (S, c) => (S.res.gold < sum(c) ? 'There isn\'t that much in the chest.' : null), effects: [{ do: 'bank', k: 'pay' }] },
     { id: 'refuse', advocate: 'marshal', effects: [{ do: 'bank', k: 'refuse' }] },
-    { id: 'offer', voice: 'chancellor', agenda: 'merrow', req: S => (foes(S) ? 'She doesn\'t bargain with her enemies.' : null), effects: forgiven, hidden: [{ later: 'bank_after', in: 2 }] },
+    { id: 'offer', voice: 'chancellor', agenda: 'merrow', req: S => (foes(S) ? 'You are at war with House Merrow, and the bank is theirs. It doesn\'t bargain.' : null), effects: forgiven, hidden: [{ later: 'bank_after', in: 2 }] },
   ],
 }, 'bank_calls', [
   ['sallow', S => calls(S) === 0, {
     title: 'The bank wants its money back', by: 'merrow', name: 'The clerk of the Merrow Bank',
-    text: (S, c) => (S.traitor && S.traitor.seat === 'chancellor' && S.traitor.struck ? `After the murder at the Feast the Merrow Bank dismissed its clerk, Mister Sallow. Now he is back, and he calls himself Mister Swallow. `
-    : foes(S) ? `You are at war with House Merrow. But you also owe its bank a fortune, and the bank's clerk, Mister Sallow, has come straight through both armies. ` : `You owe the Merrow Bank a fortune, and today it has sent its clerk, Mister Sallow. `) +
-    `The bank would like ${sum(c)} gold of it back, now.\nHe puts a small brass bell on your table. If you refuse, he has to ring it. What happens then? He doesn't know, he says. In all his years nobody has ever refused.`,
+    text: (S, c) => (S.traitor && S.traitor.seat === 'chancellor' && S.traitor.struck ? `After its attack on you at the Feast, the Merrow Bank threw out its clerk, Mister Sallow. So it said. Today he is back, and he calls himself Mister Swallow. You still owe the bank ${lots(S)}, and it would like `
+    : (foes(S) ? `You are at war with House Merrow. But you also owe its bank ${lots(S)}, and the bank's clerk, Mister Sallow, has come straight through both armies. ` : `You owe the Merrow Bank ${lots(S)}, and today it has sent its clerk, Mister Sallow. `) + `The bank would like `) +
+    `${sum(c)} gold of it back, now.\nHe puts a small brass bell on your table. If you refuse, he has to ring it. What happens then? He doesn't know, he says. In all his years nobody has ever refused.`,
     a: {
-      pay: { label: 'Pay the money', hint: (S, c) => ofIt(S, c) + '. He will count it twice.', outcome: `He counts it once for the bank, and once more for himself, because he enjoys it. Most of your debt is gone. He is already at the door when he remembers the bell. He carries it out with two fingers, so that it doesn't ring.`,
-        council: { chancellor: ["The chest will be empty. But most of that debt is gone, and the bank will like us.", "If we pay him now, he'll be back next month for the rest.", "He had come for his gold, and he got it. Nobody is more patient than a bank that has been paid."] } },
+      pay: { label: 'Pay the money', hint: (S, c) => ofIt(S, c) + '. He will count it twice.', outcome: (S, c) => `He counts it once for the bank, and once more for himself, because he enjoys it. ${sum(c) >= owed(S) ? 'Your debt is paid.' : 'Half of your debt is gone.'} He is already at the door when he remembers the bell. He carries it out with two fingers, so that it doesn't ring.`,
+        council: { chancellor: ["It will hurt. But we'll owe them a good deal less, and the bank will like us.", "If we pay him now, he'll be back next month for the rest.", "He had come for his gold, and he got it. Nobody is more patient than a bank that has been paid."] } },
       refuse: { label: 'Refuse, and let him ring', hint: 'You keep the gold. Nobody knows what the bell does.', outcome: `It is a small, thin sound. You both wait. Nobody comes. The clerk turns the bell over to see if it is broken, and finds something engraved inside. He puts on his glasses. "Two per cent more interest," he reads. "For good."`,
         council: { marshal: ["Nobody will come through that door. Banks don't send soldiers. They send bills.", "When he rings that thing, two hundred men with swords will come. I'll get mine ready.", "The bank doesn't need soldiers. It only has to change a number."] } },
-      offer: { label: 'Let them count your barns', hint: 'They forgive a part of it. Their clerks would sit in your granaries.', outcome: `On Monday they arrive: clean young men, one for every barn, each with his own stool. They are polite, and they don't get in anybody's way. By the end of the month they know how many sacks you have, and how many mice.`,
+      offer: { label: 'Let them count your barns', hint: (S, c) => `They forgive ${forgive(S, c)}. Their clerks would sit in your granaries.`, outcome: `On Monday they arrive: clean young men, one for every barn, each with his own stool. They are polite, and they don't get in anybody's way. By the end of the month they know how many sacks you have, and how many mice.`,
         council: { chancellor: ["They'll know exactly how much grain we have. I'd like to know what they want that for.", "They forgive us a part of it, and they only want to count. I can't find the catch.", "Whoever knows how much grain you have also knows when you'll have to buy some.", 'bank_after'] } },
     } }],
   ['letter', S => calls(S) === 1, {
     title: 'Lady Ysolde has lost her dog', by: 'merrow', name: 'A letter from Lady Ysolde',
-    text: (S, c) => `Lady Ysolde of Merrow owns the bank, and you owe her a fortune. ` + (foes(S) ? `You are at war with her. Still, she has written to you with her own hand, ` : `Today she has written to you with her own hand, `) + `five pages. Most of it is about her dog Penny, who has died. She was fifteen.\nOn the third page, in the middle of a sentence about the dog, there is a number: ${sum(c)} gold, by the end of the month. Then she goes on about Penny.`,
+    text: (S, c) => `Lady Ysolde of Merrow owns the bank, and you owe her ${lots(S)}. ` + (foes(S) ? `You are at war with her. Still, she has written to you with her own hand, ` : S.traitor && S.traitor.struck && S.traitor.seat === 'chancellor' ? `Her men attacked you at the Feast. Now she writes to you with her own hand, as if nothing had happened, ` : `Today she has written to you with her own hand, `) + `five pages. Most of it is about her dog Penny, who has died. She was fifteen.\nOn the third page, in the middle of a sentence about the dog, there is a number: ${sum(c)} gold, by the end of the month. Then she goes on about Penny.`,
     a: {
       pay: { label: 'Pay, and write about the dog', hint: (S, c) => ofIt(S, c) + ', and a few kind words.', outcome: `Her answer comes with the next ship. Nobody else had written a word about Penny, she says. In the receipt she has made a mistake, by one gold coin, in your favour. Lady Ysolde never makes mistakes. She has put her name beside it.`,
         council: { chancellor: ["She'll take the gold, and she'll remember the kind words. I don't think that she gets many.", "She'll see through it. Nobody writes to her about a dog without wanting something.", "She had written about Penny to everybody who owed her money. Only one answer mentioned the dog."] } },
       refuse: { label: 'Write only about the weather', hint: 'Three pages, and not a word about the number. You keep the gold.', outcome: `It is a good letter, with a very good part about hail. Her answer is one line in the middle of a clean page: "What a pity about your weather." On the back she has written your new interest. It is two per cent higher, for good.`, line: "She has hidden a bill in a letter about a dog. You don't have to find it.",
         council: { whisperer: ["She'll understand you perfectly. She won't shout. She'll only make it more expensive.", "She's grieving. She'll have forgotten that number before your letter gets there.", "She had drawn a line under that number. It was the only line in five pages."] } },
-      offer: { label: 'Offer her a piece of riverbank', hint: 'Thirty feet of mud. She would forgive a part of the debt for it.', outcome: `It is thirty feet of mud with one old post. Nobody has tied up a boat there since your grandfather died. Lady Ysolde is so pleased with it that she sends you a puppy.`,
+      offer: { label: 'Offer her a piece of riverbank', hint: (S, c) => `Thirty feet of mud. She would forgive ${forgive(S, c)} for that.`, outcome: `It is thirty feet of mud with one old post. Nobody has tied up a boat there since your grandfather died. Lady Ysolde is so pleased with it that she sends you a puppy.`,
         council: { chancellor: ["She never buys mud. She must know something about that riverbank that we don't.", "It's thirty feet of mud and a post. It has never earned us a penny.", "It had never earned a penny, because nobody had ever stood there and asked for one.", 'bank_after'] } },
     } }],
   ['herself', S => calls(S) > 1, {
     title: 'The banker comes in person', by: 'merrow', name: 'Lady Ysolde, who owns the bank',
-    text: (S, c) => `Lady Ysolde of Merrow owns the bank, and today she has come in person` + (foes(S) ? `, in the middle of your war. ` : `. `) + `She has a cold, and one small bag. "You owe me ${sum(c)} gold, now," she says. She could have sent somebody.\nBut she wanted to see if you would go red. Your father always did, at the tips of his ears. She leans across the table and looks at yours. "No," she says, and writes it down. Then she waits.`,
+    text: (S, c) => `Lady Ysolde of Merrow owns the bank, and today she has come in person` + (foes(S) ? `, in the middle of your war. ` : `. `) + (plundered(S) ? `Your army has plundered her town ${PROVINCES[plundered(S)].name}. "It was insured," she says. "The people weren't. And you owe me ${sum(c)} gold, now."` : `She has a cold, and one small bag. "You owe me ${sum(c)} gold, now," she says. She could have sent somebody.`) + `\nBut she wanted to see if you would go red. Your father always did, at the tips of his ears. She leans across the table and looks at yours. "No," she says, and writes it down. Then she waits.`,
     a: {
       pay: { label: 'Have the gold brought up', hint: (S, c) => ofIt(S, c) + '. She will check every coin.', outcome: `Lady Ysolde has a girl with her who counts by ear. The girl closes her eyes and listens to the coins falling into the box, every one of them. "One of them is lead," she says. It is. You have to look for another one.`,
         council: { chancellor: ["She'll be satisfied, and we'll owe her a lot less. And the chest will be empty.", "She'll see how full the chest is, and next time she'll ask for everything.", "She had known for years how full it was. She had only come to look at your ears."] } },
       refuse: { label: 'Tell her no to her face', hint: 'You keep the gold. She has come a long way to hear it.', outcome: `Lady Ysolde thanks you. Most people send her such long letters, she says. She raises your interest by two per cent, for good, in front of your eyes, and blows on the ink until it is dry. Then she asks what there is for dinner.`,
         council: { marshal: ["She won't shout, I think. But she'll charge you for it, and she'll remember it.", "Nobody has said no to her in years. She'll be out of that door in a minute, shouting.", "She wasn't angry at all. For her it was only another number."] } },
-      offer: { label: 'Owe her a favour instead', hint: 'She forgives a part of it. She won\'t say what the favour will be.', outcome: `She writes it on a small card, and you have to sign it. "One favour," it says, and nothing else. "I'll think of something," says Lady Ysolde. She drops the card into her purse, where there are a great many others.`,
+      offer: { label: 'Owe her a favour instead', hint: (S, c) => `She forgives ${forgive(S, c)}. She won't say what the favour will be.`, outcome: `She writes it on a small card, and you have to sign it. "One favour," it says, and nothing else. "I'll think of something," says Lady Ysolde. She drops the card into her purse, where there are a great many others.`,
         council: { chancellor: ["One day she'll need something that money can't buy. I don't think that we'll enjoy it.", "A favour isn't even money. We'll never find a cheaper way to pay.", "It was cheap as long as she didn't need it. Then her own bank was in danger.", 'bank_after'] } },
     } }],
 ]);
@@ -815,16 +822,16 @@ faced({
 }, 'bank_afters', [
   ['sallow', (S, c) => c.v === 'sallow', {
     title: 'Somebody sells your own barley', by: 'chancellor',
-    text: `The bank forgave you a part of your debt, and for that you let its clerks count the grain in your barns. Now every merchant from here to the sea knows when you will run short, before you know it yourself. The night before, they raise the price.\nThis morning a man was selling barley in the market, for twice what it is worth. Your own seal was still on the sacks.`,
+    text: `The bank wanted gold from you. You let its clerks count the grain in your barns instead, and they have never left. Now every merchant from here to the sea knows when you will run short, before you know it yourself. The night before, they raise the price.\nThis morning a man was selling barley in the market. He had bought it from you last month, and your seal was still on the sacks. Now it costs twice as much.`,
     a: {
       bear: { label: 'Pay the double price', hint: 'You need the grain. The clerks will stay where they are.', effects: [{ gold: -55, scale: true }, { grain: 8, scale: true }],
         outcome: `The young man on the stool holds the door open for the cart. Last month he wrote your barley down when it left this barn. Now he writes it down again, as it comes back.`,
         council: { chancellor: ["We'll have grain again. And they'll know that we pay whatever they ask.", "If we pay once, the market will calm down, and then they'll leave us alone.", "The clerks were still sitting in your barns. Why should anybody have lowered the price?"] } },
-      stop: { label: 'Throw the clerks out', hint: 'The bank will put what it forgave you back on the bill.', effects: [{ debt: 100 }, { rel: -10, house: 'merrow',
+      stop: { label: 'Throw the clerks out', hint: 'The bank will put what it forgave you back on the bill.', effects: backAgain.concat([{ rel: -10, house: 'merrow',
       why: 'Nobody had ever thrown its clerks out before.' }, { commons: 5,
-      why: 'The price of bread falls as soon as the clerks are gone.' }],
+      why: 'The price of bread falls as soon as the clerks are gone.' }]),
         outcome: `They go politely, with their stools under their arms. One of them stops in the yard and tells Cook that there is a bad sack at the back of the third row. She digs it out, and he was right. That week bread gets cheaper in the market.`,
-        council: { marshal: ["They won't fight. But the bank will send us a bill for it.", "We'll have to drag them out by their collars, with the whole market watching.", "They were clerks. They had counted your soldiers, too."] } },
+        council: { marshal: ["They won't fight. But the bank will send us a bill for it.", "We'll have to drag them out by their collars, with the whole market watching.", "They had counted your soldiers as well as your sacks. They knew that they had no chance."] } },
       sly: { label: 'Show them a full barn', hint: 'Sand in the sacks, with a little barley on top.', effects: [{ gold: 45, scale: true,
       why: 'You buy when the price falls, and sell some of it again later.' }, { honor: -5 }],
         outcome: `The clerks write down that your barns are full. Within a week the price falls by a third. In the inns they say that there has never been such a harvest. An old man who remembers the last famine hears it, and he cries with joy.`,
@@ -832,7 +839,7 @@ faced({
     }, scene: 'market' }],
   ['letter', (S, c) => c.v === 'letter', {
     title: 'A harbour on thirty feet of mud', by: 'chancellor',
-    text: `You gave Lady Ysolde, who owns the bank, thirty feet of muddy riverbank. She forgave you a part of your debt for it. Now a crane stands there, and a customs house. Everything that you send down the river has to pay.\nBy summer you will have paid back all that she forgave you. After that it is pure profit for her. The puppy that she sent you has grown up. It lies in front of the customs house and doesn't come when you call.`,
+    text: `Lady Ysolde, who owns the bank, wanted gold from you. You gave her thirty feet of muddy riverbank instead. Now a crane stands there, and a customs house. Everything that you send down the river has to pay.\nWithin a year you will have paid back all that she forgave you. After that it is pure profit for her. The puppy that she sent you has grown up. It lies in front of the customs house and doesn't come when you call.`,
     a: {
       bear: { label: 'Pay at her customs house', hint: 'It is legal. You signed it.', effects: [{ gold: -65, scale: true }, { rel: 5, house: 'merrow', why: 'You are her best customer.' }],
         outcome: `The clerk at the customs house gives you a small discount, because you live nearby. On the first cold morning you see that somebody has built a kennel for the dog. It has a brass sign on it: PROPERTY OF THE BANK.`,
@@ -852,13 +859,13 @@ faced({
       bear: { label: 'Say that the money is safe', hint: 'It is a lie. Poor people will leave their savings there because of you.', effects: [{ honor: -8 }, { rel: 14, house: 'merrow', why: 'You have saved her bank.' }, { gold: 50, scale: true, why: 'She pays well for a good lie.' }],
         outcome: `You say it well, and the line breaks up. On the way back to your horse a widow stops you, Susan Sedge. She had already taken out her savings and tied them into her apron, she says. Now she has put them back again. She wants to thank you.`,
         council: { chancellor: ["They'll believe you, and the bank will live. You may not like their faces when they thank you.", "Nobody believes a ruler who talks about money. They'll go on standing in line.", "You had never spoken about a bank before. So they thought that it must be true."] } },
-      stop: { label: 'Refuse, and pay for the favour', hint: 'She will add it to your debt.', line: "You promised her a favour, {grace}. Nobody can ask you to lie to poor people for her.", effects: [{ debt: 150 }, { rel: -12, house: 'merrow',
+      stop: { label: 'Refuse, and pay for the favour', hint: 'She will write down a price, and you will owe her that.', line: "You promised her a favour, {grace}. Nobody can ask you to lie to poor people for her.", effects: [{ debt: 150 }, { rel: -12, house: 'merrow',
       why: 'She had counted on you, and you weren\'t there.' }, { honor: 3 }],
         outcome: `She crosses out "one favour" and writes a number in its place. On Saturday she sits in the bank's window, where the whole line can see her, and slowly eats a bun. People look at her, and they go home. The bank survives without you, by half a day.`,
-        council: { whisperer: ["She'll find another way. She always does. And she'll remember who didn't help her.", "Then the bank will be finished by Saturday, and nobody will ever ask us for that money.", "She sat in the window and ate a bun. People thought that nobody who is broke can look so calm."] } },
+        council: { whisperer: ["She'll find another way. She always does. And she'll remember who didn't help her.", "Then the bank will be finished by Saturday, and nobody will ever ask us for that money.", "Lady Ysolde had sat in the window and eaten a bun. Nobody who is broke can look so calm, people thought."] } },
       sly: { label: 'Tell them the truth', hint: 'You can prove it. By Monday the bank would be finished.', line: "I have it all on paper, {grace}: every coin that isn't there any more.", effects: [{ rel: -30, house: 'merrow' }, { power: -2, house: 'merrow' }, { commons: 7, why: 'They know who told them the truth.' }, { debt: -9999 }], hidden: [{ flag: 'bank_broke' }],
-        outcome: `The first five hundred people get their money. The rest find a locked door. Your own debt is gone, together with the bank. Lady Ysolde sells her silver and her chairs, but there isn't enough for the others.`,
-        council: { chancellor: ["It will be the end of the bank, and of our debt. Many people will lose their savings.", "She'll find some money somewhere. The rich always do. And then she'll come for us.", "There was nothing left to find. That was why she had needed you."] } },
+        outcome: S => `The first five hundred people get their money. The rest find a locked door. ` + (owed(S) > 0 ? `Your own debt is gone, together with the bank. ` : ``) + `Lady Ysolde sells her silver and her chairs, but there isn't enough for the others.`,
+        council: { chancellor: [S => (owed(S) > 0 ? "It will be the end of the bank, and of our debt. Many people will lose their savings." : "It will be the end of the bank. Many people will lose their savings."), "She'll find some money somewhere. The rich always do. And then she'll come for us.", "There was nothing left to find. That was why she had needed you."] } },
     }, scene: 'market' }],
 ]);
 
@@ -866,7 +873,7 @@ faced({
 const dues = c => (c && c.n) || 30;
 const asked = (S, h) => !!flag(S, 'asked_' + h), ASKED = HOUSES.map(h => ({ flag: 'asked_' + h, if: (S, c) => c.h === h }));
 const paidBefore = (S, c) => !!(S.houses && S.houses[c.h] && S.houses[c.h].duesN);
-const from = h => (S, c) => c.h === h && !asked(S, h);
+const from = h => (S, c) => c.h === h && !asked(S, h) && !(h === 'sarn' && standsIn(S, h));
 // with the Baron under the ground, or in your cellar, it is his wife who comes
 const away = S => !!(flag(S, 'ulric_dead') || flag(S, 'ulric_jailed'));
 const rider = S => (away(S) ? 'Runa' : 'Baron Ulric');
@@ -881,15 +888,15 @@ faced({
   ['varkald', from('varkald'), {
     title: S => (flag(S, 'ulric_dead') ? 'The Baron\'s widow wants money' : flag(S, 'ulric_jailed') ? 'The Baron\'s wife wants money' : 'The Baron wants money'), by: 'varkald',
     text: (S, c) => (flag(S, 'ulric_dead')
-    ? `Baron Ulric, who used to tax your road, is dead. Now his widow Runa sits on her horse in front of your gate, in his fur coat, which is too big for her. She wants ${dues(c)} gold from you every season, for using the road.\n"He'd have told you a proverb," she says. "Something with a dog. I never listened." She isn't laughing. If you refuse, she may come back with an army in spring.`
-    : flag(S, 'ulric_jailed') ? `Baron Ulric, who used to tax your road, is sitting in your jail. So his wife Runa has ridden up to your gate. She wants ${dues(c)} gold from you every season, for using the road. If you refuse, she may come back with an army in spring.\nThe Baron has sent her a proverb from his cell: "A dog that pays for his dinner never gets bitten." Runa reads it twice. "He doesn't pay for his," she says.`
-      : `Baron Ulric of Varkald, your neighbour, has ridden up to your gate himself. He wants ${dues(c)} gold from you every season, for the road. "Which road?" you ask. "Yours!" says the Baron happily. If you refuse, he may come back with an army in spring.\nHe has a proverb for it: "A dog that pays for his dinner never gets bitten." Then he says it again, slowly. He is trying to work out which of you is the dog.`),
+    ? `Baron Ulric, who used to tax your road, is dead. Now his widow Runa sits on her horse in front of your gate, in his fur coat, which is too big for her. She wants ${dues(c)} gold from you every season, for using the road.\n"He'd have told you a proverb," she says. "Something with a dog. I never listened." She isn't laughing. If you refuse, she may come back with an army this summer.`
+    : flag(S, 'ulric_jailed') ? `Baron Ulric, who used to tax your road, is sitting in your jail. So his wife Runa has ridden up to your gate. She wants ${dues(c)} gold from you every season, for using the road. If you refuse, she may come back with an army this summer.\nThe Baron has sent her a proverb from his cell: "A dog that pays for his dinner never gets bitten." Runa reads it twice. "He doesn't pay for his," she says.`
+      : `Baron Ulric of Varkald, your neighbour, has ridden up to your gate himself. He wants ${dues(c)} gold from you every season, for the road. "Which road?" you ask. "Yours!" says the Baron happily. If you refuse, he may come back with an army this summer.\nHe has a proverb for it: "A dog that pays for his dinner never gets bitten." Then he says it again, slowly. He is trying to work out which of you is the dog.`),
     a: {
       pay: { label: 'Pay for your own road', hint: 'Every season, for two years. For that long there will be peace.', outcome: S => `The money is counted out loud, on horseback, in front of your gate. "No hard feelings?" asks ${rider(S)}, and waits for an answer, as if it were a real question. Your whole castle is standing on the wall and watching.`,
-        council: { chancellor: ["For two years we'll have peace on that border. Our lords will call it shameful.", "If we pay now, they'll be back in summer and ask for twice as much.", "A neighbour who pays on time is worth more than one whose barns have burned down."] } },
-      no: { label: 'Say no', hint: 'From the top of the wall. There may be war in spring.', outcome: S => `${rider(S)} laughs out loud. Then the laughing stops, and your archers on the wall are counted, one by one, with a pointed finger, so that everybody can see it. After that the horse is turned round, without a goodbye.`,
-        council: { marshal: ["They'll want to know how many we are. If they don't like the number, they'll stay at home.", "It's all noise. Nobody who really means to attack rides up to the gate first.", "Your archers were being counted, one by one. Nobody does that for fun."] } },
-      reply: { label: 'Send a dog that bites', hint: 'With a receipt around its neck. There may be war in spring.', effects: [{ rel: 4, house: 'ctx',
+        council: { chancellor: ["For two years we'll have peace on that border. Our lords will call it shameful.", "If we pay now, they'll be back next year and ask for twice as much.", "They would rather be paid every season than fight for it once. So they didn't ask for more."] } },
+      no: { label: 'Say no', hint: 'From the top of the wall. There may be war this summer.', outcome: S => `${rider(S)} laughs out loud. Then the laughing stops, and your archers on the wall are counted, one by one, with a pointed finger, so that everybody can see it. After that the horse is turned round, without a goodbye.`,
+        council: { marshal: ["They'll want to know how many we are. If they don't like the number, they'll stay at home.", "It's all noise. Nobody who really means to attack rides up to the gate first.", "Nobody counts archers for fun. They wanted to know what a war would cost them."] } },
+      reply: { label: 'Send a dog that bites', hint: 'With a receipt around its neck. There may be war this summer.', effects: [{ rel: 4, house: 'ctx',
       why: 'They haven\'t laughed so much in years.' }, { lords: 3,
       why: 'At last somebody has answered the Varkalds without paying.' }, { gold: -5, why: 'A good dog costs money.' }],
         outcome: S => `The dog bites their steward first, and then both of their captains. ${rider(S)} laughs until the tears come. Now it sleeps on ${rider(S)}'s bed, and whoever asks about your money is told to go and ask the dog.`,
@@ -897,12 +904,12 @@ faced({
     } }],
   ['merrow', from('merrow'), {
     title: 'Pay, or your barns may burn', by: 'merrow', name: 'A letter from the Merrow Bank',
-    text: (S, c) => `House Merrow owns the bank, and it writes that it is worried about you. ${few(S) ? 'You have so little land left' : 'Your border is so long'}, and there are so few soldiers on it. For ${dues(c)} gold every season it would like to insure you. With the letter comes a drawing of your barns, on fire. It is only an example.\nYou understand very well what they mean. If you don't pay, hired soldiers may come in spring and make the drawing come true.`,
+    text: (S, c) => `House Merrow owns the bank, and it writes that it is worried about you. ${few(S) ? 'You have so little land left' : 'Your border is so long'}, and there are so few soldiers on it. For ${dues(c)} gold every season it would like to insure you. With the letter comes a drawing of your barns, on fire. It is only an example.\nYou understand very well what they mean. If you don't pay, hired soldiers may come this summer and make the drawing come true.`,
     a: {
       pay: { label: 'Take the insurance', hint: 'Every season, for two years. For that long there will be peace.', outcome: S => `The contract has a seal as big as a saucer. You are insured against fire, floods and ${away(S) ? 'dragons' : 'Baron Ulric'}. {chancellor}, your chancellor, turns it over. On the back, in very small letters, it says that you aren't insured against Merrow.`,
-        council: { chancellor: ["They'll leave us alone, as long as the money comes. I'll read the back of the contract, too.", "It's a fair price, and then we'll be safe from everybody.", "You were insured against everybody except the Merrows. That stood on the back, in very small letters."] } },
-      no: { label: 'Refuse politely', hint: 'You keep the gold. There may be war in spring.', outcome: `They understand completely, they write. They would only like to have the drawing back, when you have finished with it. They may need it later, to compare.`,
-        council: { marshal: ["They won't be angry. They'll put us on a list, and in spring they'll read it.", "They're bankers. None of them has ever held a torch in his hand.", "Bankers pay other people to hold the torch. They had already paid somebody to draw it."] } },
+        council: { chancellor: ["They'll leave us alone, as long as the money comes. I'll read the back of the contract, too.", "It's a fair price, and then we'll be safe from everybody.", "Whoever writes a contract like that makes sure to leave one name out of it."] } },
+      no: { label: 'Refuse politely', hint: 'You keep the gold. There may be war this summer.', outcome: `They understand completely, they write. They would only like to have the drawing back, when you have finished with it. They may need it later, to compare.`,
+        council: { marshal: ["They won't be angry. They'll put us on a list, and in summer they'll read it.", "They're bankers. None of them has ever held a torch in his hand.", "Bankers pay other people to hold the torch. They had already paid somebody to draw it."] } },
       reply: { label: 'Offer to insure them', hint: 'Their harbour is built of wood. You would send a drawing, and no gold.', effects: [{ dread: 5 }, { lords: 5,
       why: 'All of them want a copy of that drawing.' }, { rel: -8, house: 'ctx',
       why: 'They have put buckets of water on every roof.' }],
@@ -912,38 +919,38 @@ faced({
   ['dravane', from('dravane'), {
     title: 'The Queen asks for money', by: 'dravane', name: 'A letter from Queen Seraphine',
     text: (S, c) => `Queen Seraphine of Dravane, who has the last dragon and the biggest army, has written to you herself. ` + (flag(S, 'dragon_used') || flag(S, 'dragon_burned')
-    ? `"I have to ask you for ${dues(c)} gold every season. My treasurer had put in a sentence about my dragon. I have taken it out. You know what it said."\nYou have both seen what the dragon can do to a town. Where the sentence was, there is a hole in the paper. If you refuse, her army may come in spring.`
-    : `"I have to ask you for ${dues(c)} gold every season. I'm supposed to sound as if I might burn something. Please imagine that I did. My treasurer is reading this over my shoulder. He wants me to say that the dragon eats two oxen a day. It's three."\nYou have to smile. But if you refuse, her army may come in spring.`),
+    ? `"I have to ask you for ${dues(c)} gold every season. My treasurer had put in a sentence about my dragon. I have taken it out. You know what it said."\nYou have both seen what the dragon can do to a town. Where the sentence was, there is a hole in the paper. If you refuse, her army may come this summer.`
+    : `"I have to ask you for ${dues(c)} gold every season. I'm supposed to sound as if I might burn something. Please imagine that I did. My treasurer is reading this over my shoulder. He wants me to say that the dragon eats two oxen a day. It's three."\nYou have to smile. But if you refuse, her army may come this summer.`),
     a: {
       pay: { label: 'Send the money', hint: 'Every season, for two years. For that long there will be peace.', outcome: `The receipt is in the treasurer's handwriting, with the date and the weight of the gold. At the very bottom there is one more line, small, in Queen Seraphine's own hand: "I had hoped that you wouldn't."`,
         council: { chancellor: ["We'll have peace with the strongest army in the land. She won't admire us for it.", "She'll be grateful. She sounds like somebody who needs a friend.", "She had been told to write that letter. She'd have liked to see somebody say no to it."] } },
-      no: { label: 'Write back: no', hint: 'One word. There may be war in spring.', outcome: `Her answer comes within a week. "Thank you," writes Queen Seraphine. "My treasurer is very upset. He has gone to count my spears."`,
+      no: { label: 'Write back: no', hint: 'One word. There may be war this summer.', outcome: `Her answer comes within a week. "Thank you," writes Queen Seraphine. "My treasurer is very upset. He has gone to count my spears."`,
         council: { marshal: ["She'll respect it. That doesn't mean that her soldiers will stay at home.", "She doesn't want to fight us. If we say no, that will be the end of it.", "She isn't alone in that castle. Her treasurer can count spears as well as gold."] } },
-      reply: { label: 'Send her dragon an ox', hint: 'One, with a ribbon on, and no gold. There may be war in spring.', effects: [{ rel: 10, house: 'ctx' }, { gold: -10 }, { lords: -2,
+      reply: { label: 'Send her dragon an ox', hint: 'One, with a ribbon on, and no gold. There may be war this summer.', effects: [{ rel: 10, house: 'ctx' }, { gold: -10 }, { lords: -2,
       why: 'They don\'t think that an ox is an answer.' }],
         outcome: `After a month Queen Seraphine writes again. The dragon won't eat your ox. The ox walks behind him all day, and at night they sleep side by side. Now she has to feed both of them. Her treasurer has gone to bed with a headache.`,
         council: { whisperer: ["She'll laugh, and I think that she needs it. The treasurer won't.", "She'll be insulted. Nobody makes fun of a queen who has a dragon.", "Everybody else writes to her on their knees. Nobody had ever sent her dragon a present."] } },
     } }],
   ['sarn', from('sarn'), {
     title: 'Sixteen pages from the holy city', by: 'sarn', name: 'A letter from the Luminary of Sarn',
-    text: (S, c) => `The Luminary of Sarn, the holy man who heals with fire, has sent you sixteen pages. They begin with the first fire in the world, which asked people for nothing. On page three the fire asks for candles, and on page eight for a new roof.\nOn page twelve it asks you for ${dues(c)} gold every season, because you have never said thank you. On the last page he mentions that his army may come in spring.`,
+    text: (S, c) => `The Luminary of Sarn, the holy man who heals with fire, has sent you sixteen pages. They begin with the first fire in the world, which asked people for nothing. On page three the fire asks for candles, and on page eight for a new roof.\nOn page twelve it asks you for ${dues(c)} gold every season, because you have never said thank you. On the last page he mentions that his army may come this summer.`,
     a: {
       pay: { label: 'Pay what he asks', hint: 'Every season, for two years. For that long there will be peace.', outcome: `The Luminary gives all of it away at his own gate, the same afternoon, to whoever is standing there. The captain of his army has written to you as well. He asks if you could send the next payment straight to him.`,
         council: { chancellor: ["His army will go round us. Where the gold will go, I wouldn't like to say.", "It will pay for a fine new roof, and our own priests will be proud of us.", "There was no roof. He had given everything to the poor before evening, and his captain was furious."] } },
-      no: { label: 'Write that you are too busy', hint: 'A polite no. There may be war in spring.', line: "Sixteen pages, and his army comes up only in the last line. It isn't ready yet.", outcome: `On Sundays they now ring the bells for you in the holy city. They pray for you by name, as they do for the sick. You get kind letters from strangers, and one of them has sent you a bottle of medicine.`,
+      no: { label: 'Write that you are too busy', hint: 'A polite no. There may be war this summer.', line: "Sixteen pages, and his army comes up only in the last line. It isn't ready yet.", outcome: `On Sundays they now ring the bells for you in the holy city. They pray for you by name, as they do for the sick. You get kind letters from strangers, and one of them has sent you a bottle of medicine.`,
         council: { warden: ["They won't curse you. They'll pray for you, out loud, so that everybody hears it.", "He'll curse you in front of the whole city, child, and our own priests will join in.", "The Luminary never gets angry. He is sorry for people, and he does it in public."] } },
-      reply: { label: 'Send sixteen pages back', hint: 'About roofs, mostly. You pay nothing. There may be war in spring.', line: "He loves a long letter. While he's reading ours, he isn't writing orders.", effects: [{ keepers: 5,
+      reply: { label: 'Send sixteen pages back', hint: 'About roofs, mostly. You pay nothing. There may be war this summer.', line: "He loves a long letter. While he's reading ours, he isn't writing orders.", effects: [{ keepers: 5,
       why: 'At last somebody has answered the holy city in its own language.' }, { rel: 5, house: 'ctx' }, { lords: -3, why: 'They read two of the sixteen pages.' }],
         outcome: `The Luminary reads it standing up, to the very end, and reads parts of it aloud to his cook. He marks two places where he thinks that you are wrong, and one where he was. He doesn't mention the money again. His captain does.`,
         council: { warden: ["He'll enjoy it. I don't think that anybody has argued with him in twenty years.", "He'll find the first mistake, child, and then he'll stop reading.", "Everybody who writes to him wants to be healed. You had only wanted to disagree."] } },
     } }],
   ['hollin', from('hollin'), {
     title: 'A letter on a piece of bark', by: 'petitioner', name: 'A man of the forest people',
-    text: (S, c) => `{leader} rules the forest people, who say little and mean all of it. The letter has been scratched into a piece of bark: "You cut our trees. ${dues(c)} gold, every season." {chancellor}, your chancellor, has turned it over to look for more.\nYour people did cut those trees. The man who brought the letter is waiting, one hand on a wooden pillar, as if it were a horse. If you refuse, more may come in spring.`,
+    text: (S, c) => `{leader} rules the forest people, who say little and mean all of it. The letter has been scratched into a piece of bark: "You cut our trees. ${dues(c)} gold, every season." {chancellor}, your chancellor, has turned it over to look for more.\nYour people did cut those trees. The man who brought the letter is waiting, one hand on a wooden pillar, as if it were a horse. If you refuse, more may come this summer.`,
     a: {
       pay: { label: 'Pay for the trees', hint: 'Every season, for two years. For that long there will be peace.', outcome: `After a month the receipt comes, on a piece of bark. It says "Yes." There is a small leaf beside it, which {chancellor} takes for a signature.`,
         council: { chancellor: ["They'll leave us in peace. They don't say much, but they mean what they say.", "They'll throw the gold at our feet. People like that don't want money, they want to quarrel.", "They had written down what they wanted, and it was gold. In the forest that is the whole letter."] } },
-      no: { label: 'Say that they were your trees', hint: 'It depends on where you draw the line. There may be war in spring.', outcome: `You send them a long and very reasonable letter, with a map. A week later a cart driver sees it again at the edge of the forest. It is hanging on an oak tree, and an arrow is holding it there.`,
+      no: { label: 'Say that they were your trees', hint: 'It depends on where you draw the line. There may be war this summer.', outcome: `You send them a long and very reasonable letter, with a map. A week later a cart driver sees it again at the edge of the forest. It is hanging on an oak tree, and an arrow is holding it there.`,
         council: { marshal: ["They'll answer. But I don't think that they'll write.", "They'll look at the map, and then they'll see that we're right.", "They have no maps. They know every one of those trees by itself."] } },
       reply: { label: 'Offer to plant new ones', hint: 'You write: "Then help me plant some." You pay nothing. There may be war.', effects: [{ rel: 12, house: 'ctx' }, { mat: -12, scale: true }, { lords: -3,
       why: 'They saw you on your knees in the mud, with a spade.' }],
@@ -952,11 +959,11 @@ faced({
     } }],
   ['lanternford', from('lanternford'), {
     title: 'They have voted for your money', by: 'lanternford', name: 'A letter from Lanternford',
-    text: (S, c) => `The free city of Lanternford votes on everything. Last week it voted that you must pay ${dues(c)} gold every season for the road to its gates. It was decided by a single vote. They have sent you all the speeches, ninety pages of them.\nOne of them, Alderman Fisk, spoke for you for an hour. He said that you seemed to be doing your best. If you refuse, they may vote to send their soldiers in spring.`,
+    text: (S, c) => `The free city of Lanternford votes on everything. Last week it voted that you must pay ${dues(c)} gold every season for the road to its gates. It was decided by a single vote. They have sent you all the speeches, ninety pages of them.\nOne of them, Alderman Fisk, spoke for you for an hour. He said that you seemed to be doing your best. If you refuse, they may vote to send their soldiers this summer.`,
     a: {
       pay: { label: 'Pay for the road', hint: 'Every season, for two years. For that long there will be peace.', outcome: `They vote to thank you, and it is decided by a single vote again. Both times the same man made up his mind last. {whisperer}, your spy, has found out his name, in case you ever need him.`,
         council: { chancellor: ["They'll thank us by vote, and then they'll leave us alone.", "Next month they'll vote again, and then it will be twice as much.", "They had talked about it for a whole week. Nobody in Lanternford wanted to start again."] } },
-      no: { label: 'Send it back unread', hint: 'Then they must vote on what to do. There may be war in spring.', outcome: `For a whole day they debate whether you haven't read it, or only haven't answered it. Then they vote to be insulted. Alderman Fisk asks them to write down that he, personally, isn't.`,
+      no: { label: 'Send it back unread', hint: 'Then they must vote on what to do. There may be war this summer.', outcome: `For a whole day they debate whether you haven't read it, or only haven't answered it. Then they vote to be insulted. Alderman Fisk asks them to write down that he, personally, isn't.`,
         council: { marshal: ["They'll be insulted, as soon as they've agreed on it. That will take them a while.", "A city that has been insulted doesn't wait. They'll march this week.", "First everybody in Lanternford had to say something about it."] } },
       reply: { label: 'Use their own rules', hint: 'Page sixty-one: whoever owns the road may object. You pay nothing for now.', line: "They love their rules more than their money, {grace}. And there's a good one on page sixty-one.", effects: [{ rel: 9, house: 'ctx' }, { gold: 15, scale: true }, { lords: -3,
       why: 'They say that a ruler doesn\'t argue with a town about its rules.' }],
@@ -965,7 +972,7 @@ faced({
     } }],
   ['stonekin', from('stonekin'), {
     title: 'Two miners who won\'t say why', by: 'stonekin', name: 'Two of the Stonekin',
-    text: (S, c) => `Two of the Stonekin, the miners from the mountains, walked into your hall on Tuesday with their own stools. They sat down and said: "${dues(c)} gold, every season." They haven't said a word since. Today is Friday.\n{chancellor}, your chancellor, asked them what the money is for. They thought about it for an hour. "You know," said the older one. You don't. If they go home with nothing, others may come in spring, with hammers.`,
+    text: (S, c) => `Two of the Stonekin, the miners from the mountains, walked into your hall on Tuesday with their own stools. They sat down and said: "${dues(c)} gold, every season." They haven't said a word since. Today is Friday.\n{chancellor}, your chancellor, asked them what the money is for. They thought about it for an hour. "You know," said the older one. You don't. If they go home with nothing, others may come this summer, with hammers.`,
     a: {
       pay: { label: 'Pay, and don\'t ask', hint: 'Every season, for two years. For that long there will be peace.', outcome: `They stand up, both at the same moment. The older one lays his hand on your head, as if he wanted to see whether the crown sits straight. Then they take their stools and go home.`,
         council: { chancellor: ["They'll go home in peace, and we'll never find out what it was for.", "When they've been paid, they'll tell us. Nobody takes money without saying what it's for.", "They had already told you. They thought that you knew."] } },
@@ -979,27 +986,27 @@ faced({
     }, scene: 'hall' }],
   ['fens', from('fens'), {
     title: 'The price of not being robbed', by: 'fens', name: 'A letter from Cutter Maud',
-    text: (S, c) => `Cutter Maud, the queen of the marsh robbers, has sent you a price list. Not to be robbed at all costs ${dues(c)} gold every season. Not to be robbed on Sundays costs five. For ten she will rob you, but she'll knock first. For fifteen she will rob your neighbours, and you may watch.\n"We are a family business," it says at the bottom. Whoever buys nothing may see her boats in spring.`,
+    text: (S, c) => `Cutter Maud, the queen of the marsh robbers, has sent you a price list. Not to be robbed at all costs ${dues(c)} gold every season. Not to be robbed on Sundays costs five. For ten she will rob you, but she'll knock first. For fifteen she will rob your neighbours, and you may watch.\n"We are a family business," it says at the bottom. Whoever buys nothing may see her boats this summer.`,
     a: {
       pay: { label: 'Pay not to be robbed', hint: 'Every season, for two years. For that long there will be peace.', outcome: `You get a certificate with eels painted all around it. {chancellor}, your chancellor, wants to put it away in a drawer. But Cook says that it belongs on the door to the river, on the outside, where the robbers can read it.`,
         council: { chancellor: ["She'll keep her word. I have compared the numbers, and she costs less than being robbed.", "She's a thief. She'll take the gold, and then she'll come for the rest.", "She sells that promise all along the river. If she broke it once, nobody would ever buy it again."] } },
-      no: { label: 'Buy nothing', hint: 'You keep the gold. There may be war in spring.', outcome: `Her answer comes with a small parcel. "As you like, love," writes Cutter Maud. In the parcel is your own royal seal. You hadn't even noticed that it was gone.`,
+      no: { label: 'Buy nothing', hint: 'You keep the gold. There may be war this summer.', outcome: `Her answer comes with a small parcel. "As you like, love," writes Cutter Maud. In the parcel is your own royal seal. You hadn't even noticed that it was gone.`,
         council: { marshal: ["She'll want to show us how easy it would be.", "She only robs people who are afraid of her. She'll look for somebody else.", "She didn't want to know if you were afraid. She wanted to show you that she had already been here."] } },
       reply: { label: 'Pay her to rob the bank', hint: 'Fifteen gold. Heron\'s Quay, the harbour of the Merrow Bank, is next door.', effects: [{ gold: -15 }, { rel: 8, house: 'ctx', why: 'You are a customer now.' }, { rel: -7, house: 'merrow', why: 'They wonder who paid for it.' }, { gold: 20, scale: true }],
         outcome: `On Thursday she robs Heron's Quay, the bank's harbour. She had kept a place in the boat for you, but you don't go. The next morning a bag of silver stands on your steps by the river, with a label tied to it: "Your share."`,
         council: { whisperer: ["She'll do it well, and she'll send us something. At the bank they'll wonder who paid for it.", "She won't dare. There are a hundred guards in that harbour, and a chain across the water.", "She had been there so often that she knew the guards by name."] } },
     } }],
   // whoever has asked before has no joke left. Flag asked_<house> is set by every answer
-  ['again', (S, c) => asked(S, c.h), {
-    title: 'They want money again', by: 'herald', name: 'The messenger',
-    text: (S, c) => `A messenger from {h} is standing at your gate. ` + (paidBefore(S, c) ? `You have paid them once before. It bought you two years of peace, and now those are over.` : `They have asked you for money once before, and got nothing.`) +
-      `\nThis time there is no joke, and no long letter. He holds up a page with a number on it: ${dues(c)} gold, every season. If you refuse, an army may come in spring. His horse has already found your water trough. By now it knows the way.`,
+  ['again', (S, c) => asked(S, c.h) || standsIn(S, c.h), {
+    title: (S, c) => (asked(S, c.h) ? 'They want money again' : 'They want money'), by: 'herald', name: 'The messenger',
+    text: (S, c) => `A messenger from {h} is standing at your gate. ` + (!asked(S, c.h) ? `They have never asked you for money before.` : paidBefore(S, c) ? `You have paid them once before. It bought you two years of peace, and now those are over.` : `They have asked you for money once before, and got nothing.`) +
+      `\n` + (asked(S, c.h) ? `This time there is no joke, and no long letter. ` : ``) + `He holds up a page with a number on it: ${dues(c)} gold, every season. If you refuse, an army may come this summer. His horse has already found your water trough. By now it knows the way.`,
     a: {
       pay: { label: 'Pay the number on the page', hint: 'Every season, for two years. For that long there will be peace.', outcome: `He turns the page round. On the back there is already a receipt, with the date and your name. "They said that you would," says the messenger. He seems sorry about it. He waters his horse a second time, so that he doesn't have to look at you.`,
-        council: { chancellor: ["It's a fair bargain: two years of peace. And our lords will grumble again.", "If we pay again, they'll be back in summer and want twice as much.", "It said \"two years\" on the receipt. A neighbour who can still pay is worth more than a ruined one."] } },
-      no: { label: 'Tell him no', hint: 'You keep the gold. There may be war in spring.', outcome: `He nods, and crosses out the number. Below it there is a second line, already written. He reads it twice, and then he folds the page up. "I'm not supposed to read you that one," he says. "But I would mend that gate, {grace}, if I were you."`,
+        council: { chancellor: ["It's a fair bargain: two years of peace. And our lords will grumble again.", "If we pay again, they'll be back next year and want twice as much.", "It said \"two years\" on the receipt. A neighbour who can still pay is worth more than a ruined one."] } },
+      no: { label: 'Tell him no', hint: 'You keep the gold. There may be war this summer.', outcome: `He nods, and crosses out the number. Below it there is a second line, already written. He reads it twice, and then he folds the page up. "I'm not supposed to read you that one," he says. "But I would mend that gate, {grace}, if I were you."`,
         council: { marshal: ["They have counted our soldiers by now. If they like the number, they'll come.", "They only want to see if we're still afraid. Nothing will come of it.", "There was a second line on that page, for the case that you said no."] } },
-      reply: { label: 'Ask him in for supper', hint: 'He must have seen their army. You pay nothing. There may be war.', effects: [{ fort: 1, p: 'border', why: 'You know now which road they would take.' }, { mat: -10, scale: true, why: 'Forty men dig and build there until the snow melts.' }],
+      reply: { label: 'Ask him in for supper', hint: 'He must have seen their army. You pay nothing. There may be war.', effects: [{ fort: 1, p: 'border', why: 'You know now which road they would take.' }, { mat: -10, scale: true, why: 'Forty men dig and build there for two months.' }],
         outcome: `He eats two bowls of soup, and talks about his daughters. Then, as if it didn't matter, he mentions the road on which he met so many wagons with ladders. In the morning he thanks Cook for the soup, and looks at you for a little too long.`,
         council: { whisperer: ["He's cold, and nobody ever asks him in. After the soup he'll tell us more than he should.", "He won't say a word. At home they would hang him for it.", "He had two daughters, and they lived close to that road. He didn't want a war either."] } },
     }, scene: 'hall' }],
@@ -1087,7 +1094,7 @@ decision({
     { id: 'bill', label: 'Send her home with a bill', hint: 'For every autumn in which she robbed you and your father.',
       effects: [{ gold: 30, scale: true }, { rel: 6, house: 'fens', why: 'You let her go home to her soup.' }, { lords: -4, why: 'They had wanted to see her hang.' }],
       advocate: 'chancellor', outcome: `She goes through it line by line, with her thumb. She doesn't agree about one goose. Then she pays, on the spot, out of a purse that she has had with her all the time. Your grandmother's initials are on the purse.`,
-      council: { chancellor: ["She'll argue about every line. And then I think that she'll really pay.", "A bill? She'll light her stove with it, and she'll laugh about us all winter.", "She had lost a fair fight, and she pays when she has lost. Besides, most of it was your own money."] } },
+      council: { chancellor: ["She'll argue about every line. And then I think that she'll really pay.", "A bill? She'll light her stove with it, and she'll laugh about us for a year.", "She had lost a fair fight, and she pays when she has lost. Besides, most of it was your own money."] } },
     { id: 'boats', label: 'Keep her boats', hint: 'She would have to walk home, through the marsh.',
       effects: [{ mat: 20, scale: true }, { dread: 4 }, { rel: -10, house: 'fens', why: 'Nobody has ever made her walk before.' }],
       advocate: 'marshal', outcome: `She walks home along the riverbank with her skirts tied up, and she sings. You have the boats pulled into your yard and turned over, for the wood. On the bottom of every one of them somebody else's name is painted.`,
@@ -1100,8 +1107,8 @@ decision({
   options: [
     { id: 'write', label: 'Build a new one', hint: 'Higher up the river, with a gate on it.',
       effects: [{ grain: -10, scale: true, done: true }, { loseMen: 0.03, done: true, why: 'Some of them never came back from the river.' }, { gold: -20, scale: true }],
-      outcome: `It is finished by spring. On the first morning there is a parcel on it, wrapped in sailcloth. In it are your soldiers' trousers. They have been washed and ironed, and let out a little at the back.`,
-      council: { marshal: ["We'll have a better one by spring. And she'll come to look at it.", "With a gate like that she'll never set foot on it again.", "The gate was on the side of the land. She had come by water, as she always does."] } },
+      outcome: `It is finished in two months. On the first morning there is a parcel on it, wrapped in sailcloth. In it are your soldiers' trousers. They have been washed and ironed, and let out a little at the back.`,
+      council: { marshal: ["In two months we'll have a better one. And she'll come to look at it.", "With a gate like that she'll never set foot on it again.", "The gate was on the side of the land. She had come by water, as she always does."] } },
     { id: 'ask', label: 'Ask her to give it back', hint: 'You would have to go into the marsh yourself.',
       effects: [{ grain: -10, scale: true, done: true }, { loseMen: 0.03, done: true, why: 'Some of them never came back from the river.' }, { lords: -4, why: 'They have heard where you had supper.' }, { rel: 9, house: 'fens',
       why: 'You came in person, and you stayed for supper.' }],
@@ -1153,9 +1160,9 @@ decision({
 
 // ---------------------------------------------------------------------------------------- second winds
 decision({
-  id: 'wind_company', kind: 'story', title: 'The dead soldiers come home', scene: 'dawn', speaker: 'petitioner', speakerName: 'Sid Sprague, who sells pies', order: 70,
-  trigger: S => S.t >= 6 && ((S.stats.lost || 0) > 0 || (S.stats.battlesLost || 0) >= 2) && !late(S),
-  text: `Two companies of your soldiers never came back from a battle. You thought that they were dead, and paid their widows. This morning all of them marched in through your gate, very sunburned.\nTheir captain had died on the first day. Next in command was Sid Sprague, who drives the pie cart. He couldn't read the map, and he was ashamed to say so. So they walked until they came to the sea. Two of the widows have married again.`,
+  id: 'wind_company', kind: 'story', outside: true, title: 'The dead soldiers come home', scene: 'dawn', speaker: 'petitioner', speakerName: 'Sid Sprague, who sells pies', order: 70,
+  trigger: S => S.t >= 6 && S.stats.lostT !== undefined && S.t - S.stats.lostT >= 3 && !late(S),      // they have been walking for most of a year
+  text: `Two companies of your soldiers never came back from a lost battle. You thought that they were dead, and paid their widows. This morning they all marched in through your gate, very sunburned.\nTheir captain had died on the first day. Next in command was Sid Sprague, who drives the pie cart. He couldn't read the map, and he was ashamed to say so. So they walked until they came to the sea. Two of the widows have married again.`,
   options: [
     { id: 'captain', label: 'Make Sid their captain', hint: 'He got all of them lost. He also brought all of them back.',
       effects: [{ unit: 'spears', n: 2, xp: 2, sure: true }, { lords: -4,
@@ -1174,16 +1181,16 @@ decision({
   ],
 });
 decision({
-  id: 'wind_grain', kind: 'story', title: 'The old woman with the barley', scene: 'village', speaker: 'petitioner', speakerName: 'Sibyl Scrope, ninety years old', order: 70,
+  id: 'wind_grain', kind: 'story', outside: true, title: 'The old woman with the barley', scene: 'village', speaker: 'petitioner', speakerName: 'Sibyl Scrope, ninety years old', order: 70,
   trigger: S => S.t >= 6 && (S.stats.hunger || 0) >= 2 && !late(S),
-  text: `Your people are starving. Sibyl Scrope, who is ninety, has come to your gate. Her mother died in a famine, and since then Sibyl has bought a sack of barley every month. Her whole house is full of it. "This is the next one, isn't it?" she says.\nYou can have it all. But she has a list of everybody who ever called her mad. They get nothing. Most of her village is on it.`,
+  text: S => (sworn(S, 'vow_shield') || sworn(S, 'vow_shield', 'broken') ? `You promised that nobody would starve. People are starving.` : `Your people are starving.`) + ` Sibyl Scrope, who is ninety, has come to your gate. Her mother died in a famine, and since then Sibyl has bought a sack of barley every month. Her whole house is full of it. "This is the next one, isn't it?" she says.\nYou can have it all. But she has a list of everybody who ever called her mad. They get nothing. Most of her village is on it.`,
   options: [
     { id: 'list', label: 'Accept her list', hint: 'Thousands will eat. Her neighbours won\'t.',
       effects: [{ grain: 45, scale: true, sure: true }, { commons: -3,
       why: 'They saw hungry people being sent home with empty bowls.' }, { honor: -3 }],
       advocate: 'chancellor', outcome: `She stands beside the cart with a pencil and reads out the names. Some of them had only said it once, as children. A man of eighty is sent home with an empty bowl. He was the first who called her mad. He was in love with her then.`,
       council: { chancellor: ["It will feed thousands. In her own village they'll hate her for it, and us as well.", "When she sees them standing there with their bowls, she'll tear up that list.", "They had laughed at her for seventy years. She had written down every one of them."] } },
-    { id: 'carts', label: 'Take all of it', hint: 'Then everybody eats. It is her barley, and her only wish.',
+    { id: 'carts', label: 'Take all of it', hint: 'Then everybody eats. It is her barley, and she only asks one thing.',
       effects: [{ grain: 50, scale: true, sure: true }, { commons: 5,
       why: 'Everybody eats, and nobody asks who is on a list.' }, { honor: -7 }, { dread: 4 }],
       advocate: 'marshal', outcome: `Your soldiers need two days to carry it out. When the last sack is gone, she is sitting on a chair in the middle of a big, empty room with two beautiful windows. She had forgotten about the windows. She asks one of the soldiers what year it is.`,
@@ -1191,7 +1198,7 @@ decision({
     { id: 'me', label: 'Ask to be put on the list', hint: 'You thought that she was mad, too, just now. You would go hungry.',
       effects: [{ grain: 38, scale: true, sure: true }, { commons: 7, why: 'You went hungry with them.' }, { lords: -4,
       why: 'Some of them are on it, and now they have to apologize to her.' }], hidden: [{ flag: 'on_sibyls_list' }],
-      outcome: `She looks at you for a long time, and then she writes you down. You get nothing, and she comes to watch. After that her neighbours come, one by one, to say that they are sorry. She crosses them off. She has never had so many visitors.`,
+      outcome: `She looks at you, and writes you down. Her barley is shared out, you get none of it, and she comes to watch. Then her neighbours come, one by one, to say that they are sorry. She crosses them off. She has never had so many visitors.`,
       council: { whisperer: ["If you stand on it, the others won't be too proud to do something about it.", "She'll feel that you're making fun of her, and she'll take her barley home again.", "In seventy years nobody had ever admitted it to her. You were the first."] } },
   ],
 });

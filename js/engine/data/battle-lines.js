@@ -177,11 +177,11 @@ export const TURN = {
 // The last line, by how it ended and for whom.
 export const LAST = {
   won: { lanes: 'Their hall is open. It is over.', rout: 'They have had enough. They are running.', destroyed: 'No one is left standing against you.', retreat: 'They are leaving the field.', dusk: 'Dark. They never got past you.', dawn: 'First light. You are still here.', ebb: 'They stop, turn, and walk into the mist.' },
-  lost: { lanes: 'They are in the yard.', rout: 'Your line is gone.', destroyed: 'There is no one left to order.', retreat: 'You leave the field in good order.', dusk: 'Dark, and their line still stands.', dawn: 'First light finds you outside the walls.' },
+  lost: { lanes: 'They are in the yard.', rout: 'Your army has broken and run.', destroyed: 'There is no one left to order.', retreat: 'You leave the field in good order.', dusk: 'Dark, and their line still stands.', dawn: 'First light finds you outside the walls.' },
   // The last stand. Nobody walks away from that one: the scene after it begins with them standing there.
   stand: {
     won: { ebb: 'They have stopped. All of them. They look up.', dawn: 'First light. They have stopped, and are looking up.', destroyed: 'The front ones are down. The rest have stopped.', rout: 'They have stopped. All of them. They look up.' },
-    lost: { rout: 'Your line is gone. They walk on through it.', destroyed: 'Nobody is left in their way. They walk on.', lanes: 'Nothing stops them now. They walk on.' },
+    lost: { rout: 'Your line has broken. They walk on through it.', destroyed: 'Nobody is left in their way. They walk on.', lanes: 'Nothing stops them now. They walk on.' },
   },
   quit: { banker: 'They have done the sum and left.', hunter: 'They are gone between the trees.', reaver: 'They have what they came for.' },
 };
@@ -465,7 +465,7 @@ export const COME = {
   own: ['Your own companies come up from the lower town.', 'More of your own, out of the barns and the brewhouse.', 'The last of your companies come up. There are no more.'],
   folk: ['The town comes up. Bakers, grooms, the whole tannery.', 'More of the town. They have brought ladders to stand on.'],
   friend: ['{h} is at the south gate, as promised.', '{h} has come, with snow on every shoulder.', '{h} has come. They walked all night.'],
-  lastlight: 'The people of Lastlight get up from the kitchen floor and come out.',
+  lastlight: 'The soldiers of Lastlight get up from the kitchen floor and come out.',
 };
 export const OUTCOME = { won: 'Victory', lost: 'Defeat', left: 'Withdrawn' };
 

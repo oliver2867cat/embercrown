@@ -47,7 +47,7 @@ const ready = (S, h) => { const s = scoreOf(S, h, 'truce'); return s.lines.reduc
 function wantsOf(S, h) {
   const x = S.houses[h], F = x.flags, w = F.wish;
   if (x.alive === false) return '';
-  if (F.demand && F.demand.ans !== 'pay') return F.demand.ans === 'grudge' ? 'Satisfaction. They may come for it in the summer.' : 'Tribute: ' + F.demand.n + ' gold a season. If they do not get it, they may come for it.';
+  if (F.demand && F.demand.ans !== 'pay') return F.demand.ans === 'grudge' ? (F.demand.owed ? 'The gold that you had promised them. They may come for it in the summer.' : 'To make you sorry that you asked them for tribute. They may come in the summer.') : 'Tribute: ' + F.demand.n + ' gold a season. If they do not get it, they may come for it.';
   if (x.status === 'war') return F.asks !== undefined ? 'A truce. They are only waiting for you to offer it.' : ready(S, h) ? 'An end to this war. They would sign a truce today.' + (F.aim ? ' Until then their army is gathering for ' + PROVINCES[F.aim.p].name + '.' : '') : F.aim ? PROVINCES[F.aim.p].name + '. Their army is gathering for it.' : 'To see you beaten.';
   if (F.eye && F.eye.t !== null && S.prov[F.eye.p].owner === 'player') return F.eye.kind === 'raid' ? 'What is in the barns at ' + PROVINCES[F.eye.p].name + '.' : PROVINCES[F.eye.p].name + '. They have not said so.';
   if (x.dues > S.t) return 'The ' + (x.duesN || 0) + ' gold a season that you promised them.';

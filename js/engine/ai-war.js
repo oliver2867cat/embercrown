@@ -78,13 +78,14 @@ on('dangers', (S, b) => {
   const all = (S.armies || []).filter(a => a.owner !== 'player' && a.siege && a.at === SEAT), ring = all.filter(a => a.owner !== 'rebels');
   if (!all.length) return;
   if (!ring.length) {                                     // your own people: they do not want the crown, they want an answer (rebelsWin, the card commons_break)
-    const n = siegeLeft(S, all[0]), text = 'Rebels have shut Cinderfell in. ' + (n === 1 ? 'The gates cannot be held beyond this season.' : 'The gates can be held for ' + n + ' seasons.') + ' Drive them off before then, or they will stand in your streets, and you will have to fight them there, or give them what they want.';
+    const n = siegeLeft(S, all[0]), text = 'Rebels have shut in Cinderfell, your capital. ' + (n === 1 ? 'The gates cannot be held beyond this season.' : 'The gates can be held for ' + n + ' seasons.') + ' Drive them off before then, or they will stand in your streets, and you will have to fight them there, or give them what they want.';
     for (const d of b.out) if (d.k === 'siege' && d.p === SEAT) Object.assign(d, { bad: true, fatal: false, text });
     return;
   }
   const n = Math.min.apply(null, ring.map(a => siegeLeft(S, a))), fee = ring.every(a => HOUSE[a.owner] && takesFee(S, a.owner, S.t + siegeLeft(S, a) - 1));
   const who = ring.map(a => a.owner).filter((h, i, l) => l.indexOf(h) === i).map(h => HOUSE[h].name), names = who.join(' and ');
-  const text = names.charAt(0).toUpperCase() + names.slice(1) + (who.length > 1 ? ' have' : verb(ring[0].owner, ' has', ' have')) + ' laid siege to Cinderfell. ' + (n === 1 ? 'It cannot hold out beyond this season.' : 'It can hold out for ' + n + ' seasons.') + ' Drive them off before then, or ' + (fee ? 'they will take what they can carry, and go.' : 'you lose the hall, and the crown with it.');
+  const old = ring.some(a => a.siege.since < S.t - 1), many = (one, more) => (who.length > 1 ? more : verb(ring[0].owner, one, more));      // told as news in the first season only
+  const text = names.charAt(0).toUpperCase() + names.slice(1) + (old ? many(' is', ' are') + ' still besieging' : many(' has', ' have') + ' laid siege to') + ' Cinderfell, your capital. ' + (n === 1 ? 'It cannot hold out beyond this season.' : 'It can hold out for ' + n + (old ? ' more' : '') + ' seasons.') + ' Drive them off before then, or ' + (fee ? 'they will take what they can carry, and go.' : 'you lose the hall, and the crown with it.');
   for (const d of b.out) if (d.k === 'siege' && d.p === SEAT) Object.assign(d, { h: ring[0].owner, text }, fee ? { bad: true, fatal: false } : {});
 });
 function plunder(S, h, ev) {
@@ -140,7 +141,7 @@ export function conduct(S, h, ev) {
       const p = a.siege.p;
       if (p === SEAT && a.siege.since !== S.t && a.siege.turns + 1 >= siegeLength(S, p, h) && takesFee(S, h)) { plunder(S, h, ev); return; }
       if (F.asks === undefined && armyMV(S, a) >= 0.5 * garrisonMV(S, p)) continue;
-      announce(S, ev, words(S, h, SAY.home, { p }), 'good', 'fort'); delete F.aim;
+      announce(S, ev, words(S, h, SAY.home, { p }), 'good', 'fort', null, p === SEAT); delete F.aim;
       homeward(S, h, a, ev);
       continue;
     }
@@ -167,7 +168,7 @@ export function conduct(S, h, ev) {
       continue;
     }
     if (st.indexOf(a.at) < 0) walk(S, h, a, st, ev);
-    if (st.indexOf(a.at) >= 0 && (!known || F.aim.at !== a.at) && !struck) {
+    if (st.indexOf(a.at) >= 0 && (!known || (F.aim.at !== a.at && F.aim.t < S.t)) && !struck) {      // one gathering of theirs is told once, whoever else marches up beside it
       F.aim = { p, t: S.t, at: a.at };
       announce(S, ev, words(S, h, SAY.gather, { p, at: a.at }), 'warn', 'attack'); seen(S);
     }

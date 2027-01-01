@@ -14,7 +14,7 @@ const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
 export const WORDS = [
   // the people nearest to you
-  ['thessaly', 'Mother Thessaly', sits('warden', 'thessaly', 'Your Hearthwarden: she looks after the magic fire under your castle. She is sixty-one, and looks ninety.', 'She looked after the magic fire under your castle for most of her life.'), ['Mother Thessaly', 'Thessaly']],
+  ['thessaly', 'Mother Thessaly', sits('warden', 'thessaly', 'Your Hearthwarden: she looks after the magic fire under your castle. She is past sixty, and looks ninety.', 'She looked after the magic fire under your castle for most of her life.'), ['Mother Thessaly', 'Thessaly']],
   ['osric', 'Osric Pell', sits('chancellor', 'osric', 'Your Chancellor: he looks after your money. He taught you to count, with biscuits.', 'He looked after your father\'s money, and then yours.'), ['Osric Pell', 'Osric']],
   ['brannoch', 'Sir Brannoch Hale', sits('marshal', 'brannoch', 'Your Marshal: he leads your soldiers. He taught you to ride.', 'He led your father\'s soldiers, and then yours.'), ['Sir Brannoch Hale', 'Sir Brannoch', 'Brannoch']],
   ['ilse', 'Ilse Wren', sits('whisperer', 'ilse', 'Your Whisperer: your spy. She hears what people say when you are not there. She hums.', 'She was your father\'s spy, and then yours.'), ['Ilse Wren', 'Ilse']],

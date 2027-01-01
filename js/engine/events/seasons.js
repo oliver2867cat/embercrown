@@ -54,7 +54,7 @@ decision({
       outcome: `He never sees their faces, he says. They always turn away to reach for something. But at his end of the table a chair has been pulled out, and nobody sits on it. He feels that it's rude to keep them waiting like that.` },
     { id: 'cheese', label: "Tell him to eat less cheese", hint: "That's what your nurse used to say about dreams.",
       effects: [{ keepers: 3,
-      why: "The priests don't like it when people talk about such dreams." }],
+      why: "The priests are glad that you didn't take such a dream seriously." }],
       outcome: `He gives up cheese, and then beer. After a month he comes back to thank you for trying. They have got as far as the bread now, he says. They are cutting it. When he wakes up, he can still smell it.` },
   ],
 });
@@ -114,12 +114,12 @@ decision({
   options: [
     { id: 'fence', label: "Build a fence along the stream", hint: "The cows stay on your side, with the brown grass.",
       effects: [{ mat: -6 }, { lords: 2, why: "They like a border that you can see." }],
-      outcome: `The cows stand along the fence in a row, with their heads through it. By autumn there is a strip on the far side that is eaten down to the ground. It's exactly as wide as a cow can stretch her neck.`,
+      outcome: `The cows stand along the fence in a row, with their heads through it. A month later there is a strip on the far side that is eaten down to the ground. It's exactly as wide as a cow can stretch her neck.`,
       council: { chancellor: ["It will keep the cows at home. It won't keep their heads at home.", "That will settle it. A cow forgets about grass when there is a fence in front of it.", "A cow has a longer neck than anybody had thought."] } },
     { id: 'rent', label: "Rent grass from the forest people", hint: "You pay for what is still green over there.",
       effects: [{ gold: -10 }, { rel: 6, house: 'hollin', why: "You asked before the cows did." }],
-      outcome: `Thane Rowan's man takes the money, and counts it twice. Then he walks along your side with his hand flat above the ground, as if it were a sick animal. He asks Thora what she has done to the ground. "Nothing," she says. He nods.`,
-      council: { whisperer: ["They'll take it. And they'll want to see what is wrong with our side.", "They'll refuse. The forest people don't sell anything that grows.", "He cared more about your brown grass than about the money."] } },
+      outcome: `Thane Rowan's man takes the money, and doesn't count it. Then he walks along your side with his hand flat above the ground, as if it were a sick animal. He asks Thora what she has done to the ground. "Nothing," she says. He nods.`,
+      council: { whisperer: ["They'll take it. And they'll want to see what is wrong with our side.", "They'll refuse. The forest people don't sell anything that grows.", "Their man cared more about your brown grass than about the money."] } },
   ],
 });
 decision({
@@ -172,10 +172,10 @@ decision({
 
 // ======================================================================================== after a wonder
 decision({
-  id: 'after_bless', kind: 'story', act: [1, 2], title: "The empty side at the wedding", scene: 'green', speaker: 'petitioner', speakerName: 'Una, the bride', order: 60, aside: true,
+  id: 'after_bless', kind: 'story', outside: true, act: [1, 2], title: "The empty side at the wedding", scene: 'green', speaker: 'petitioner', speakerName: 'Una, the bride', order: 60, aside: true,
   trigger: S => !revealed(S) && is(S, AUTUMN) && since(S, ['bless', 'thin_harvest']) >= 3 && owns(S, blessed(S)),
   setup: S => ({ p: blessed(S) }),
-  text: `You are a guest at a wedding in {p}, beside the field that you blessed with your magic fire. The bride's family had a wonderful harvest from it. They fill seven long benches.\nThe groom comes from the other side of the hill. He has one bench, and only an old aunt is sitting on it. All the others have sent word that they're too tired to come. "It looks so bad," says Una, the bride. Could you do something?`,
+  text: `You are a guest at a wedding in {p}, beside the field that you once blessed with your magic fire. The bride's family had a wonderful harvest that year. They fill seven long benches.\nThe groom comes from the other side of the hill. He has one bench, with only an old aunt on it. All the others have sent word that they're too tired to come. "It looks so bad," says Una, the bride. Could you do something?`,
   options: [
     { id: 'sit', label: "Sit on the groom's side", hint: "The bride's father has kept you the best chair.",
       effects: [{ commons: 5,
@@ -190,7 +190,7 @@ decision({
     { id: 'cart', label: "Send a cart for his family", hint: "It's only over the hill.",
       effects: [{ gold: -12, scale: true }, { commons: 4, why: "You sent your own cart for them." }],
       outcome: `The cart is back before the cheese, and nobody is on it but the driver. The door was open, he says, and the fire was burning. They had all gone to bed, at three in the afternoon. He has left their cake on the table, with a plate over it.`,
-      council: { whisperer: ["If they're too tired for a wedding, I don't think that a cart will help.", "He'll bring all of them. They only had nobody to drive them.", "They were all in bed, at three in the afternoon."] } },
+      council: { whisperer: ["If they're too tired for a wedding, I don't think that a cart will help.", "He'll bring all of them. They only had nobody to drive them.", "It wasn't the road that kept them at home. They were too tired to get up."] } },
   ],
 });
 decision({
@@ -240,7 +240,7 @@ decision({
       effects: [{ gold: -5 }, { commons: 3,
       why: "The whole harbour had been wondering about that village." }],
       outcome: `He's back in an hour. They were all in bed, somebody told him through a door. It was two in the afternoon. There is a dog in his boat. It was sitting on the landing by itself, he says, and it got in.`,
-      council: { whisperer: ["He'll find that they're at home. I doubt that they'll open the door.", "He'll come back with a boat full of people, and we'll have our noise again.", "They were in bed at two in the afternoon, and spoke to him through the door."] } },
+      council: { whisperer: ["He'll find that they're at home. I doubt that they'll open the door.", "He'll come back with a boat full of people, and we'll have our noise again.", "They hadn't the strength to come to the door, let alone to make a noise."] } },
     { id: 'pay', label: "Pay him what he has lost", hint: "He would rather have somebody to row.",
       effects: [{ gold: -14, scale: true }, { commons: 5,
       why: "A ferryman with no work was paid like one who has it." }],
@@ -249,7 +249,7 @@ decision({
     { id: 'row', label: "Have a good quarrel with him", hint: "It would be the first in weeks. Everybody would hear you.",
       effects: [{ dread: -3, why: "You let a ferryman shout at you." }, { lords: -2,
       why: "A ruler doesn't stand on a harbour and shout." }, { commons: 4 }],
-      outcome: `You tell him that his prices are a scandal. He goes purple, and shouts back. It's his best quarter of an hour since spring. All along the harbour people come out on their steps to listen. They smile, and then they go in again, and shut their doors.`,
+      outcome: `You tell him that his prices are a scandal. He goes purple, and shouts back. He hasn't enjoyed himself so much for months. All along the harbour people come out on their steps to listen. They smile, and then they go in again, and shut their doors.`,
       council: { warden: ["It will do him good, and you too. You have both been so polite lately."] } },
   ],
 });
@@ -311,13 +311,13 @@ decision({
       why: "If a mayor can be taken, so can a lord." }],
       outcome: (S, c) => (c.v === 'proud' ? `He had already packed his bag. He marches in the front row beside his boy, and he's worse than him at everything. In the evening they can be seen sharing a blanket.`
       : `He writes home that there has been a mistake. But {p} has a new mayor by then. They voted for her before his horse was over the hill. It's his wife.`),
-      council: (S, c) => ({ whisperer: c.v === 'proud' ? ["He'll go, and he'll thank you. Look at how he looks at that boy."] : ["The valley will manage without him, {grace}. I think that it will enjoy it.", "The valley will beg you to send him back. Nobody else there can write.", "They had chosen a new mayor before he was over the hill."] }) },
+      council: (S, c) => ({ whisperer: c.v === 'proud' ? ["He'll go, and he'll thank you. Look at how he looks at that boy."] : ["The valley will manage without him, {grace}. I think that it will enjoy it.", "The valley will beg you to send him back. Nobody else there can write.", "His wife can write. She had been doing his letters for years."] }) },
     { id: 'none', label: "Let them stay at home this year", hint: "You get more grain and fewer soldiers. Other valleys will ask for the same.", agenda: 'dravane',
       effects: [{ grain: 14, scale: true }, { commons: 3 }, { manpower: -1 }, { lords: -3,
       why: "They had to send their own men, as always." }],
       advice: { marshal: 'A fed valley is worth more to you than thirty spears, {grace}. Leave them the men.' },
       outcome: `They plant barley right up to the hedges. A gentleman from the south is staying at the inn beside your gate. He says good night to everybody, very politely. Then he counts the lit windows of your barracks, and writes the number down.`,
-      council: { marshal: ["We'll have full barns. And somebody in the south will count how few we are.", "Full barns are worth more than thirty spears, {grace}. Nobody will notice that they're missing.", "A gentleman from the south has been counting the lights in the barracks."] } },
+      council: { marshal: ["We'll have full barns. And somebody in the south will count how few we are.", "Full barns are worth more than thirty spears, {grace}. Nobody will notice that they're missing.", "Anybody who stays at the inn can see how many of your barracks are dark."] } },
   ],
 });
 decision({
@@ -357,7 +357,7 @@ decision({
       effects: [{ commons: -3,
       why: "They had been looking forward to the wrestling all year." }, { gold: 22, scale: true }, { honor: 3, why: "Nobody can say that you took sides." }],
       outcome: `The winner is a boy of ten, who put his name in for a joke. He has nothing to sell. So he sells the place itself, for half an hour at a time, to one trader after another. He goes home with more money than he can carry.`,
-      council: { chancellor: ["Everybody will pay to put a name in. They'll be sorry that there's nothing to watch.", "They'll be delighted. A name in a hat is fair to everybody, and nobody gets hurt.", "The wrestling was what most people had come to see."] } },
+      council: { chancellor: ["It will bring in good money. But they'll be sorry that there's nothing to watch.", "They'll be delighted. A name in a hat is fair to everybody, and nobody gets hurt.", "The wrestling was what most people had come to see."] } },
     { id: 'wrestle', label: "Wrestle with Vida Ott yourself", hint: "She is taking off her rings already.",
       effects: [{ commons: 7,
       why: "Everybody saw you go down, and everybody saw you laugh." }, { dread: -4, why: "An egg seller sat on you." }, { lords: -4,
@@ -369,7 +369,7 @@ decision({
       why: "You kept to an old rule, even though it smells." }, { commons: 3, why: "For seven years she has won that place, and everybody had seen it." }, { gold: -10, scale: true }],
       outcome: (S, c) => (c.v === 'again' ? `By evening nine hundred people have lain down where you fell, and Vida Ott has sold every egg. At last the other traders lie down as well. A cheese seller from over the hill lies down three times, to be near her. By autumn they are engaged.`
       : `By three o'clock nobody is standing within twenty steps of her, except for a man from over the hill, who sells cheese. He has moved his table closer. After a while you don't notice the smell, he says. By autumn they are engaged.`),
-      council: (S, c) => ({ chancellor: ["The others will pack up early, and they'll pay us less for it.", "They'll all do better. People who come for an egg will stay for a cake.", c.v === 'again' ? "People had come to lie where you fell. Nobody had come for a cake." : "Nobody wanted to eat anything within twenty steps of those eggs."] }) },
+      council: (S, c) => ({ chancellor: ["The others will pack up early, and they'll pay us less for it.", "They'll all do better. People who come for an egg will stay for a cake.", c.v === 'again' ? "People had come to lie where you fell. Nobody had come for a cake." : "Nobody wants to eat a cake that tastes of rotten eggs."] }) },
     { id: 'sell', label: "Sell the place to Merrow's man", hint: "He works for Lady Merrow, the richest woman on the coast.", agenda: 'merrow',
       effects: [{ gold: 45, scale: true }, { commons: -5 }, { rel: 4, house: 'merrow',
       why: "Her man has never had such an easy day." }],

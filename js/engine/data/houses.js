@@ -69,6 +69,8 @@ export function leaderOf(S, id, full) {
   return full ? (away ? who.awayFull : who.leaderFull) : who.leader;
 }
 // Is somebody else speaking for this house by now?
+// what a house is, for somebody who has never heard the name: "the Stonekin, the miners in the mountains,"
+export const KNOWN_AS = { varkald: 'your neighbour', merrow: 'who own the bank', dravane: 'who have the last dragon', sarn: 'the holy city', hollin: 'the forest people', lanternford: 'the free city', stonekin: 'the miners in the mountains', fens: 'the marsh robbers' };
 export const standsIn = (S, id) => { const h = HOUSE[id] && HOUSE[id].heir, F = (S && S.flags) || {}; return !!h && !!(h.gone ? h.gone(F) : F[h.flag] || F[h.away]); };
 // a display name for any owner id
 export function ownerName(S, id, short) {

@@ -37,13 +37,15 @@ for (const [key, status] of [['keepOath', 'kept'], ['breakOath', 'broken']]) eff
   apply(S, e, ctx, ev) { const o = openOath(S, e[key]); if (o) settle(S, o, status, ev); },
 });
 
+// oath: these are never added into the signs of the answer that brought it about (counted() in court.js)
+const signsOf = (S, d, status) => [{ text: 'Oath ' + status + ': ' + d.title, tone: status === 'kept' ? 'good' : 'bad', icon: 'oath', unseen: true, oath: true }]
+  .concat(describeEffects(S, d[status] || [], {}).map(c => Object.assign({ unseen: true, oath: true, why: status === 'kept' ? 'For the oath you kept.' : 'For the oath you broke.' }, c)));
 // An oath ends one way or the other, and everybody hears of it. Inside a decision the outcome card tells it (the cue
 // carries the chips); while the season turns, the dawn report does; otherwise a line on the screen.
 export function settle(S, o, status, ev) {
   const d = OATHS[o.id], good = status === 'kept', list = d[status] || [];
   o.status = status; o.ended = S.t;
-  // oath: these are never added into the signs of the answer that brought it about (counted() in court.js)
-  const chips = [{ text: 'Oath ' + status + ': ' + d.title, tone: good ? 'good' : 'bad', icon: 'oath', unseen: true, oath: true }].concat(describeEffects(S, list, {}).map(c => Object.assign({ unseen: true, oath: true, why: good ? 'For the oath you kept.' : 'For the oath you broke.' }, c)));
+  const chips = signsOf(S, d, status);
   S.stats[good ? 'oathsKept' : 'oathsBroken'] = (S.stats[good ? 'oathsKept' : 'oathsBroken'] || 0) + 1;
   applyEffects(S, list, { oath: o.id }, ev);
   const line = (good ? 'You kept your oath to ' : 'You broke your oath to ') + swornTo(d) + ': ' + d.title + '.';
@@ -69,6 +71,10 @@ on('conquest', (S, x, ev) => watchOaths(S, ev));
 on('fieldClear', (S, x, ev) => watchOaths(S, ev));
 on('peace', (S, x, ev) => watchOaths(S, ev));
 
+// Somebody may have gone home after that day, or taken a town: whatever that kept or broke stands in the news of the same season, and not on
+// the next card at court.
+step(899, 'oaths, before the court', (S, ev) => { if (!S.over) watchOaths(S, ev); });
+
 // The day of reckoning for an oath with a date comes as its season begins: at the end of the one before it.
 step(400, 'oaths', (S, ev) => {
   watchOaths(S, ev);
@@ -85,6 +91,11 @@ step(400, 'oaths', (S, ev) => {
 // at the end of the reign, whatever still stands is judged as it stands
 export function settleAll(S, ev) {
   for (const o of (S.oaths || []).slice()) if (o.status === 'open' && OATHS[o.id]) settle(S, o, judge(S, o).state === 'kept' ? 'kept' : 'broken', ev);
+}
+// What would a war on this house break? The signs of it, for whoever is about to declare one.
+export function warBreaks(S, h) {
+  const T = Object.assign({}, S, { houses: Object.assign({}, S.houses, { [h]: Object.assign({}, S.houses[h], { status: 'war' }) }) });
+  return (S.oaths || []).filter(o => o.status === 'open' && OATHS[o.id] && judge(S, o).state !== 'broken' && judge(T, o).state === 'broken').reduce((l, o) => l.concat(signsOf(S, OATHS[o.id], 'broken')), []);
 }
 // Would drawing on the fire break a promise? Returns the oaths, for warnings.
 export const emberOaths = S => (S.oaths || []).filter(o => o.status === 'open' && OATHS[o.id] && ['cold_year', 'stag_oath', 'cold_crown'].indexOf(o.id) >= 0).map(o => OATHS[o.id]);
